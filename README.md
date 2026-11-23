@@ -156,6 +156,14 @@ pure UI adapter.
 Event: `barClick` (Angular output) / `onBarClick` (React prop) with
 `{ seriesIndex, categoryIndex, series, category, value }` on click, Enter or Space.
 
+### Region names and official codes
+
+Both maps accept region names the way official catalogs write them — `EDO. MIRANDA`,
+`EDO.NVA.ESPARTA`, `DTTO. FEDERAL`, `MP. BARUTA`, `MP. A JOSE DE SUCRE` — besides ids, plain
+names and INE codes. Numeric codes go through `regionFromCode('1316', 'cne')` →
+`{ level: 'municipality', stateId: 'VE-M', regionId: 'baruta' }` (CNE and INE numberings, never
+mixed), and `cleanRegionName('EDO.NVA.ESPARTA')` → `Nueva Esparta` gives a display name.
+
 ## Theming
 
 Components read CSS custom properties and fall back to sensible defaults, so nothing is required.

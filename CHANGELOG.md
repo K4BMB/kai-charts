@@ -7,6 +7,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-23
+
+### Added
+
+- **Official catalog names.** `resolveRegionId` (and therefore `normalizeRegionId`,
+  `hasStateMap`, `loadStateMap` and the `state` / `highlight` / data `id` inputs of both map
+  components) now understands region names as electoral-registry style catalogs write them:
+  prefixes (`EDO. MIRANDA`, `EDO.NVA.ESPARTA`, `DTTO. FEDERAL`, `MP. BARUTA`), regime words
+  (`MP. BLVNO LIBERTADOR`), abbreviations and initials (`MP. A JOSE DE SUCRE`, `MP. FCO DE
+MIRANDA`), surnames and truncations (`MP. INFANTE`, `MP. ARISTIDES BASTID`), parentheses and
+  renamed municipalities (`MP. ANGOSTURA DEL ORINOCO` → Heres). Deterministic: exact match →
+  exact match without prefixes → unique word-prefix match; ambiguity returns `undefined`.
+- `regionFromCode(code, 'cne' | 'ine')` → `{ level, stateId, regionId }` for 2-digit state and
+  4-digit municipality codes, with the tables `CNE_STATE_CODES`, `CNE_MUNICIPALITY_CODES`,
+  `INE_STATE_CODES`, `INE_MUNICIPALITY_CODES` (335 municipalities each). The schemes never mix:
+  `13` is Miranda for the CNE and Lara for the INE.
+- `cleanRegionName(input, level?, geometry?)`: display name without prefixes or abbreviations
+  (`EDO.NVA.ESPARTA` → `Nueva Esparta`; with the state map, the official municipality name).
+
 ## [0.7.0] - 2026-11-09
 
 ### Changed
