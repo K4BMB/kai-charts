@@ -125,34 +125,133 @@ const VENEZUELA_ALIASES: Record<string, string> = {
   've zr': 'VE-GE',
 };
 
-/** Per-geometry lookup: folded id, name, short name and code → region id. */
-const LOOKUPS = new WeakMap<RegionMapGeometry, Map<string, string>>();
+/**
+ * Municipalities known in official catalogs by a former name or by their seat, per state map
+ * (folded alias → region id). Everything else is reached by the word-prefix match.
+ */
+const MUNICIPALITY_ALIASES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'VE-F': { 'angostura del orinoco': 'heres', angostura: 'heres' },
+  'VE-H': { 'ezequiel zamora': 'san-carlos' },
+  'VE-J': { 'juan german roscio n': 'juan-german-roscio', 'juan jose rondon': 'las-mercedes' },
+  'VE-S': { 'capacho nuevo': 'independencia', 'capacho viejo': 'libertad' },
+  'VE-U': { 'coronel jose joaquin veroes': 'veroes', 'jose joaquin veroes': 'veroes' },
+};
 
-function lookup(geometry: RegionMapGeometry): Map<string, string> {
-  let map = LOOKUPS.get(geometry);
-  if (!map) {
-    map = new Map<string, string>();
+/** Administrative prefixes and regime words that are never part of a region name. */
+const PREFIX_WORDS = new Set([
+  'edo',
+  'estado',
+  'mp',
+  'mun',
+  'municipio',
+  'autonomo',
+  'bolivariano',
+  'blvno',
+  'indigena',
+]);
+
+/** Abbreviations that are not a prefix of the word they stand for (`fco` → `francisco`). */
+const ABBREVIATIONS: Readonly<Record<string, string>> = {
+  dtto: 'distrito',
+  nva: 'nueva',
+  sta: 'santa',
+  sto: 'santo',
+  fco: 'francisco',
+  gral: 'general',
+  cnel: 'coronel',
+  mcl: 'mariscal',
+  pto: 'puerto',
+};
+
+/** Ignored by the word match: articles and the stray `d` / `l` of `D L COSTA`, `L/DIEGO`. */
+const STOP_WORDS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'd', 'l']);
+
+/** Folded words without prefixes / regime words, abbreviations expanded (articles kept). */
+function cleanWords(folded: string): string[] {
+  return folded
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => ABBREVIATIONS[word] ?? word)
+    .filter((word) => !PREFIX_WORDS.has(word));
+}
+
+function matchWords(folded: string): string[] {
+  return cleanWords(folded).filter((word) => !STOP_WORDS.has(word));
+}
+
+interface RegionLookup {
+  exact: Map<string, string>;
+  /** Match words of each region's name and short name. */
+  words: { id: string; name: string[]; short: string[] }[];
+}
+
+/** Per-geometry lookup: folded id, name, short name, code and aliases → region id. */
+const LOOKUPS = new WeakMap<RegionMapGeometry, RegionLookup>();
+
+function lookup(geometry: RegionMapGeometry): RegionLookup {
+  let table = LOOKUPS.get(geometry);
+  if (!table) {
+    const exact = new Map<string, string>();
     for (const region of geometry.regions) {
-      map.set(fold(region.id), region.id);
-      map.set(fold(region.name), region.id);
-      map.set(fold(region.short), region.id);
-      if (region.code) map.set(fold(region.code), region.id);
+      exact.set(fold(region.id), region.id);
+      exact.set(fold(region.name), region.id);
+      exact.set(fold(region.short), region.id);
+      if (region.code) exact.set(fold(region.code), region.id);
     }
-    if (geometry === VENEZUELA_MAP) {
-      for (const [alias, id] of Object.entries(VENEZUELA_ALIASES)) map.set(alias, id);
-    }
-    LOOKUPS.set(geometry, map);
+    const aliases =
+      geometry === VENEZUELA_MAP ? VENEZUELA_ALIASES : MUNICIPALITY_ALIASES[geometry.id];
+    for (const [alias, id] of Object.entries(aliases ?? {})) exact.set(alias, id);
+    const words = geometry.regions.map((region) => ({
+      id: region.id,
+      name: matchWords(fold(region.name)),
+      short: matchWords(fold(region.short)),
+    }));
+    table = { exact, words };
+    LOOKUPS.set(geometry, table);
   }
-  return map;
+  return table;
+}
+
+/** Every input word is the prefix of a candidate word, in the same order (gaps allowed). */
+function prefixesInOrder(input: readonly string[], candidate: readonly string[]): boolean {
+  let j = 0;
+  for (const word of input) {
+    while (j < candidate.length && !candidate[j].startsWith(word)) j++;
+    if (j === candidate.length) return false;
+    j++;
+  }
+  return true;
 }
 
 /**
  * Resolves an id, a name (accent- and case-insensitive), a short name or an official code to
  * the region id of a map: `VE-V` / `Zulia` / `zulia` on the national map, `maracaibo` /
- * `Maracaibo` / `2308` (INE code) on the Zulia map. Returns `undefined` for unknown input.
+ * `Maracaibo` / `2313` (INE code) on the Zulia map. Also understands the names of official
+ * catalogs (electoral registry style): administrative prefixes (`EDO. MIRANDA`, `MP. BARUTA`,
+ * `EDO.NVA.ESPARTA`), regime words (`MP. BLVNO LIBERTADOR`), abbreviations and initials
+ * (`MP. A JOSE DE SUCRE`, `MP. FCO DE MIRANDA`), surnames and truncations (`MP. INFANTE`,
+ * `MP. ARISTIDES BASTID`) and parentheses (`MP.VILLALBA(I.COCHE)`).
+ *
+ * Deterministic order: exact match → exact match without prefixes, abbreviations expanded
+ * (and the alias table) → word-prefix match (every input word, articles aside, is the prefix
+ * of a word of the region name, in order). A word match must be unique — or the only one with
+ * the same number of words; anything else returns `undefined`: it never guesses. Numeric codes
+ * are the geometry's own (INE on state maps); other schemes go through `regionFromCode()`.
  */
 export function resolveRegionId(geometry: RegionMapGeometry, input: string): string | undefined {
-  return lookup(geometry).get(fold(input));
+  const folded = fold(input.replace(/\([^)]*\)/g, ' '));
+  if (!folded) return undefined;
+  const table = lookup(geometry);
+  const exact = table.exact.get(folded) ?? table.exact.get(cleanWords(folded).join(' '));
+  if (exact) return exact;
+  const words = matchWords(folded);
+  if (!words.length || words.every((word) => /^\d+$/.test(word))) return undefined;
+  const hits = table.words.filter(
+    (region) => prefixesInOrder(words, region.name) || prefixesInOrder(words, region.short),
+  );
+  if (hits.length === 1) return hits[0].id;
+  const sameLength = hits.filter((region) => region.name.length === words.length);
+  return sameLength.length === 1 ? sameLength[0].id : undefined;
 }
 
 /**

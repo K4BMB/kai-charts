@@ -82,6 +82,17 @@ export {
 } from './venezuela-map.js';
 export { STATE_MAPS, hasStateMap, loadStateMap, type StateMapInfo } from './state-map.js';
 export {
+  CNE_MUNICIPALITY_CODES,
+  CNE_STATE_CODES,
+  INE_MUNICIPALITY_CODES,
+  INE_STATE_CODES,
+  cleanRegionName,
+  regionFromCode,
+  type RegionCodeMatch,
+  type RegionCodeScheme,
+  type RegionLevel,
+} from './region-codes.js';
+export {
   buildMonthGrid,
   monthTitle,
   shiftMonth,
