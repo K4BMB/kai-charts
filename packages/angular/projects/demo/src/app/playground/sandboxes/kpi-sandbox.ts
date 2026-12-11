@@ -40,6 +40,7 @@ export class KpiSandbox {
   protected readonly invertTrend = signal(false);
   protected readonly color = signal('');
   protected readonly loading = signal(false);
+  protected readonly card = signal(false);
   protected readonly locale = signal(DEFAULT_LOCALE);
   protected readonly format = signal<FormatKey>('number');
 
@@ -65,6 +66,7 @@ export class KpiSandbox {
     if (this.format() !== 'number')
       attrs.push(bind('valueFormat', formatLiteral(FORMATS[this.format()])));
     if (this.loading()) attrs.push(bind('loading', true));
+    if (this.card()) attrs.push(attr('variant', 'card'));
     return [
       `<kc-kpi-card\n  ${attrs.join('\n  ')}\n>`,
       '  <!-- Optional icon: any element with the kcIcon attribute -->',

@@ -50,6 +50,22 @@
         <label class="check"
           ><input
             type="checkbox"
+            [checked]="compactAxis()"
+            (change)="compactAxis.set(!compactAxis())"
+          />
+          Eje compacto (axisFormat)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="colorBySign()"
+            (change)="colorBySign.set(!colorBySign())"
+          />
+          Color por signo</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
             [checked]="showCategoryAxis()"
             (change)="showCategoryAxis.set(!showCategoryAxis())"
           />
@@ -126,6 +142,8 @@
         [showValueAxis]="showValueAxis()"
         [showCategoryAxis]="showCategoryAxis()"
         [barWidth]="barWidth()"
+        [colorBySign]="colorBySign()"
+        [axisFormat]="compactAxis() ? compactFormat : undefined"
         [showTable]="showTable()"
         [showLegend]="legendValue()"
         [height]="height()"

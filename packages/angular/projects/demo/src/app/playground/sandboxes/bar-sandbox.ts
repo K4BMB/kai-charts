@@ -43,6 +43,13 @@ export class BarSandbox {
   protected readonly showValueAxis = signal(true);
   protected readonly showCategoryAxis = signal(true);
   protected readonly barWidth = signal(0.7);
+  protected readonly colorBySign = signal(false);
+  protected readonly compactAxis = signal(false);
+  /** Compact value axis (`1,2 mil`) while bars and tooltips keep the full format. */
+  protected readonly compactFormat: Intl.NumberFormatOptions = {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  };
   protected readonly showTable = signal(false);
   protected readonly loading = signal(false);
   protected readonly empty = signal(false);
@@ -89,6 +96,8 @@ export class BarSandbox {
     if (!this.showValueAxis()) attrs.push(bind('showValueAxis', false));
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
     if (this.barWidth() !== 0.7) attrs.push(attr('barWidth', String(this.barWidth())));
+    if (this.colorBySign()) attrs.push('colorBySign');
+    if (this.compactAxis()) attrs.push(`[axisFormat]="{ notation: 'compact' }"`);
     if (this.showTable()) attrs.push('showTable');
     if (this.legend() !== 'auto') attrs.push(bind('showLegend', this.legend()));
     if (this.height() !== 280) attrs.push(attr('height', String(this.height())));

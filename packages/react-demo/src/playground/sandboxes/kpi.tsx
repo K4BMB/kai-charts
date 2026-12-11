@@ -22,6 +22,7 @@ export function KpiSandbox() {
   const [locale, setLocale] = useState('es-VE');
   const [format, setFormat] = useState<FormatKey>('number');
   const [loading, setLoading] = useState(false);
+  const [card, setCard] = useState(false);
 
   const code = useMemo(() => {
     const props = [`label="${label}"`, `value={${value ?? 0}}`];
@@ -31,9 +32,10 @@ export function KpiSandbox() {
     if (color) props.push(`color="${color}"`);
     props.push(...formatProps(locale, format));
     if (loading) props.push('loading');
+    if (card) props.push('variant="card"');
     props.push('icon={<CalendarIcon />}');
     return jsx('KpiCard', props);
-  }, [label, value, subtext, trend, invertTrend, color, locale, format, loading]);
+  }, [label, value, subtext, trend, invertTrend, color, locale, format, loading, card]);
 
   return (
     <SandboxLayout
@@ -59,6 +61,7 @@ export function KpiSandbox() {
         <>
           <Check label="Tendencia invertida" checked={invertTrend} onChange={setInvertTrend} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
+          <Check label='Con marco de tarjeta (variant="card")' checked={card} onChange={setCard} />
           <ColorField
             label="Color del icono"
             value={color}
@@ -86,6 +89,7 @@ export function KpiSandbox() {
           locale={locale}
           valueFormat={resolveFormat(format)}
           loading={loading}
+          variant={card ? 'card' : 'plain'}
           icon={<KpiIcon name="calendar" />}
         />
       }

@@ -410,11 +410,13 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             <section className="card">
               <h2>Variación mensual</h2>
               <p className="hint">
-                Valores negativos (eje con cero intermedio) y formato Intl porcentual.
+                Valores negativos (eje con cero intermedio), formato Intl porcentual y color por
+                signo (<code>colorBySign</code>): verde sube, rojo baja.
               </p>
               <BarChart
                 {...common}
                 showValues
+                colorBySign
                 valueFormat={PERCENT}
                 categories={MONTHLY_VARIATION.categories}
                 series={empty ? NO_DATA : MONTHLY_VARIATION.series}

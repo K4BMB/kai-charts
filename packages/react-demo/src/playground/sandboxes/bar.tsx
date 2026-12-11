@@ -26,6 +26,9 @@ const LEGEND_MODES = [
 ] as const;
 
 /** Bar chart sandbox: the original playground, now one of nine. */
+/** Compact value axis (`1,2 mil`) while bars and tooltips keep the full format. */
+const COMPACT: Intl.NumberFormatOptions = { notation: 'compact', maximumFractionDigits: 1 };
+
 export function BarSandbox() {
   const matrix = useMatrixData(PROCEDURES_BY_DAY);
 
@@ -41,6 +44,8 @@ export function BarSandbox() {
   const [barRadius, setBarRadius] = useState(2);
   const [barWidth, setBarWidth] = useState(0.7);
   const [showValueAxis, setShowValueAxis] = useState(true);
+  const [compactAxis, setCompactAxis] = useState(false);
+  const [colorBySign, setColorBySign] = useState(false);
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
   const [label, setLabel] = useState('Trámites por día de jornada');
   const [locale, setLocale] = useState('es-VE');
@@ -61,6 +66,8 @@ export function BarSandbox() {
     if (barRadius !== 2) props.push(`barRadius={${barRadius}}`);
     if (barWidth !== 0.7) props.push(`barWidth={${barWidth}}`);
     if (!showValueAxis) props.push('showValueAxis={false}');
+    if (compactAxis) props.push("axisFormat={{ notation: 'compact' }}");
+    if (colorBySign) props.push('colorBySign');
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
@@ -83,6 +90,8 @@ export function BarSandbox() {
     barRadius,
     barWidth,
     showValueAxis,
+    compactAxis,
+    colorBySign,
     showCategoryAxis,
     label,
     locale,
@@ -116,6 +125,12 @@ export function BarSandbox() {
           <Check label="Valores" checked={showValues} onChange={setShowValues} />
           <Check label="Grilla" checked={showGrid} onChange={setShowGrid} />
           <Check label="Eje de valores" checked={showValueAxis} onChange={setShowValueAxis} />
+          <Check
+            label="Eje compacto (axisFormat)"
+            checked={compactAxis}
+            onChange={setCompactAxis}
+          />
+          <Check label="Color por signo" checked={colorBySign} onChange={setColorBySign} />
           <Check
             label="Eje de categorías"
             checked={showCategoryAxis}
@@ -173,6 +188,8 @@ export function BarSandbox() {
           barRadius={barRadius}
           barWidth={barWidth}
           showValueAxis={showValueAxis}
+          colorBySign={colorBySign}
+          axisFormat={compactAxis ? COMPACT : undefined}
           showCategoryAxis={showCategoryAxis}
           loading={loading}
           label={label}
