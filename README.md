@@ -70,6 +70,11 @@ shows the national map ships none of them. Municipality polygons come from the O
 Operational Dataset for Venezuela (INE boundaries, via geoBoundaries, CC BY 3.0 IGO); names, INE
 codes and seats from GeoNames (CC BY 4.0).
 
+**Axes for small screens (v0.10).** Category labels that do not fit rotate −35° (bars, lines,
+waterfall) and long names of horizontal bars wrap into two lines, so a 390 px phone reads «ago
+2026» and «Sala Resolutoria» whole. `axisFormat` formats only the value axis (compact amounts),
+`colorBySign` paints gains and losses, and `KpiCard` `variant="card"` brings its own card frame.
+
 **Reporting pack (v0.9).** Three pieces for financial and operational reports:
 
 - **Data table** — an accounting grid: typed columns (`number`, `money` with the currency taken

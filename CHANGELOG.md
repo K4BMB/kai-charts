@@ -7,6 +7,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-11
+
+### Added
+
+- **Axes that fit small screens** — bottom category labels that do not fit their band rotate −35°
+  in bar, line and waterfall charts (no more «ago 2…» on a phone), and long names of horizontal
+  bar charts wrap into two lines («Sala / Resolutoria»). The full name stays in `<title>`.
+- `axisFormat` on `kc-bar-chart` / `BarChart` and `kc-line-chart` / `LineChart`: a format for the
+  value-axis ticks only (e.g. compact amounts); bars, tooltips and the table keep `valueFormat`.
+- `colorBySign` on `kc-bar-chart` / `BarChart`: gains in `--kc-positive`, losses in
+  `--kc-negative`.
+- `variant="card"` on `kc-kpi-card` / `KpiCard`: the card frame (border, surface, padding) comes
+  with the component.
+- Core: `fitBottomLabels`, `wrapLabel`, `visibleTickIndexes`, `LABEL_ANGLE`, `SIGN_COLORS`;
+  `AxisTick.rotate` and `AxisTick.lines`.
+
+### Changed
+
+- Value-axis tick labels that would overlap keep one of every N (grid lines stay).
+- Any icon projected into the KPI circle (an `<svg>` or an icon component) is sized by
+  `--kc-kpi-icon-size` (22 px), not only a direct `<svg>` child.
+- Stacked bars with negative values are documented and tested (negatives stack downwards).
+
+### Fixed
+
+- A category name that measured exactly its room lost its last character («1.ª transcripció…»),
+  also on wide screens, because of floating-point noise in the margins.
+- Both demos fit a 390 px phone: showcase cards and the playground no longer overflow the screen.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added
