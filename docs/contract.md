@@ -1183,3 +1183,328 @@ Tests (core): the 26 catalog state names (`DTTO. CAPITAL`, `DTTO. FEDERAL`, `EDO
 resolves to another municipality through `resolveRegionId`; ambiguity (`EDO. M`, `MP. P`) →
 `undefined`; all previous inputs unchanged. Renderers: no input changes (they resolve through
 the core).
+
+---
+
+## Reporting pack (v0.9): data table, waterfall, period picker
+
+Requirements: `docs/roadmap-reporting.md` §1–§3. Shared rules: `null` is never drawn as 0; numeric
+text uses `Intl` with the configured locale (`es-VE`); every interactive element is reachable by
+keyboard. Tokens: `--kc-positive` / `--kc-negative` (default `--kc-success` / `--kc-danger`).
+
+### Data table — `kc-data-table` / `DataTable`
+
+Core: `buildDataTableModel(columns, rows, { locale, sort, page, pageSize, totals, rowKey,
+totalLabel, mixedCurrencyText })` → `{ headers, rows (current page), totals | null, page:
+{ index, count, from, to, total }, sort }`; `nextDataTableSort(current, key)` (new column → asc →
+desc → none); `dataTableCsv(columns, rows, sort, locale)`. `DataTableColumn`: `{ key, header, type?:
+'text'|'number'|'money'|'percent'|'date'|'badge', currencyKey?, currency?, decimals?, total?, align?,
+width?, badgeColors?, format? }`. `percent` values are percentage points (`12.5` → `12,50%`). `badgeColors` maps a value to a tone (`success`, `warning`,
+`danger`, `info`, `neutral`: `--kc-*` token with a fallback) or to any CSS color; unknown values
+are muted.
+
+| Input / prop     | Type                                       | Default          | Notes                                                                                                                                                                          |
+| ---------------- | ------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `columns`        | `DataTableColumn[]`                        | `[]`             |                                                                                                                                                                                |
+| `rows`           | `Record<string, unknown>[]`                | `[]`             |                                                                                                                                                                                |
+| `totals`         | `'auto' \| Record<string, number> \| null` | `'auto'`         | `auto` sums `total: true` money/number columns over ALL rows                                                                                                                   |
+| `sortable`       | `boolean`                                  | `true`           | Header click cycles asc → desc → unsorted (internal state)                                                                                                                     |
+| `pageSize`       | `number \| null`                           | `25`             | `null` = no paging; page resets to 1 on sort                                                                                                                                   |
+| `stickyHeader`   | `boolean`                                  | `true`           | Root class `kc-data-table--sticky` (header and totals stick)                                                                                                                   |
+| `dense`          | `boolean`                                  | `false`          | Root class `kc-data-table--dense`                                                                                                                                              |
+| `emptyText`      | `string`                                   | config           | Body row when there are no rows                                                                                                                                                |
+| `exportFileName` | `string \| null`                           | `null`           | Shows the export button; `.csv` appended when missing                                                                                                                          |
+| `exportLabel`    | `string`                                   | `'Exportar CSV'` |                                                                                                                                                                                |
+| `totalLabel`     | `string`                                   | `'Total'`        | First cell of the totals row when that column is not totalled                                                                                                                  |
+| `rowKey`         | `string`                                   | `'id'`           |                                                                                                                                                                                |
+| `caption`        | `string`                                   | `''`             | Visible `<caption>`                                                                                                                                                            |
+| `label`          | `string`                                   | `''`             | `aria-label` of the table when there is no caption                                                                                                                             |
+| `locale`         | `string`                                   | config           |                                                                                                                                                                                |
+| `loading`        | `boolean`                                  | `false`          | Skeleton, height `min(rows, pageSize) * 36 \|\| 240`                                                                                                                           |
+| events           |                                            |                  | `rowClick` / `onRowClick(row, index)` (index in `rows`), `sortChange` / `onSortChange({ key, direction: 'asc'\|'desc'\|null })`, `pageChange` / `onPageChange(page)` (1-based) |
+
+DOM (root `kc-chart kc-data-table [kc-data-table--sticky] [kc-data-table--dense]`):
+
+```html
+<div class="kc-data-table__toolbar">
+  <!-- only with exportFileName -->
+  <button type="button" class="kc-data-table__export">Exportar CSV</button>
+  <!-- disabled when no rows -->
+</div>
+<div class="kc-data-table__scroll">
+  <table class="kc-data-table__table" aria-label="…">
+    <!-- aria-label only without caption -->
+    <caption>
+      …
+    </caption>
+    <!-- only with caption -->
+    <thead>
+      <tr>
+        <th
+          scope="col"
+          class="kc-align--left|right|center"
+          style="width: …"
+          aria-sort="ascending|descending|none"
+        >
+          <button type="button" class="kc-data-table__sort">
+            Total<span class="kc-data-table__sort-glyph" aria-hidden="true">▴</span>
+            <!-- ▴ asc, ▾ desc, absent when unsorted -->
+          </button>
+          <!-- button + aria-sort only when sortable -->
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="kc-data-table__row [kc-data-table__row--clickable]" tabindex="0" data-key="T-001">
+        <td
+          class="kc-data-table__cell kc-align--right [kc-data-table__cell--negative] [kc-data-table__cell--empty]"
+        >
+          USD 1.234,50
+        </td>
+        <td class="kc-data-table__cell kc-align--left">
+          <span class="kc-data-table__badge" style="--kc-badge-color: var(--kc-danger)"
+            >Sobre umbral</span
+          >
+          <!-- badge, non-empty -->
+        </td>
+      </tr>
+      <tr class="kc-data-table__empty">
+        <td colspan="N">Sin datos</td>
+      </tr>
+      <!-- no rows -->
+    </tbody>
+    <tfoot>
+      <!-- totals !== null and rows -->
+      <tr class="kc-data-table__totals">
+        <td class="kc-data-table__cell kc-align--left">Total</td>
+        <td class="kc-data-table__cell kc-align--right" title="Monedas mixtas">—</td>
+        <!-- title only when set -->
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<nav class="kc-data-table__pager" aria-label="Paginación">
+  <!-- pageSize and more than one page -->
+  <button type="button" class="kc-data-table__page-btn" aria-label="Página anterior">‹</button>
+  <span class="kc-data-table__page-info">1–10 de 12</span>
+  <button type="button" class="kc-data-table__page-btn" aria-label="Página siguiente">›</button>
+</nav>
+```
+
+Rows: Angular always `tabindex="0"` + `--clickable` (outputs cannot be inspected); React only when
+`onRowClick` is given. Click, Enter or Space → `rowClick` with the original row and its index in
+`rows`. Export: `'\uFEFF' + dataTableCsv(...)` as `text/csv;charset=utf-8` Blob, downloaded through a
+temporary `<a download>`; same columns and sort as on screen, every page. Angular outputs carry one
+value: `rowClick` emits `ItemClickEvent<DataTableRow>` (`{ item, index }`), `sortChange` a
+`DataTableSortChangeEvent` (`{ key, direction }`), `pageChange` the 1-based page.
+
+Tests: (1) headers in column order with alignment, `aria-sort="none"` and a sort button per column;
+(2) money/percent/date/number/badge text with `es-VE` (`USD 1.234,50`, `12,50%`, `05/10/2026`,
+compare with `\s` normalised), `—` + `--empty` for null; (3) negative cells get `--negative`;
+(4) header click: asc (glyph ▴, `aria-sort="ascending"`, rows reordered), desc, none; emits
+`sortChange` each time with `direction` `asc`, `desc`, `null`; (5) paging: `pageSize=2` with 3 rows
+shows 2 rows, `1–2 de 3`, next → 1 row and `pageChange(2)`; prev disabled on page 1; no pager when
+it fits; (6) totals row sums `total: true` columns over all pages, `Total` label, `Monedas mixtas`
+title on mixed currencies, absent with `totals=null`; (7) `rowClick` on click/Enter with the
+original row and index; (8) empty body row with the empty text, no totals, no pager; loading
+skeleton; (9) export button only with `exportFileName`, click creates a Blob whose text starts with
+the BOM and the CSV header (mock `URL.createObjectURL`); (10) `stickyHeader`/`dense` root classes.
+
+### Waterfall chart — `kc-waterfall-chart` / `WaterfallChart`
+
+Core: `computeWaterfallLayout({ width, height, categories, data, totalIndexes?, format, showValues?,
+colors?, missingText?, cumulativeText?, fontSize? })` → `{ plot, steps, connectors, gridLines,
+valueTicks, categoryTicks, axisLine, valueLabels, missingLabels }`; `waterfallTooltipRows(step,
+valueName, 'Acumulado')`; `WATERFALL_COLORS`. Steps: `kind: 'up'|'down'|'total'|'missing'`,
+`value`, `cumulative`, `valueText` (signed for up/down), `cumulativeText`, box + `d`, `color`,
+`ariaLabel`.
+
+| Input / prop                                           | Type                     | Default      | Notes                                                                                                   |
+| ------------------------------------------------------ | ------------------------ | ------------ | ------------------------------------------------------------------------------------------------------- |
+| `categories`                                           | `string[]`               | `[]`         | Steps                                                                                                   |
+| `data`                                                 | `(number \| null)[]`     | `[]`         | Positive goes up, negative goes down, `null` = sin dato                                                 |
+| `totalIndexes`                                         | `number[] \| undefined`  | first + last | From zero, total color                                                                                  |
+| `height`                                               | `number`                 | `280`        | Width follows the container                                                                             |
+| `showValues`                                           | `boolean`                | `true`       |                                                                                                         |
+| `currency`                                             | `string \| null`         | `null`       | Intl currency, whole units (`maximumFractionDigits: 0`)                                                 |
+| `valueFormat`                                          | `ValueFormat`            | —            | Used when there is no `currency`                                                                        |
+| `colors`                                               | `{ up?, down?, total? }` | tokens       |                                                                                                         |
+| `valueName`                                            | `string`                 | `'Valor'`    | Tooltip row and table column                                                                            |
+| `missingText`                                          | `string`                 | `'sin dato'` |                                                                                                         |
+| `label`, `locale`, `loading`, `emptyText`, `showTable` | as usual                 |              | Mirror table: categories × [valueName, `Acumulado`]                                                     |
+| events                                                 |                          |              | `stepClick` / `onStepClick(event: WaterfallStepEvent)` = `{ index, category, value, cumulative, kind }` |
+
+DOM (root `kc-chart kc-waterfall-chart`, same frame as the bar chart):
+
+```html
+<div class="kc-plot">
+  <svg class="kc-svg" viewBox="0 0 W H" height="H" width="100%" role="group" aria-label="…">
+    <!-- bar-chart frame -->
+    <line class="kc-grid" />
+    …
+    <text class="kc-tick" text-anchor="end">…</text>
+    …
+    <text class="kc-tick" text-anchor="middle">
+      <title>Combustible</title>
+      Combustible
+    </text>
+    …
+    <line class="kc-axis" />
+    <line class="kc-waterfall__connector [kc-waterfall__connector--gap]" />
+    …
+    <path
+      class="kc-waterfall__bar kc-waterfall__bar--up|down|total"
+      d="…"
+      style="fill: …"
+      role="img"
+      tabindex="0"
+      aria-label="Socio: -300 (acumulado -300)"
+      data-index="1"
+    />
+    …
+    <text
+      class="kc-waterfall__missing"
+      text-anchor="middle"
+      role="img"
+      tabindex="0"
+      aria-label="Ingreso: sin dato"
+    >
+      sin dato
+    </text>
+    …
+    <text class="kc-value" text-anchor="middle">-300</text>
+    …
+  </svg>
+  <!-- tooltip: title = step, rows = waterfallTooltipRows(step, valueName) -->
+</div>
+<!-- showTable: mirror table -->
+```
+
+Hover/focus on a bar opens the tooltip `{ x: step.x + step.w / 2, y: step.y, placement: 'top' }`;
+on a missing label (the `<text>` itself is the focusable element, no extra hit area) at the label's
+`x`/`y`; blur and leaving the svg close it. Mirror table (`showTable`): the shared chart table with
+`categories` and the series `[{ name: valueName, data }, { name: 'Acumulado', data: cumulative per
+step, null for missing steps }]`, caption = `label`. Click, Enter or Space on a bar → `stepClick`. Empty state when there are no categories or
+every value is `null`; loading skeleton `height`.
+
+Tests: (1) one bar per non-null step with `--up/--down/--total` classes and fills; (2) floating:
+the second bar's top equals the first bar's top in `[1000, -300, …]`; (3) value labels signed
+(`+20`, `-5`) and totals plain; (4) `null` steps render the `sin dato` label (focusable, aria) and
+no bar; `[null, -300, -60, -10, null]` → 3 bars, 2 labels; (5) connectors between consecutive bars,
+`--gap` across a missing step; (6) tooltip on focus with `Valor` and `Acumulado` rows; (7) `stepClick`
+on click/Enter; (8) `currency="USD"` formats ticks and labels (`USD`); (9) empty/loading states;
+(10) `showTable` mirror table with the two columns.
+
+### Period picker — `kc-period-picker` / `PeriodPicker`
+
+Core: `periodRange(preset, anchor, options)`, `shiftPeriod(value, preset, ±1, options)`,
+`periodLabel(value, preset, locale)` (`Sem 42`, `1–15 oct 2026`, `Oct 2026`, `T4 2026`, `2026`),
+`detectPeriodPreset(value, options)`, `periodError(value, maxRangeDays)`, `currentPeriod()`,
+`PERIOD_PRESETS`, `PERIOD_PRESET_LABELS`. Month calendar gains `range: { from, to }` (core
+`buildMonthGrid` option + `inRange` / `rangeStart` / `rangeEnd` day flags; renderers add the
+classes `kc-calendar__day--in-range`, `--range-start`, `--range-end` and a `range` input/prop).
+
+| Input / prop         | Type               | Default         | Notes                                                                     |
+| -------------------- | ------------------ | --------------- | ------------------------------------------------------------------------- |
+| `value`              | `{ from, to }`     | current month   | ISO days; re-syncs the picker when changed                                |
+| `presets`            | `PeriodPreset[]`   | all six         | Chips in this order                                                       |
+| `fortnightStartDays` | `[number, number]` | `[1, 16]`       |                                                                           |
+| `maxRangeDays`       | `number \| null`   | `366`           | Longer ranges are not emitted                                             |
+| `weekStartsOn`       | `0..6`             | `1`             |                                                                           |
+| `locale`             | `string`           | config          |                                                                           |
+| `label`              | `string`           | `'Período'`     | `aria-label` of the chip group                                            |
+| `today`              | `string`           | real local date | ISO day used by the preset chips (tests)                                  |
+| events               |                    |                 | `valueChange` / `onValueChange({ from, to, preset })` — valid ranges only |
+
+DOM (root `kc-period`):
+
+```html
+<div class="kc-period__bar">
+  <div class="kc-period__presets" role="group" aria-label="Período">
+    <button
+      type="button"
+      class="kc-period__chip [kc-period__chip--active]"
+      aria-pressed="true|false"
+    >
+      Mes</button
+    >…
+  </div>
+  <div class="kc-period__nav">
+    <button type="button" class="kc-period__step" aria-label="Período anterior">‹</button>
+    <span class="kc-period__label" aria-live="polite" title="2026-11-01 – 2026-11-30"
+      >Nov 2026</span
+    >
+    <button type="button" class="kc-period__step" aria-label="Período siguiente">›</button>
+  </div>
+</div>
+<div class="kc-period__custom">
+  <!-- preset === 'custom' -->
+  <div class="kc-period__calendar">
+    <p class="kc-period__calendar-title">Desde</p>
+    <kc-month-calendar [range]="draft" [showLegend]="false" />
+    <!-- month of draft.from -->
+  </div>
+  <div class="kc-period__calendar">
+    <p class="kc-period__calendar-title">Hasta</p>
+    <kc-month-calendar [range]="draft" [showLegend]="false" />
+    <!-- month of draft.to -->
+  </div>
+</div>
+<p class="kc-period__error" role="alert">El rango no puede superar 366 días</p>
+<!-- invalid draft -->
+```
+
+Behaviour: the picker keeps its own range and preset, initialised from `value` (preset =
+`detectPeriodPreset(value)`) and reset whenever `value` changes; every applied change emits
+`valueChange`, so it works whether or not the host writes `value` back. A preset chip applies that
+preset's period around `today` when `today` is inside the current range, else around its `from`;
+`custom` keeps the range, opens the calendars and emits nothing. ‹ › apply `shiftPeriod(±1)` of the
+active preset (custom ranges move by their own length). A chip or arrow range longer than `maxRangeDays` is not applied:
+the error shows (`kc-period__error`, outside the calendars) until the next valid change. Custom mode edits a draft (initialised from
+the range): a day click in "Desde" sets `draft.from`, in "Hasta" sets `draft.to`; a valid draft is
+applied and emitted with preset `custom`, an invalid one shows `periodError(draft, maxRangeDays)`
+and is not emitted. Calendars: `range` = draft, `selected` = `draft.from` / `draft.to`,
+`weekStartsOn`, `locale`, `showLegend=false`; each starts on the month of its end and navigates its
+own month.
+
+Tests: (1) six chips, the detected preset pressed; (2) label `Nov 2026` for November; (3) ‹ › emit
+the previous / next period (`2026-10-01…2026-10-31`, preset `month`); (4) `Quincena` chip emits
+`1–15` or `16–end`; (5) `Personalizado` shows two calendars with the range band classes; (6) picking
+"Hasta" before "Desde" shows the error and emits nothing; (7) `maxRangeDays` blocks long ranges;
+(8) `presets` limits the chips; (9) the `value` input re-syncs label and preset.
+
+### Showcase — block **Reportes** (both demos, after **Listas y anillos**)
+
+One full-width card "Reporte de operaciones", hint: "Período, resultado y detalle en un solo
+reporte: el selector filtra los viajes; los ingresos pendientes salen «sin dato» y el total de una
+moneda mezclada sale «—»". Content, top to bottom:
+
+1. `PeriodPicker` / `kc-period-picker` with `value = reportPeriod` (initial `REPORT_PERIOD_START`,
+   November 2026), updated on `valueChange`.
+2. `WaterfallChart` "Resultado del período (USD)": `categories = WATERFALL_STEPS`,
+   `data = reportFor(reportPeriod).waterfall`, `currency="USD"`, `height=260`,
+   `label="Resultado del período"`.
+3. `DataTable` "Viajes del período": `columns = REPORT_COLUMNS`, `rows = reportFor(...).rows`,
+   `pageSize=10`, `exportFileName="viajes"`, `caption="Viajes del período"`, row click → the
+   shared "último evento" status (`label: route`, `source: 'Viaje'`, `value: id`).
+
+Global toggles: `empty` → `rows=[]` and `data=[]`; `loading` → both `loading`; `showTable` → the
+waterfall mirror table. A second small card next to nothing else is not needed: `WATERFALL_PENDING`
+is used only by the playground.
+
+### Playground — three new sandboxes (13 chips)
+
+Append to the chart table: `datatable` · **Tabla contable** · `DataTable`; `waterfall` · **Cascada**
+· `WaterfallChart`; `period` · **Período** · `PeriodPicker`.
+
+- `datatable`: data = `REPORT_ROWS` (slider "Filas" 0–36, default 36) + `REPORT_COLUMNS`; options:
+  `pageSize` (select 5 / 10 / 25 / sin paginar, default 10), `sortable`, `stickyHeader`, `dense`,
+  `totals` (select auto / ninguno), export (check → `exportFileName="viajes"`), `caption` (text),
+  `loading`; events: `rowClick`, `sortChange`, `pageChange`.
+- `waterfall`: rows editor (Paso text, Valor number, empty = null) initialised with
+  `WATERFALL_PENDING`; options: `totalIndexes` (text `0,4`), `currency` (select ninguna / USD / VES,
+  default USD), `showValues`, `showTable`, `height` (range 180–400), colors up/down/total, `loading`;
+  event `stepClick`.
+- `period`: options: preset checks (six, all on), `maxRangeDays` (number, default 366),
+  `weekStartsOn` (select lunes / domingo), `fortnightStartDays` (two numbers, 1 and 16), `locale`;
+  shows the current value as JSON below the picker; event `valueChange`.

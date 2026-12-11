@@ -219,4 +219,4 @@ Compliance traffic lights (unit × document) and comparisons (unit × route, uni
 
 Each one: core (layout / scale / format) + Angular + React + tests + section in `docs/contract.md`
 
-- README row + demo card and playground sandbox. Versions: 0.8 (1–3), 0.9 (4–5), 1.0 (6).
+- README row + demo card and playground sandbox. Versions: 0.9 (1–3, shipped), 0.10 (4–5), 1.0 (6) — 0.8 went to official catalog names.

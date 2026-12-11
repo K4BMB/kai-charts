@@ -7,6 +7,41 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
+### Added
+
+- **Data table** — `kc-data-table` / `DataTable`, an accounting grid built by
+  `buildDataTableModel` of the core. Column types `text`, `number`, `money` (currency per row via
+  `currencyKey` or per column via `currency`, `Intl` with the configured locale), `percent`
+  (values in percentage points: `12.5` → `12,50%`), `date` (ISO `YYYY-MM-DD`, no UTC shift) and
+  `badge` (`badgeColors`: tone names or any CSS color). Totals row over every row (not only the
+  page; `totals: 'auto' | Record | null`), with `—` and the title «Monedas mixtas» when a money
+  column mixes currencies. Sort asc → desc → input order with missing values last, paging
+  (`pageSize`, `pageChange`), sticky header and totals, dense mode, row click (click / Enter /
+  Space) and CSV export (`exportFileName`; UTF-8 with BOM, RFC 4180, the sort on screen and every
+  page). Core helpers `nextDataTableSort`, `sortDataTableRows`, `formatDataTableCell`,
+  `dataTableCsv`.
+- **Waterfall chart** — `kc-waterfall-chart` / `WaterfallChart`, built by
+  `computeWaterfallLayout`. Totals (by default the first and the last step, `totalIndexes`) stand
+  on the axis; the other steps float from the running total with connectors between them (dashed
+  across a missing step). `null` steps are a focusable «sin dato» label, never a bar of 0.
+  Signed value labels, `currency` (whole units), `colors` per kind, tooltip with the value and the
+  running total (`waterfallTooltipRows`), mirror table and `stepClick`.
+- **Period picker** — `kc-period-picker` / `PeriodPicker`: presets `week`, `fortnight`
+  (`fortnightStartDays`, default 1–15 / 16–end), `month`, `quarter`, `year` and `custom`, ‹ ›
+  navigation, human label (`Sem 42`, `1–15 oct 2026`, `Oct 2026`, `T4 2026`, `2026`) and a custom
+  range on two month calendars. Emits `valueChange({ from, to, preset })` only for valid ranges
+  (`to >= from`, at most `maxRangeDays`, default 366). Core helpers `periodRange`, `shiftPeriod`,
+  `periodLabel`, `detectPeriodPreset`, `periodError`, `periodDays`, `currentPeriod`, `isoWeek`.
+- Month calendar: `range` input / prop (`{ from, to }`) draws a band with
+  `kc-calendar__day--in-range`, `--range-start` and `--range-end`; core `buildMonthGrid` gains the
+  `range` option and the `inRange` / `rangeStart` / `rangeEnd` day flags.
+- Tokens `--kc-positive` and `--kc-negative` (default `--kc-success` / `--kc-danger`) for signed
+  amounts.
+- Demos: «Reportes» block with the «Reporte de operaciones» card (period → waterfall → table) and
+  three playground sandboxes (`datatable`, `waterfall`, `period`).
+
 ## [0.8.0] - 2026-11-23
 
 ### Added
@@ -185,7 +220,7 @@ MIRANDA`), surnames and truncations (`MP. INFANTE`, `MP. ARISTIDES BASTID`), par
   `KaiChartsProvider`/`useKaiChartsConfig`, `useContainerWidth`; same DOM, CSS and props as the
   Angular package; styles via `kai-charts-react/styles.css`.
 - Demos: Angular (`packages/angular/projects/demo`) and React (`packages/react-demo`), each with
-  a showcase of JEMA-like datasets, theme switcher, state toggles and a playground with an editable
+  a showcase of civil-registry style datasets, theme switcher, state toggles and a playground with an editable
   data panel that generates the component code.
 - Landing page (`site/`) and GitHub Actions: CI, GitHub Pages deploy of landing + both demos,
   manual npm publish.

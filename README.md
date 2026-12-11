@@ -25,18 +25,21 @@ editable data panel (categories, series, every number) and generates the code to
 
 ## Components
 
-| Component      | Angular             | React           | Status  |
-| -------------- | ------------------- | --------------- | ------- |
-| Bar chart      | `kc-bar-chart`      | `BarChart`      | ✅ v0.1 |
-| KPI card       | `kc-kpi-card`       | `KpiCard`       | ✅ v0.2 |
-| Progress list  | `kc-progress-list`  | `ProgressList`  | ✅ v0.2 |
-| Ranking list   | `kc-ranking-list`   | `RankingList`   | ✅ v0.2 |
-| Venezuela map  | `kc-venezuela-map`  | `VenezuelaMap`  | ✅ v0.3 |
-| Line chart     | `kc-line-chart`     | `LineChart`     | ✅ v0.3 |
-| Ring chart     | `kc-ring-chart`     | `RingChart`     | ✅ v0.3 |
-| Month calendar | `kc-month-calendar` | `MonthCalendar` | ✅ v0.4 |
-| Ranking table  | `kc-ranking-table`  | `RankingTable`  | ✅ v0.4 |
-| State map      | `kc-state-map`      | `StateMap`      | ✅ v0.6 |
+| Component      | Angular              | React            | Status  |
+| -------------- | -------------------- | ---------------- | ------- |
+| Bar chart      | `kc-bar-chart`       | `BarChart`       | ✅ v0.1 |
+| KPI card       | `kc-kpi-card`        | `KpiCard`        | ✅ v0.2 |
+| Progress list  | `kc-progress-list`   | `ProgressList`   | ✅ v0.2 |
+| Ranking list   | `kc-ranking-list`    | `RankingList`    | ✅ v0.2 |
+| Venezuela map  | `kc-venezuela-map`   | `VenezuelaMap`   | ✅ v0.3 |
+| Line chart     | `kc-line-chart`      | `LineChart`      | ✅ v0.3 |
+| Ring chart     | `kc-ring-chart`      | `RingChart`      | ✅ v0.3 |
+| Month calendar | `kc-month-calendar`  | `MonthCalendar`  | ✅ v0.4 |
+| Ranking table  | `kc-ranking-table`   | `RankingTable`   | ✅ v0.4 |
+| State map      | `kc-state-map`       | `StateMap`       | ✅ v0.6 |
+| Data table     | `kc-data-table`      | `DataTable`      | ✅ v0.9 |
+| Waterfall      | `kc-waterfall-chart` | `WaterfallChart` | ✅ v0.9 |
+| Period picker  | `kc-period-picker`   | `PeriodPicker`   | ✅ v0.9 |
 
 Every component exists in both renderers with the same inputs, the same DOM and the same `.kc-*`
 CSS. The DOM/props/tests contract each pair follows lives in [`docs/contract.md`](docs/contract.md).
@@ -67,10 +70,24 @@ shows the national map ships none of them. Municipality polygons come from the O
 Operational Dataset for Venezuela (INE boundaries, via geoBoundaries, CC BY 3.0 IGO); names, INE
 codes and seats from GeoNames (CC BY 4.0).
 
+**Reporting pack (v0.9).** Three pieces for financial and operational reports:
+
+- **Data table** — an accounting grid: typed columns (`number`, `money` with the currency taken
+  per row or per column, `percent` in percentage points, `date`, `badge` with tone colors), a
+  totals row that sums every page (a money column that mixes currencies shows `—`, never a wrong
+  sum), sort by any column (asc → desc → input order), paging, sticky header and CSV export (UTF-8
+  with BOM, the same columns and order as on screen). Missing values read `—`, never `0`.
+- **Waterfall chart** — how an amount turns into a result step by step: totals stand on the axis,
+  the other steps float from the running total (up when positive, down when negative) joined by
+  connectors; a `null` step reads «sin dato» and is never drawn as 0.
+- **Period picker** — preset chips (week, fortnight, month, quarter, year, custom), ‹ › navigation
+  and a human label (`Sem 42`, `1–15 oct 2026`, `Oct 2026`, `T4 2026`); the custom range uses two
+  month calendars with the range drawn as a band, and invalid or too long ranges are never emitted.
+
 Every tooltip in the library reads `Name = value` (names and values aligned in columns) on a
 translucent background; both are pure CSS (`--kc-tooltip-opacity`).
 
-Out of scope for v1: zoom, complex animations, export.
+Out of scope for v1: zoom, complex animations, image/PDF export (the data table exports CSV).
 
 ## Usage
 
