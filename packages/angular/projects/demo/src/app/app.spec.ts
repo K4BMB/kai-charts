@@ -23,7 +23,7 @@ describe('App', () => {
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the four blocks', async () => {
+  it('renders every showcase chart inside the five blocks', async () => {
     await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
     const fixture = TestBed.createComponent(Showcase);
     await fixture.whenStable();
@@ -31,7 +31,13 @@ describe('Showcase', () => {
     const titles = Array.from(compiled.querySelectorAll('.block__title')).map((t) =>
       t.textContent?.trim(),
     );
-    expect(titles).toEqual(['Indicadores', 'Mapa', 'Barras y líneas', 'Listas y anillos']);
+    expect(titles).toEqual([
+      'Indicadores',
+      'Mapa',
+      'Barras y líneas',
+      'Listas y anillos',
+      'Reportes',
+    ]);
     expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(2);
@@ -64,6 +70,45 @@ describe('Showcase', () => {
     expect(
       compiled.querySelector('kc-ranking-table th[aria-sort="descending"]')?.textContent?.trim(),
     ).toBe('Trámites▾');
+    // Report card: November 2026 (12 trips, complete revenue).
+    expect(compiled.querySelector('kc-period-picker .kc-period__label')?.textContent?.trim()).toBe(
+      'Nov 2026',
+    );
+    expect(compiled.querySelectorAll('kc-waterfall-chart .kc-waterfall__bar')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__row')).toHaveLength(10);
+    expect(
+      compiled.querySelector('kc-data-table .kc-data-table__page-info')?.textContent?.trim(),
+    ).toBe('1–10 de 12');
+  });
+
+  it('filters the report card by the selected period', async () => {
+    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
+    const fixture = TestBed.createComponent(Showcase);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const label = () =>
+      compiled.querySelector('kc-period-picker .kc-period__label')?.textContent?.trim();
+    const [prev, next] = Array.from(
+      compiled.querySelectorAll<HTMLButtonElement>('kc-period-picker .kc-period__step'),
+    );
+
+    next.click();
+    await fixture.whenStable();
+    expect(label()).toBe('Dic 2026');
+    // Pending December revenue: no revenue and no profit bar, never drawn as 0.
+    expect(compiled.querySelectorAll('kc-waterfall-chart .kc-waterfall__bar')).toHaveLength(3);
+    const missing = compiled.querySelectorAll('kc-waterfall-chart .kc-waterfall__missing');
+    expect(Array.from(missing).map((m) => m.textContent?.trim())).toEqual(['sin dato', 'sin dato']);
+
+    prev.click();
+    await fixture.whenStable();
+    prev.click();
+    await fixture.whenStable();
+    expect(label()).toBe('Oct 2026');
+    // Two October trips are billed in bolívares: the revenue total cannot be added up.
+    const revenueTotal = compiled.querySelectorAll('kc-data-table tfoot td')[4];
+    expect(revenueTotal.textContent?.trim()).toBe('—');
+    expect(revenueTotal.getAttribute('title')).toBe('Monedas mixtas');
   });
 
   it('controls the table sort and the calendar month from the host', async () => {
@@ -112,6 +157,8 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(1);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(42);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -130,6 +177,8 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
+    expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(1);
   });
 });
 
@@ -145,6 +194,9 @@ describe('Playground', () => {
     calendar: 'kc-month-calendar',
     map: 'kc-venezuela-map',
     state: 'kc-state-map',
+    datatable: 'kc-data-table',
+    waterfall: 'kc-waterfall-chart',
+    period: 'kc-period-picker',
   };
 
   async function create(chart: string) {
@@ -169,10 +221,10 @@ describe('Playground', () => {
     expect(compiled.querySelector('code')?.textContent).toContain('<kc-bar-chart');
   });
 
-  it('shows the ten chips and marks the active one', async () => {
+  it('shows the thirteen chips and marks the active one', async () => {
     const { compiled } = await create('ring');
     const chips = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.chart-picker .chip'));
-    expect(chips).toHaveLength(10);
+    expect(chips).toHaveLength(13);
     expect(chips.map((c) => c.textContent?.trim())).toEqual([
       'Barras',
       'Líneas',
@@ -184,6 +236,9 @@ describe('Playground', () => {
       'Calendario',
       'Mapa',
       'Estado',
+      'Tabla contable',
+      'Cascada',
+      'Período',
     ]);
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/map');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/state');

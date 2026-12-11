@@ -1,0 +1,108 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Datos</h2>
+      <div class="options">
+        <label class="field wide">
+          Filas: {{ count() }} de {{ total }}
+          <input
+            type="range"
+            min="0"
+            [max]="total"
+            step="1"
+            [value]="count()"
+            (input)="count.set(+text($event))"
+          />
+        </label>
+      </div>
+      <p class="hint">
+        Viajes de octubre a diciembre: dos de octubre cobrados en bolívares (el total de Ingreso
+        sale «—», monedas mixtas) y los ingresos de fin de diciembre aún sin dato.
+      </p>
+    </section>
+
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        <label class="field">
+          Por página (pageSize)
+          <select [value]="pageSize()" (change)="pageSize.set($any(text($event)))">
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="none">Sin paginar</option>
+          </select>
+        </label>
+        <label class="field">
+          Totales (totals)
+          <select [value]="totals()" (change)="totals.set($any(text($event)))">
+            <option value="auto">Automáticos</option>
+            <option value="none">Ninguno</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="sortable()" (change)="sortable.set(!sortable())" />
+          Ordenable</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="stickyHeader()"
+            (change)="stickyHeader.set(!stickyHeader())"
+          />
+          Cabecera fija</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="dense()" (change)="dense.set(!dense())" />
+          Compacta</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="exportable()"
+            (change)="exportable.set(!exportable())"
+          />
+          Exportar CSV</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
+          Cargando</label
+        >
+        <label class="field wide">
+          Título visible (caption)
+          <input type="text" [value]="caption()" (input)="caption.set(text($event))" />
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-data-table
+        [columns]="columns"
+        [rows]="rows()"
+        [pageSize]="size()"
+        [sortable]="sortable()"
+        [stickyHeader]="stickyHeader()"
+        [dense]="dense()"
+        [totals]="totals() === 'none' ? null : 'auto'"
+        [exportFileName]="exportable() ? 'viajes' : null"
+        [caption]="caption()"
+        [loading]="loading()"
+        label="Viajes"
+        (rowClick)="onRowClick($event)"
+        (sortChange)="onSortChange($event)"
+        (pageChange)="onPageChange($event)"
+      />
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Clic en una cabecera para ordenar (<code>sortChange</code>), en ‹ › para cambiar de página
+      (<code>pageChange</code>) o en una fila para ver <code>rowClick</code>.
+    </p>
+  </div>
+</div>

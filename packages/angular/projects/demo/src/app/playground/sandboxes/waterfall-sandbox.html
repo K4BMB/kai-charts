@@ -1,0 +1,99 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Datos</h2>
+      <app-rows-editor [columns]="columns" [(rows)]="rows" [json]="data()" />
+    </section>
+
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        <label class="field">
+          Totales (totalIndexes)
+          <input
+            type="text"
+            placeholder="Primero y último"
+            [value]="totalIndexesText()"
+            (input)="totalIndexesText.set(text($event))"
+          />
+        </label>
+        <label class="field">
+          Moneda (currency)
+          <select [value]="currency()" (change)="currency.set($any(text($event)))">
+            <option value="none">Ninguna</option>
+            <option value="USD">USD</option>
+            <option value="VES">VES</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="showValues()"
+            (change)="showValues.set(!showValues())"
+          />
+          Valores</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
+          Tabla accesible</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
+          Cargando</label
+        >
+        <label class="field wide">
+          Alto: {{ height() }} px
+          <input
+            type="range"
+            min="180"
+            max="400"
+            step="10"
+            [value]="height()"
+            (input)="height.set(+text($event))"
+          />
+        </label>
+        @for (c of colorKeys; track c.key) {
+          <label class="field">
+            {{ c.label }}
+            <input
+              type="color"
+              [value]="colors()[c.key] ?? defaults[c.key]"
+              (input)="setColor(c.key, $event)"
+            />
+          </label>
+        }
+        <label class="field wide">
+          Etiqueta accesible (label)
+          <input type="text" [value]="label()" (input)="label.set(text($event))" />
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-waterfall-chart
+        [categories]="categories()"
+        [data]="data()"
+        [totalIndexes]="totalIndexes()"
+        [currency]="currencyCode()"
+        [showValues]="showValues()"
+        [showTable]="showTable()"
+        [height]="height()"
+        [colors]="customColors()"
+        [loading]="loading()"
+        [label]="label()"
+        (stepClick)="onStepClick($event)"
+      />
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Deja un valor vacío para ver «sin dato» (nunca se dibuja como 0). Clic en una barra para ver
+      <code>stepClick</code>.
+    </p>
+  </div>
+</div>

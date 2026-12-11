@@ -1,0 +1,63 @@
+<div class="kc-period__bar">
+  <div class="kc-period__presets" role="group" [attr.aria-label]="label() || null">
+    @for (chip of chips(); track chip.preset) {
+      <button
+        type="button"
+        class="kc-period__chip"
+        [class.kc-period__chip--active]="chip.preset === preset()"
+        [attr.aria-pressed]="chip.preset === preset()"
+        (click)="choose(chip.preset)"
+      >
+        {{ chip.label }}
+      </button>
+    }
+  </div>
+  <div class="kc-period__nav">
+    <button type="button" class="kc-period__step" aria-label="Período anterior" (click)="step(-1)">
+      ‹
+    </button>
+    <span class="kc-period__label" aria-live="polite" [attr.title]="title()">{{ text() }}</span>
+    <button type="button" class="kc-period__step" aria-label="Período siguiente" (click)="step(1)">
+      ›
+    </button>
+  </div>
+</div>
+@if (preset() === 'custom') {
+  <div class="kc-period__custom">
+    <div class="kc-period__calendar">
+      <p class="kc-period__calendar-title">Desde</p>
+      <kc-month-calendar
+        label="Desde"
+        [year]="fromMonth().year"
+        [month]="fromMonth().month"
+        [range]="draft()"
+        [selected]="draft().from"
+        [today]="todayIso()"
+        [weekStartsOn]="weekStartsOn()"
+        [locale]="resolvedLocale()"
+        [showLegend]="false"
+        (dayClick)="pick('from', $event)"
+        (monthChange)="fromMonth.set($event)"
+      />
+    </div>
+    <div class="kc-period__calendar">
+      <p class="kc-period__calendar-title">Hasta</p>
+      <kc-month-calendar
+        label="Hasta"
+        [year]="toMonth().year"
+        [month]="toMonth().month"
+        [range]="draft()"
+        [selected]="draft().to"
+        [today]="todayIso()"
+        [weekStartsOn]="weekStartsOn()"
+        [locale]="resolvedLocale()"
+        [showLegend]="false"
+        (dayClick)="pick('to', $event)"
+        (monthChange)="toMonth.set($event)"
+      />
+    </div>
+  </div>
+}
+@if (error(); as message) {
+  <p class="kc-period__error" role="alert">{{ message }}</p>
+}

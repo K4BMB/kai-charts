@@ -2,7 +2,10 @@ import {
   CalendarEvent,
   CalendarKind,
   ChartSeries,
+  DataTableColumn,
+  DataTableRow,
   MapDatum,
+  PeriodValue,
   ProgressItem,
   RankingItem,
   RingItem,
@@ -213,7 +216,7 @@ export const PROCEDURES_BY_TYPE: BarSample = {
   series: [{ name: 'Trámites', data: [148, 36, 22, 9, 31, 12, 7, 4] }],
 };
 
-/** Fase 1 de JEMA: el catálogo existe pero todavía no hay actas (todo en 0, eje real). */
+/** Fase 1: el catálogo existe pero todavía no hay actas (todo en 0, eje real). */
 export const PROCEDURES_BY_TYPE_PHASE_1: BarSample = {
   categories: PROCEDURES_BY_TYPE.categories,
   series: [{ name: 'Trámites', data: [0, 0, 0, 0, 0, 0, 0, 0] }],
@@ -252,3 +255,114 @@ export const MONTHLY_VARIATION: BarSample = {
 };
 
 export const NO_DATA: ChartSeries[] = [{ name: 'Trámites', data: [] }];
+
+// ── Reporting pack (data table, waterfall, period picker) ─────────────────────────────────
+
+const ROUTES = [
+  'Caracas → Valencia',
+  'Valencia → Barquisimeto',
+  'Maracaibo → Coro',
+  'Barcelona → Maturín',
+  'Caracas → Puerto La Cruz',
+  'Mérida → San Cristóbal',
+];
+const UNITS = ['A12BC3D', 'A45EF6G', 'A78HI9J', 'B01KL2M'];
+/** Demo exchange rate used to bring bolívares into the USD waterfall. */
+export const DEMO_VES_PER_USD = 40;
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * 36 trips over Oct–Dec 2026 (12 per month). Two October trips are billed in bolívares (the
+ * revenue total of that month shows "—": mixed currencies); the last trips of December have no
+ * revenue yet (`null`, never 0).
+ */
+export const REPORT_ROWS: DataTableRow[] = Array.from({ length: 36 }, (_, i) => {
+  const month = 10 + Math.floor(i / 12);
+  const day = 2 + (i % 12) * 2;
+  const ves = month === 10 && i % 12 < 2;
+  const pending = month === 12 && day >= 20;
+  const revenue = pending ? null : ves ? 9000 + i * 150 : 300 + ((i * 53) % 400);
+  const partner = 120 + ((i * 37) % 160);
+  const fuel = 40 + ((i * 23) % 70);
+  const tolls = 200 + ((i * 61) % 600);
+  const revenueUsd = revenue === null ? null : ves ? revenue / DEMO_VES_PER_USD : revenue;
+  return {
+    id: `T-${String(i + 1).padStart(3, '0')}`,
+    date: `2026-${month}-${String(day).padStart(2, '0')}`,
+    route: ROUTES[i % ROUTES.length],
+    unit: UNITS[i % UNITS.length],
+    km: 180 + ((i * 97) % 420),
+    revenue,
+    currency: ves ? 'VES' : 'USD',
+    partner,
+    fuel,
+    expenses: partner + fuel,
+    tolls,
+    margin:
+      revenueUsd === null
+        ? null
+        : round2(((revenueUsd - partner - fuel - tolls / DEMO_VES_PER_USD) / revenueUsd) * 100),
+    status: (i * 7) % 5 === 0 ? 'Sobre umbral' : 'En rango',
+  };
+});
+
+export const REPORT_COLUMNS: DataTableColumn[] = [
+  { key: 'date', header: 'Fecha', type: 'date' },
+  { key: 'route', header: 'Ruta' },
+  { key: 'unit', header: 'Unidad' },
+  { key: 'km', header: 'Km', type: 'number', total: true },
+  { key: 'revenue', header: 'Ingreso', type: 'money', currencyKey: 'currency', total: true },
+  { key: 'expenses', header: 'Gastos', type: 'money', currency: 'USD', total: true },
+  { key: 'tolls', header: 'Peajes', type: 'money', currency: 'VES', total: true },
+  { key: 'margin', header: 'Margen', type: 'percent' },
+  {
+    key: 'status',
+    header: 'Estado',
+    type: 'badge',
+    badgeColors: { 'En rango': 'success', 'Sobre umbral': 'danger' },
+  },
+];
+
+/** Initial period of the report card: November 2026 (complete data). */
+export const REPORT_PERIOD_START: PeriodValue = { from: '2026-11-01', to: '2026-11-30' };
+
+export const WATERFALL_STEPS = ['Ingreso', 'Socio', 'Combustible', 'Peajes', 'Utilidad'];
+
+/** Rows of a period and its USD result bridge (revenue / profit `null` while any is missing). */
+export function reportFor(period: PeriodValue): {
+  rows: DataTableRow[];
+  waterfall: (number | null)[];
+} {
+  const rows = REPORT_ROWS.filter(
+    (r) => String(r['date']) >= period.from && String(r['date']) <= period.to,
+  );
+  if (!rows.length) return { rows, waterfall: WATERFALL_STEPS.map(() => null) };
+  const sum = (pick: (r: DataTableRow) => number) =>
+    round2(rows.reduce((acc, r) => acc + pick(r), 0));
+  const missingRevenue = rows.some((r) => r['revenue'] === null);
+  const revenue = missingRevenue
+    ? null
+    : sum((r) =>
+        r['currency'] === 'VES' ? Number(r['revenue']) / DEMO_VES_PER_USD : Number(r['revenue']),
+      );
+  const partner = sum((r) => Number(r['partner']));
+  const fuel = sum((r) => Number(r['fuel']));
+  const tolls = sum((r) => Number(r['tolls']) / DEMO_VES_PER_USD);
+  return {
+    rows,
+    waterfall: [
+      revenue,
+      -partner,
+      -fuel,
+      -tolls,
+      revenue === null ? null : round2(revenue - partner - fuel - tolls),
+    ],
+  };
+}
+
+/** Waterfall of the spec: revenue and profit not available yet. */
+export const WATERFALL_PENDING = {
+  categories: WATERFALL_STEPS,
+  data: [null, -300, -60, -10, null] as (number | null)[],
+};

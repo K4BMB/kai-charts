@@ -283,3 +283,21 @@
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-size: 0.85em;
 }
+
+/* Short explanation under a panel section (data table sandbox). */
+.playground .panel .hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Applied value of the period sandbox, under the picker. */
+.playground .period-json {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  white-space: pre;
+}

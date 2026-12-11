@@ -24,3 +24,6 @@ export { KcLineChart } from './line-chart/line-chart';
 export { KcRingChart } from './ring-chart/ring-chart';
 export { KcMonthCalendar, type MonthChangeEvent } from './month-calendar/month-calendar';
 export { KcRankingTable, type SortChangeEvent } from './ranking-table/ranking-table';
+export { KcDataTable, type DataTableSortChangeEvent } from './data-table/data-table';
+export { KcWaterfallChart, type WaterfallStepEvent } from './waterfall-chart/waterfall-chart';
+export { KcPeriodPicker } from './period-picker/period-picker';

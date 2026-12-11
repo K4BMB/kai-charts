@@ -1,0 +1,93 @@
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { DataTableRow, DataTableSortChangeEvent, ItemClickEvent, KcDataTable } from 'kai-charts';
+import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
+import { CodeBox } from '../editors/code-box';
+import { inputValue } from '../editors/dom';
+import { EventStatus, SandboxEvent } from '../editors/event-status';
+import { attr, bind, element, tsConst } from '../editors/snippet';
+
+type PageSizeKey = '5' | '10' | '25' | 'none';
+
+/** Rows printed in the snippet; the rest are summarised in a comment. */
+const SNIPPET_ROWS = 3;
+
+/**
+ * Sandbox of `kc-data-table`: the 36 demo trips (slider to cut them), typed columns with
+ * per-row currency, paging, sort, totals and CSV export; `rowClick`, `sortChange` and
+ * `pageChange` status.
+ */
+@Component({
+  selector: 'app-datatable-sandbox',
+  imports: [KcDataTable, CodeBox, EventStatus],
+  templateUrl: './datatable-sandbox.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DataTableSandbox {
+  protected readonly columns = REPORT_COLUMNS;
+  protected readonly total = REPORT_ROWS.length;
+
+  // Options
+  protected readonly count = signal(REPORT_ROWS.length);
+  protected readonly pageSize = signal<PageSizeKey>('10');
+  protected readonly sortable = signal(true);
+  protected readonly stickyHeader = signal(true);
+  protected readonly dense = signal(false);
+  protected readonly totals = signal<'auto' | 'none'>('auto');
+  protected readonly exportable = signal(true);
+  protected readonly caption = signal('Viajes del período');
+  protected readonly loading = signal(false);
+
+  protected readonly lastEvent = signal<SandboxEvent | null>(null);
+
+  protected readonly rows = computed(() => REPORT_ROWS.slice(0, this.count()));
+  protected readonly size = computed(() =>
+    this.pageSize() === 'none' ? null : Number(this.pageSize()),
+  );
+  protected readonly code = computed(() => this.buildSnippet());
+
+  protected text(event: Event): string {
+    return inputValue(event);
+  }
+
+  protected onRowClick({ item, index }: ItemClickEvent<DataTableRow>): void {
+    this.lastEvent.set({
+      name: 'rowClick',
+      summary: `${String(item['id'])} · ${String(item['route'])} (fila ${index + 1})`,
+    });
+  }
+
+  protected onSortChange({ key, direction }: DataTableSortChangeEvent): void {
+    this.lastEvent.set({ name: 'sortChange', summary: `${key} · ${direction ?? 'sin orden'}` });
+  }
+
+  protected onPageChange(page: number): void {
+    this.lastEvent.set({ name: 'pageChange', summary: `página ${page}` });
+  }
+
+  private buildSnippet(): string {
+    const attrs = ['[columns]="columns"', '[rows]="rows"'];
+    attrs.push(this.size() === null ? bind('pageSize', 'null') : attr('pageSize', this.pageSize()));
+    if (!this.sortable()) attrs.push(bind('sortable', false));
+    if (!this.stickyHeader()) attrs.push(bind('stickyHeader', false));
+    if (this.dense()) attrs.push(bind('dense', true));
+    if (this.totals() === 'none') attrs.push(bind('totals', 'null'));
+    if (this.exportable()) attrs.push(attr('exportFileName', 'viajes'));
+    if (this.caption()) attrs.push(attr('caption', this.caption()));
+    if (this.loading()) attrs.push(bind('loading', true));
+    attrs.push(
+      '(rowClick)="onRowClick($event)"',
+      '(sortChange)="onSortChange($event)"',
+      '(pageChange)="onPageChange($event)"',
+    );
+    const rows = this.rows();
+    const rest = rows.length - SNIPPET_ROWS;
+    return [
+      element('kc-data-table', attrs),
+      '',
+      tsConst('columns', 'DataTableColumn', this.columns),
+      '',
+      tsConst('rows', 'DataTableRow', rows.slice(0, SNIPPET_ROWS)),
+      ...(rest > 0 ? [`// … y ${rest} filas más con la misma forma`] : []),
+    ].join('\n');
+  }
+}

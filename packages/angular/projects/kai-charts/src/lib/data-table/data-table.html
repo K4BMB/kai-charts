@@ -1,0 +1,127 @@
+@if (loading()) {
+  <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
+} @else {
+  @let m = model();
+  @if (exportFileName()) {
+    <div class="kc-data-table__toolbar">
+      <button
+        type="button"
+        class="kc-data-table__export"
+        [disabled]="m.page.total === 0"
+        (click)="exportCsv()"
+      >
+        {{ exportLabel() }}
+      </button>
+    </div>
+  }
+  <div class="kc-data-table__scroll">
+    <table class="kc-data-table__table" [attr.aria-label]="caption() ? null : label() || null">
+      @if (caption()) {
+        <caption>
+          {{
+            caption()
+          }}
+        </caption>
+      }
+      <thead>
+        <tr>
+          @for (header of m.headers; track header.key) {
+            <th
+              scope="col"
+              [class]="'kc-align--' + header.align"
+              [style.width]="header.width ?? null"
+              [attr.aria-sort]="sortable() ? header.ariaSort : null"
+            >
+              @if (sortable()) {
+                <button type="button" class="kc-data-table__sort" (click)="toggleSort(header)">
+                  @if (header.sorted) {
+                    {{ header.header
+                    }}<span class="kc-data-table__sort-glyph" aria-hidden="true">{{
+                      glyph[header.sorted]
+                    }}</span>
+                  } @else {
+                    {{ header.header }}
+                  }
+                </button>
+              } @else {
+                {{ header.header }}
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of m.rows; track row.key) {
+          <tr
+            class="kc-data-table__row kc-data-table__row--clickable"
+            tabindex="0"
+            [attr.data-key]="row.key"
+            (click)="activate(row)"
+            (keydown.enter)="activate(row, $event)"
+            (keydown.space)="activate(row, $event)"
+          >
+            @for (cell of row.cells; track cell.key) {
+              <td
+                [class]="'kc-data-table__cell kc-align--' + cell.align"
+                [class.kc-data-table__cell--negative]="cell.negative"
+                [class.kc-data-table__cell--empty]="cell.empty"
+              >
+                @if (cell.badgeColor) {
+                  <span class="kc-data-table__badge" [style.--kc-badge-color]="cell.badgeColor">{{
+                    cell.text
+                  }}</span>
+                } @else {
+                  {{ cell.text }}
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr class="kc-data-table__empty">
+            <td [attr.colspan]="m.headers.length || 1">{{ emptyLabel() }}</td>
+          </tr>
+        }
+      </tbody>
+      @if (m.totals && m.rows.length) {
+        <tfoot>
+          <tr class="kc-data-table__totals">
+            @for (cell of m.totals; track cell.key) {
+              <td
+                [class]="'kc-data-table__cell kc-align--' + cell.align"
+                [class.kc-data-table__cell--negative]="cell.negative"
+                [attr.title]="cell.title ?? null"
+              >
+                {{ cell.text }}
+              </td>
+            }
+          </tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+  @if (showPager()) {
+    <nav class="kc-data-table__pager" aria-label="Paginación">
+      <button
+        type="button"
+        class="kc-data-table__page-btn"
+        aria-label="Página anterior"
+        [disabled]="m.page.index === 0"
+        (click)="goTo(-1)"
+      >
+        ‹
+      </button>
+      <span class="kc-data-table__page-info"
+        >{{ m.page.from }}–{{ m.page.to }} de {{ m.page.total }}</span
+      >
+      <button
+        type="button"
+        class="kc-data-table__page-btn"
+        aria-label="Página siguiente"
+        [disabled]="m.page.index === m.page.count - 1"
+        (click)="goTo(1)"
+      >
+        ›
+      </button>
+    </nav>
+  }
+}

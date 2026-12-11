@@ -1,0 +1,91 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        @for (p of allPresets; track p.preset) {
+          <label class="check"
+            ><input
+              type="checkbox"
+              [checked]="enabled().has(p.preset)"
+              (change)="toggle(p.preset)"
+            />
+            {{ p.label }}</label
+          >
+        }
+        <label class="field">
+          Rango máximo (maxRangeDays)
+          <input
+            type="number"
+            min="1"
+            step="1"
+            placeholder="Sin límite"
+            [value]="maxRangeDays() ?? ''"
+            (input)="setMaxRange($event)"
+          />
+        </label>
+        <label class="field">
+          Inicio de semana (weekStartsOn)
+          <select [value]="weekStartsOn()" (change)="weekStartsOn.set(+text($event))">
+            <option value="1">Lunes</option>
+            <option value="0">Domingo</option>
+          </select>
+        </label>
+        <label class="field">
+          1.ª quincena desde el día
+          <input
+            type="number"
+            min="1"
+            max="28"
+            step="1"
+            [value]="fortnightStart()"
+            (input)="setFortnight('start', $event)"
+          />
+        </label>
+        <label class="field">
+          2.ª quincena desde el día
+          <input
+            type="number"
+            min="1"
+            max="28"
+            step="1"
+            [value]="fortnightMiddle()"
+            (input)="setFortnight('middle', $event)"
+          />
+        </label>
+        <label class="field">
+          Idioma (locale)
+          <select [value]="locale()" (change)="locale.set(text($event))">
+            @for (l of locales; track l) {
+              <option [value]="l" [selected]="l === locale()">{{ l }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-period-picker
+        [value]="value()"
+        [presets]="presets()"
+        [maxRangeDays]="maxRangeDays()"
+        [weekStartsOn]="weekStartsOn()"
+        [fortnightStartDays]="fortnightStartDays()"
+        [locale]="locale()"
+        (valueChange)="onValueChange($event)"
+      />
+      <pre class="period-json">{{ json() }}</pre>
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Elige un período, muévete con ‹ › o pulsa «Personalizado» y marca «Desde» y «Hasta» para ver
+      <code>valueChange</code>.
+    </p>
+  </div>
+</div>

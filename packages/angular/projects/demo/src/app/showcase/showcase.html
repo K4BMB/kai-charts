@@ -330,6 +330,42 @@
       </section>
     </div>
   </section>
+
+  <section class="block">
+    <h2 class="block__title">Reportes</h2>
+    <section class="card">
+      <h2>Reporte de operaciones</h2>
+      <p class="hint">
+        Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los ingresos
+        pendientes salen «sin dato» y el total de una moneda mezclada sale «—»
+      </p>
+      <div class="report">
+        <kc-period-picker [value]="reportPeriod()" (valueChange)="onPeriodChange($event)" />
+        <div>
+          <h3 class="report__title">Resultado del período (USD)</h3>
+          <kc-waterfall-chart
+            [categories]="waterfallSteps"
+            [data]="empty() ? [] : report().waterfall"
+            [loading]="loading()"
+            [showTable]="showTable()"
+            currency="USD"
+            height="260"
+            label="Resultado del período"
+            (stepClick)="onStepClick($event)"
+          />
+        </div>
+        <kc-data-table
+          [columns]="reportColumns"
+          [rows]="empty() ? [] : report().rows"
+          [loading]="loading()"
+          pageSize="10"
+          exportFileName="viajes"
+          caption="Viajes del período"
+          (rowClick)="onTripClick($event)"
+        />
+      </div>
+    </section>
+  </section>
 </main>
 
 <footer class="status" aria-live="polite">
@@ -340,6 +376,6 @@
     mapa, una fila de las listas o de la tabla o un día del calendario para ver el evento
     <code>barClick</code> / <code>pointClick</code> / <code>ringClick</code> /
     <code>regionClick</code> / <code>itemClick</code> / <code>rowClick</code> /
-    <code>dayClick</code>.
+    <code>dayClick</code> / <code>stepClick</code>.
   }
 </footer>

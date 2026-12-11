@@ -84,6 +84,8 @@ export class KcMonthCalendar {
   readonly kinds = input<readonly CalendarKind[]>([]);
   /** ISO date highlighted as selected. */
   readonly selected = input<string | undefined>(undefined);
+  /** ISO range drawn as a band (`from` and `to` included), e.g. a period being picked. */
+  readonly range = input<{ from: string; to: string } | undefined>(undefined);
   /** ISO date considered today (defaults to the real local date; override in tests). */
   readonly today = input<string | undefined>(undefined);
   /** First day of the week: 0 = Sunday … 6 = Saturday. Default Monday. */
@@ -120,6 +122,7 @@ export class KcMonthCalendar {
       weekStartsOn: this.weekStartsOn(),
       today: this.today(),
       selected: this.selected(),
+      range: this.range(),
       locale: this.resolvedLocale(),
     });
   });

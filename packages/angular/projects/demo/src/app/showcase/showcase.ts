@@ -1,22 +1,35 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   CalendarDayView,
   ChartPointEvent,
+  DataTableRow,
   ItemClickEvent,
   KcBarChart,
+  KcDataTable,
   KcIcon,
   KcKpiCard,
   KcLineChart,
   KcMonthCalendar,
+  KcPeriodPicker,
   KcProgressList,
   KcRankingList,
   KcRankingTable,
   KcRingChart,
   KcStateMap,
   KcVenezuelaMap,
+  KcWaterfallChart,
   MapDatum,
   MapRegionClickEvent,
   MonthChangeEvent,
+  PeriodChange,
+  PeriodValue,
   ProgressItem,
   RankingItem,
   RegionMapGeometry,
@@ -24,6 +37,7 @@ import {
   STATE_MAPS,
   SortChangeEvent,
   TableRow,
+  WaterfallStepEvent,
   loadStateMap,
 } from 'kai-charts';
 import {
@@ -42,8 +56,12 @@ import {
   PROCEDURES_BY_TYPE_PHASE_1,
   RANKING_TABLE_COLUMNS,
   RANKING_TABLE_ROWS,
+  REPORT_COLUMNS,
+  REPORT_PERIOD_START,
   RINGS,
   SYNC_STATE,
+  WATERFALL_STEPS,
+  reportFor,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 
@@ -51,7 +69,7 @@ import { KpiIcon } from './kpi-icon';
 interface LastClick {
   category: string;
   series: string;
-  value: number;
+  value: number | string;
 }
 
 /** Interval of the "data arrival" simulation of the map, in ms. */
@@ -63,16 +81,19 @@ const ARRIVAL_DELAY = 800;
   selector: 'app-showcase',
   imports: [
     KcBarChart,
+    KcDataTable,
     KcKpiCard,
     KcIcon,
     KcLineChart,
     KcMonthCalendar,
+    KcPeriodPicker,
     KcProgressList,
     KcRankingList,
     KcRankingTable,
     KcRingChart,
     KcStateMap,
     KcVenezuelaMap,
+    KcWaterfallChart,
     KpiIcon,
   ],
   templateUrl: './showcase.html',
@@ -129,6 +150,12 @@ export class Showcase {
   /** Controlled month of the calendar (updated on `monthChange`). */
   protected readonly year = signal(2026);
   protected readonly month = signal(10);
+
+  /** Report card: the period filters the trips; the waterfall bridges the period's result. */
+  protected readonly reportPeriod = signal<PeriodValue>(REPORT_PERIOD_START);
+  protected readonly report = computed(() => reportFor(this.reportPeriod()));
+  protected readonly reportColumns = REPORT_COLUMNS;
+  protected readonly waterfallSteps = WATERFALL_STEPS;
 
   constructor() {
     // The map starts grey and fills in by itself shortly after the page shows up: that is the
@@ -252,6 +279,26 @@ export class Showcase {
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastClick.set({ category: item.name, series: 'Atención nacional', value: item.value });
+  }
+
+  protected onPeriodChange({ from, to }: PeriodChange): void {
+    this.reportPeriod.set({ from, to });
+  }
+
+  protected onTripClick({ item }: ItemClickEvent<DataTableRow>): void {
+    this.lastClick.set({
+      category: String(item['route']),
+      series: 'Viaje',
+      value: String(item['id']),
+    });
+  }
+
+  protected onStepClick(step: WaterfallStepEvent): void {
+    this.lastClick.set({
+      category: step.category,
+      series: 'Resultado',
+      value: step.value ?? 'sin dato',
+    });
   }
 
   protected onSortChange({ key, direction }: SortChangeEvent): void {

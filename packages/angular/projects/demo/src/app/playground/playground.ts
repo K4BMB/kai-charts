@@ -8,14 +8,17 @@ import {
 import { CHARTS, normalizeChartId } from './chart-ids';
 import { BarSandbox } from './sandboxes/bar-sandbox';
 import { CalendarSandbox } from './sandboxes/calendar-sandbox';
+import { DataTableSandbox } from './sandboxes/datatable-sandbox';
 import { KpiSandbox } from './sandboxes/kpi-sandbox';
 import { LineSandbox } from './sandboxes/line-sandbox';
 import { MapSandbox } from './sandboxes/map-sandbox';
+import { PeriodSandbox } from './sandboxes/period-sandbox';
 import { ProgressSandbox } from './sandboxes/progress-sandbox';
 import { RankingSandbox } from './sandboxes/ranking-sandbox';
 import { RingSandbox } from './sandboxes/ring-sandbox';
 import { StateSandbox } from './sandboxes/state-sandbox';
 import { TableSandbox } from './sandboxes/table-sandbox';
+import { WaterfallSandbox } from './sandboxes/waterfall-sandbox';
 
 /**
  * Playground shell: a chip picker (`#/playground/<chart>`) above one sandbox per component.
@@ -39,6 +42,9 @@ import { TableSandbox } from './sandboxes/table-sandbox';
     CalendarSandbox,
     MapSandbox,
     StateSandbox,
+    DataTableSandbox,
+    WaterfallSandbox,
+    PeriodSandbox,
   ],
   templateUrl: './playground.html',
   styleUrl: './playground.css',
