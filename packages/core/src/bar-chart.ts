@@ -75,7 +75,10 @@ export function barTooltip(
   bar: BarShape,
   format: ValueFormatter,
 ): TooltipState {
-  const rows = categoryRows(series, bar.categoryIndex, bar.seriesIndex, format);
+  // The active row takes the bar color (it differs from the series color with colorBySign).
+  const rows = categoryRows(series, bar.categoryIndex, bar.seriesIndex, format).map((row) =>
+    row.active ? { ...row, color: bar.color } : row,
+  );
   if (layout.horizontal) {
     const end = bar.x + bar.w;
     return {

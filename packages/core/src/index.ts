@@ -3,7 +3,16 @@ export { KC_DEFAULTS, type KaiChartsDefaults } from './defaults.js';
 export { KC_DEFAULT_PALETTE, KC_PALETTE_SIZE, seriesColor } from './palette.js';
 export { createValueFormatter } from './format.js';
 export { niceDomain, scaleLinear, tickStep, type NiceDomain } from './scale.js';
-export { estimateTextWidth, round2, truncateLabel } from './text.js';
+export {
+  LABEL_ANGLE,
+  estimateTextWidth,
+  fitBottomLabels,
+  round2,
+  truncateLabel,
+  visibleTickIndexes,
+  wrapLabel,
+  type BottomLabelFit,
+} from './text.js';
 export {
   barPath,
   computeBarLayout,
@@ -46,7 +55,7 @@ export {
   type RingLayoutOptions,
   type RingShape,
 } from './ring-layout.js';
-export { clamp, toneColor, type Tone } from './tone.js';
+export { SIGN_COLORS, clamp, toneColor, type Tone } from './tone.js';
 export { KC_TREND_FORMAT, describeTrend, type TrendDirection, type TrendView } from './trend.js';
 export { buildProgressRows, type ProgressItem, type ProgressRowView } from './progress.js';
 export {

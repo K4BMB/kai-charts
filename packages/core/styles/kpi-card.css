@@ -20,9 +20,25 @@
   color: var(--kc-kpi-accent, var(--kc-color-1, #2563eb));
 }
 
-.kc-kpi__icon > svg {
-  width: 22px;
-  height: 22px;
+/* Any icon placed in the circle (an <svg> or a projected icon component) gets the same size. */
+.kc-kpi__icon > * {
+  display: block;
+  width: var(--kc-kpi-icon-size, 22px);
+  height: var(--kc-kpi-icon-size, 22px);
+}
+
+.kc-kpi__icon > * > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* variant="card": the card frame (border, surface, padding) comes with the component. */
+.kc-kpi--card {
+  padding: 16px 20px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 12%, transparent));
+  border-radius: var(--kc-card-radius, 12px);
+  background: var(--kc-surface, #fff);
 }
 
 .kc-kpi__body {

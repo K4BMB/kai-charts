@@ -1514,3 +1514,62 @@ Append to the chart table: `datatable` · **Tabla contable** · `DataTable`; `wa
   62, per month otherwise; zeros where there were no trips; `height=220`, values shown up to 12
   bars), then the current value as JSON; event `valueChange`. The snippet ends with the filter line
   (`trips.filter((t) => t.date >= period.from && t.date <= period.to)`).
+
+## Axes for small screens, `axisFormat`, `colorBySign`, KPI frame (v0.10)
+
+Same input names in both renderers. Core computes every position and label; renderers only draw.
+
+### Category labels (core: `fitBottomLabels`, `wrapLabel`)
+
+- **Bottom axis** (vertical bars, lines, waterfall): when any label is wider than its band
+  (`estimateTextWidth(label) > band − 4`), **all** labels rotate `LABEL_ANGLE` (−35°) around their
+  anchor, with `text-anchor="end"`: each label ends at its tick and slants down to the left.
+  Rotated labels are cut with `…` only past 120 px. The bottom margin grows to the rotated height
+  (`longest · sin 35° + fontSize · cos 35°`); the left margin grows when the first label would
+  leave the svg. Line charts drop their end inset when labels rotate.
+- **Left axis** (horizontal bars): when the longest name is wider than the label column
+  (`min(longest, width · 0.35)`) and the band is at least `2.4 · fontSize` tall, names wrap into
+  **two lines** at word boundaries (`wrapLabel`, «Sala Resolutoria» → «Sala» / «Resolutoria»);
+  what still does not fit is cut with `…`. The label column shrinks to its longest line.
+- `AxisTick` gains `rotate?: number` and `lines?: string[]`. Renderers add
+  `transform="rotate(r x y)"` when `rotate` is set, and one `<tspan x dy>` per line when `lines` is
+  set (first `dy = −0.6 · (n − 1)em`, then `1.2em`). `<title>` keeps the full name in every case.
+- `truncateLabel` keeps half a pixel of tolerance: margins are sums of rounded floats, and a
+  label that measures exactly its room must stay whole.
+
+### Value axis
+
+- `axisFormat?: ValueFormat` on `kc-bar-chart` / `BarChart` and `kc-line-chart` / `LineChart`:
+  formats only the value-axis ticks (default `valueFormat`), e.g. `{ notation: 'compact' }`. Bar
+  labels, tooltips and the mirror table keep `valueFormat`.
+- Tick labels that would overlap along the axis (spacing < label size + 8 px; label size = the
+  widest tick label on a horizontal value axis, the font size on a vertical one) keep one of every
+  N (`visibleTickIndexes`). Grid lines keep every tick.
+
+### `colorBySign` (bar chart)
+
+- `colorBySign?: boolean` (default `false`): each bar takes `SIGN_COLORS.positive`
+  (`var(--kc-positive, var(--kc-success, #16a34a))`) when its value is ≥ 0 and
+  `SIGN_COLORS.negative` when it is < 0, instead of the series color. The tooltip swatch of the
+  active row follows the bar; the legend keeps the series color.
+
+### Stacked bars with negative values (documented; the behaviour already existed)
+
+- With `stacked`, positive values stack upwards from zero and negative values downwards from
+  zero, each in series order; the value domain covers both sums. Tested in core
+  (`axis-labels.spec.ts`).
+
+### KPI card
+
+- `variant?: 'plain' | 'card'` (default `'plain'`). `card` adds `kc-kpi--card`: padding 16 px /
+  20 px, 1 px `--kc-border`, `--kc-card-radius` (12 px) corners, `--kc-surface` background.
+- Any element projected into the icon circle (an `<svg>` or a component host such as
+  `<app-icon kcIcon>`) is sized by `--kc-kpi-icon-size` (22 px); an `<svg>` inside it fills 100 %.
+
+### Demos (both, same wording)
+
+- Showcase: «Variación mensual de trámites» uses `colorBySign` (hint mentions it).
+- Playground bar: checks «Eje compacto (axisFormat)» (`{ notation: 'compact' }`) and «Color por
+  signo»; KPI: «Con marco de tarjeta (variant="card")». Generated snippets include them.
+- Both demos fit a 390 px screen: grid tracks are `minmax(min(420px, 100%), 1fr)` and
+  `minmax(0, 1fr)`, so no card or playground column is wider than the viewport.

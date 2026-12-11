@@ -2,8 +2,8 @@ import type { TooltipRow } from './bar-chart.js';
 import { barPath, type AxisTick, type Line, type Rect, type ValueLabel } from './bar-layout.js';
 import { seriesColor } from './palette.js';
 import { niceDomain, scaleLinear } from './scale.js';
-import { estimateTextWidth, round2, truncateLabel } from './text.js';
-import { clamp } from './tone.js';
+import { estimateTextWidth, fitBottomLabels, round2, truncateLabel } from './text.js';
+import { SIGN_COLORS, clamp } from './tone.js';
 import type { ChartValue, ValueFormatter } from './types.js';
 
 /** Colors of a waterfall: steps that go up, steps that go down and total bars. */
@@ -81,8 +81,8 @@ const TICK_GAP = 6;
 const BAND_FILL = 0.6;
 
 export const WATERFALL_COLORS: Required<WaterfallColors> = {
-  up: 'var(--kc-positive, var(--kc-success, #16a34a))',
-  down: 'var(--kc-negative, var(--kc-danger, #dc2626))',
+  up: SIGN_COLORS.positive,
+  down: SIGN_COLORS.negative,
   total: seriesColor(0),
 };
 
@@ -165,10 +165,15 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
   const tickCount = clamp(Math.round(o.height / 60), 2, 8);
   const domain = niceDomain(min, max, tickCount, integer);
   const tickLabels = domain.ticks.map(format);
-  const left = Math.max(...tickLabels.map((t) => estimateTextWidth(t, fontSize)), 0) + TICK_GAP + 2;
+  let left = Math.max(...tickLabels.map((t) => estimateTextWidth(t, fontSize)), 0) + TICK_GAP + 2;
   const labelRoom = showValues ? fontSize + 4 : 0;
   const top = PAD + labelRoom;
-  const bottom = fontSize + TICK_GAP + PAD + (min < 0 ? labelRoom : 0);
+  // Step names wider than their band are rotated (fitBottomLabels) instead of cut.
+  const bandGuess = (o.width - left - PAD) / Math.max(1, count);
+  const bottomFit = fitBottomLabels(categories, bandGuess, fontSize);
+  if (bottomFit.rotate) left = Math.max(left, bottomFit.reachLeft - bandGuess / 2 + 4);
+  const bottom =
+    (bottomFit.rotate ? bottomFit.height : fontSize) + TICK_GAP + PAD + (min < 0 ? labelRoom : 0);
   const plot: Rect = {
     x: left,
     y: top,
@@ -281,15 +286,27 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
       title: tickLabels[i],
     };
   });
-  const categoryY = round2(plot.y + plot.h + TICK_GAP + fontSize / 2 + (min < 0 ? labelRoom : 0));
-  const categoryTicks: AxisTick[] = categories.map((category, i) => ({
-    key: `c${i}`,
-    x: round2(plot.x + i * band + band / 2),
-    y: categoryY,
-    anchor: 'middle',
-    label: truncateLabel(category, band - 4, fontSize),
-    title: category,
-  }));
+  const axisBottom = plot.y + plot.h + TICK_GAP + (min < 0 ? labelRoom : 0);
+  const categoryTicks: AxisTick[] = categories.map((category, i) =>
+    bottomFit.rotate
+      ? {
+          key: `c${i}`,
+          x: round2(plot.x + i * band + band / 2),
+          y: round2(axisBottom + (fontSize * 0.82) / 2),
+          anchor: 'end',
+          label: bottomFit.labels[i],
+          rotate: bottomFit.rotate,
+          title: category,
+        }
+      : {
+          key: `c${i}`,
+          x: round2(plot.x + i * band + band / 2),
+          y: round2(axisBottom + fontSize / 2),
+          anchor: 'middle',
+          label: truncateLabel(category, band - 4, fontSize),
+          title: category,
+        },
+  );
   const zero = round2(toY(0));
   return {
     width: o.width,

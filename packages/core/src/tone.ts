@@ -23,3 +23,9 @@ export function toneColor(tone: Tone = 'neutral', custom?: string): string {
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
+
+/** Colors of signed amounts: `--kc-positive` / `--kc-negative` (default success / danger). */
+export const SIGN_COLORS = {
+  positive: 'var(--kc-positive, var(--kc-success, #16a34a))',
+  negative: 'var(--kc-negative, var(--kc-danger, #dc2626))',
+} as const;

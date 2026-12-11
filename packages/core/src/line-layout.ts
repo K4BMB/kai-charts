@@ -1,6 +1,12 @@
 import { AxisTick, Line, Rect, ResolvedSeries, ValueLabel } from './bar-layout.js';
 import { niceDomain, scaleLinear } from './scale.js';
-import { estimateTextWidth, round2, truncateLabel } from './text.js';
+import {
+  estimateTextWidth,
+  fitBottomLabels,
+  round2,
+  truncateLabel,
+  visibleTickIndexes,
+} from './text.js';
 import { ChartValue, ValueFormatter } from './types.js';
 
 export type CurveType = 'linear' | 'smooth';
@@ -11,6 +17,8 @@ export interface LineLayoutOptions {
   categories: readonly string[];
   series: readonly ResolvedSeries[];
   format: ValueFormatter;
+  /** Formatter of the value-axis ticks only (default `format`): compact amounts on the axis. */
+  axisFormat?: ValueFormatter;
   /** `smooth` = monotone cubic (no overshoot between points). Default `linear`. */
   curve?: CurveType;
   /** Fill the area between each line and the baseline. */
@@ -97,7 +105,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   }
   const tickCount = clamp(Math.round(o.height / 60), 2, 8);
   const domain = niceDomain(min, max, tickCount, integer, includeZero);
-  const tickLabels = domain.ticks.map(format);
+  const tickLabels = domain.ticks.map(o.axisFormat ?? format);
 
   // 2. Margins
   const endLabelTexts = o.showEndValues
@@ -106,10 +114,19 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
         return last === undefined ? '' : format(last);
       })
     : [];
-  const left = showValueAxis ? maxWidth(tickLabels, fontSize) + TICK_GAP + 2 : PAD;
+  let left = showValueAxis ? maxWidth(tickLabels, fontSize) + TICK_GAP + 2 : PAD;
   const right = PAD + (o.showEndValues ? maxWidth(endLabelTexts, fontSize) + pointRadius + 6 : 0);
   const top = PAD + pointRadius;
-  const bottom = showCategoryAxis ? fontSize + TICK_GAP + PAD : PAD + pointRadius;
+  let bottom = showCategoryAxis ? fontSize + TICK_GAP + PAD : PAD + pointRadius;
+  // Category labels wider than the point spacing are rotated (fitBottomLabels).
+  const spacingGuess = n > 1 ? (o.width - left - right) / (n - 1) : o.width - left - right;
+  const bottomFit = showCategoryAxis
+    ? fitBottomLabels(categories, spacingGuess, fontSize)
+    : fitBottomLabels([], 1, fontSize);
+  if (bottomFit.rotate) {
+    bottom = TICK_GAP + bottomFit.height + PAD;
+    left = Math.max(left, bottomFit.reachLeft + 4);
+  }
   const plot: Rect = {
     x: left,
     y: top,
@@ -118,7 +135,8 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   };
 
   // 3. Scales: point scale on x (first and last points inset so labels fit), linear on y.
-  const inset = n > 1 ? Math.min(plot.w * 0.06, maxWidth(categories, fontSize) / 2) : 0;
+  const inset =
+    n > 1 && !bottomFit.rotate ? Math.min(plot.w * 0.06, maxWidth(categories, fontSize) / 2) : 0;
   const step = n > 1 ? (plot.w - 2 * inset) / (n - 1) : 0;
   const xFor = (i: number) => round2(n > 1 ? plot.x + inset + i * step : plot.x + plot.w / 2);
   const yScale = scaleLinear(domain.min, domain.max, plot.y + plot.h, plot.y);
@@ -181,7 +199,10 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
 
   // 5. Axes, grid and end labels
   const gridLines: Line[] = [];
-  const valueTicks: AxisTick[] = domain.ticks.map((tick, i) => {
+  const tickSpacing =
+    domain.ticks.length > 1 ? Math.abs(yFor(domain.ticks[1]) - yFor(domain.ticks[0])) : 0;
+  const shownTicks = new Set(visibleTickIndexes(domain.ticks.length, tickSpacing, fontSize));
+  const allValueTicks: AxisTick[] = domain.ticks.map((tick, i) => {
     const y = yFor(tick);
     gridLines.push({ key: `g${i}`, x1: plot.x, y1: y, x2: round2(plot.x + plot.w), y2: y });
     return {
@@ -193,15 +214,28 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       title: tickLabels[i],
     };
   });
+  const valueTicks = allValueTicks.filter((_, i) => shownTicks.has(i));
   const band = n > 1 ? step : plot.w;
-  const categoryTicks: AxisTick[] = categories.map((category, i) => ({
-    key: `c${i}`,
-    x: xFor(i),
-    y: round2(plot.y + plot.h + TICK_GAP + fontSize / 2),
-    anchor: 'middle',
-    label: truncateLabel(category, band - 4, fontSize),
-    title: category,
-  }));
+  const categoryTicks: AxisTick[] = categories.map((category, i) =>
+    bottomFit.rotate
+      ? {
+          key: `c${i}`,
+          x: xFor(i),
+          y: round2(plot.y + plot.h + TICK_GAP + (fontSize * 0.82) / 2),
+          anchor: 'end',
+          label: bottomFit.labels[i],
+          rotate: bottomFit.rotate,
+          title: category,
+        }
+      : {
+          key: `c${i}`,
+          x: xFor(i),
+          y: round2(plot.y + plot.h + TICK_GAP + fontSize / 2),
+          anchor: 'middle',
+          label: truncateLabel(category, band - 4, fontSize),
+          title: category,
+        },
+  );
   const axisLine: Line = {
     key: 'axis',
     x1: plot.x,

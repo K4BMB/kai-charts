@@ -1,5 +1,13 @@
 import { niceDomain, scaleLinear } from './scale.js';
-import { estimateTextWidth, round2, truncateLabel } from './text.js';
+import {
+  estimateTextWidth,
+  fitBottomLabels,
+  round2,
+  truncateLabel,
+  visibleTickIndexes,
+  wrapLabel,
+} from './text.js';
+import { SIGN_COLORS } from './tone.js';
 import { ChartValue, ValueFormatter } from './types.js';
 
 /** A series with its original index and resolved CSS color. */
@@ -25,6 +33,10 @@ export interface BarLayoutOptions {
   categories: readonly string[];
   series: readonly ResolvedSeries[];
   format: ValueFormatter;
+  /** Formatter of the value-axis ticks only (default `format`): compact amounts on the axis. */
+  axisFormat?: ValueFormatter;
+  /** Color each bar by the sign of its value (`--kc-positive` / `--kc-negative`). */
+  colorBySign?: boolean;
   fontSize?: number;
   /** Share of each category band occupied by bars, 0.1–1 (default 0.7). Thin bars: 0.25. */
   barWidth?: number;
@@ -58,6 +70,10 @@ export interface AxisTick {
   anchor: TextAnchor;
   /** Possibly truncated text. */
   label: string;
+  /** Rotation in degrees around (x, y) when the labels do not fit their band (`LABEL_ANGLE`). */
+  rotate?: number;
+  /** The label split in lines (horizontal bar charts with long category names). */
+  lines?: string[];
   /** Full text, used as `<title>`. */
   title: string;
 }
@@ -146,7 +162,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   const valueAxisLength = horizontal ? o.width : o.height;
   const tickCount = clamp(Math.round(valueAxisLength / (horizontal ? 110 : 60)), 2, 8);
   const domain = niceDomain(min, max, tickCount, integer);
-  const tickLabels = domain.ticks.map(format);
+  const tickLabels = domain.ticks.map(o.axisFormat ?? format);
 
   // 2. Margins, estimated from label widths (SVG text cannot be measured before render).
   const tickLabelWidth = maxWidth(tickLabels, fontSize);
@@ -158,9 +174,20 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   let right: number;
   let top: number;
   let bottom = showCategoryAxis || horizontal ? fontSize + TICK_GAP + PAD : PAD;
+  // Horizontal: names longer than the label column wrap into two lines when the band is tall
+  // enough ("Sala Resolutoria" → "Sala" / "Resolutoria"); vertical: labels that do not fit their
+  // band are rotated (fitBottomLabels).
+  let wrapped: string[][] | null = null;
+  let bottomFit = fitBottomLabels([], 1, fontSize);
   if (horizontal) {
     if (!showValueAxis) bottom = PAD;
-    left = showCategoryAxis ? Math.min(categoryLabelWidth, o.width * 0.35) + TICK_GAP + 2 : PAD;
+    let labelSpace = Math.min(categoryLabelWidth, o.width * 0.35);
+    const bandGuess = (o.height - PAD - bottom) / Math.max(1, categoryCount);
+    if (showCategoryAxis && categoryLabelWidth > labelSpace && bandGuess >= fontSize * 2.4) {
+      wrapped = categories.map((c) => wrapLabel(c, labelSpace, fontSize, 2));
+      labelSpace = Math.min(labelSpace, maxWidth(wrapped.flat(), fontSize));
+    }
+    left = showCategoryAxis ? labelSpace + TICK_GAP + 2 : PAD;
     if (negativeLabelRoom) left += valueLabelWidth + 4;
     right = PAD + (o.showValues ? valueLabelWidth + 4 : 0);
     top = PAD;
@@ -168,6 +195,14 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     left = showValueAxis ? tickLabelWidth + TICK_GAP + 2 : PAD;
     right = PAD;
     top = PAD + (o.showValues ? fontSize + 4 : 0);
+    if (showCategoryAxis) {
+      const bandGuess = (o.width - left - right) / Math.max(1, categoryCount);
+      bottomFit = fitBottomLabels(categories, bandGuess, fontSize);
+      if (bottomFit.rotate) {
+        bottom = TICK_GAP + bottomFit.height + PAD;
+        left = Math.max(left, bottomFit.reachLeft - bandGuess / 2 + 4);
+      }
+    }
     if (negativeLabelRoom) bottom += fontSize + 4;
   }
   const plot: Rect = {
@@ -241,7 +276,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
         valueLabel,
         ariaLabel:
           seriesCount > 1 ? `${category}, ${s.name}: ${valueLabel}` : `${category}: ${valueLabel}`,
-        color: s.color,
+        color: o.colorBySign ? (value < 0 ? SIGN_COLORS.negative : SIGN_COLORS.positive) : s.color,
         radius: 0,
         d: '',
         ...rect,
@@ -285,9 +320,15 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     shapeBars(bars.slice(firstBar), o.barRadius, horizontal, stacked);
   }
 
-  // 5. Axes: value ticks with grid lines, category ticks and the zero baseline.
+  // 5. Axes: value ticks with grid lines, category ticks and the zero baseline. Tick labels that
+  // would overlap along the axis keep one of every N (the grid keeps every line).
   const gridLines: Line[] = [];
-  const valueTicks: AxisTick[] = domain.ticks.map((tick, i) => {
+  const tickSpacing =
+    domain.ticks.length > 1 ? Math.abs(toPx(domain.ticks[1]) - toPx(domain.ticks[0])) : 0;
+  const shownTicks = new Set(
+    visibleTickIndexes(domain.ticks.length, tickSpacing, horizontal ? tickLabelWidth : fontSize),
+  );
+  const allValueTicks: AxisTick[] = domain.ticks.map((tick, i) => {
     const p = round2(toPx(tick));
     const label = tickLabels[i];
     if (horizontal) {
@@ -304,23 +345,41 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     gridLines.push({ key: `g${i}`, x1: plot.x, y1: p, x2: round2(plot.x + plot.w), y2: p });
     return { key: `v${i}`, x: plot.x - TICK_GAP, y: p, anchor: 'end', label, title: label };
   });
+  const valueTicks = allValueTicks.filter((_, i) => shownTicks.has(i));
   // Category labels move away from the baseline when negative value labels need the space.
   const categoryShift = negativeLabelRoom ? (horizontal ? valueLabelWidth + 4 : fontSize + 4) : 0;
   const categoryTicks: AxisTick[] = categories.map((category, i) => {
     const center = round2(bandOrigin + i * band + band / 2);
-    return horizontal
+    if (horizontal) {
+      const lines = wrapped?.[i];
+      return {
+        key: `c${i}`,
+        x: round2(plot.x - TICK_GAP - categoryShift),
+        y: center,
+        anchor: 'end',
+        label:
+          lines && lines.length > 1
+            ? lines.join(' ')
+            : truncateLabel(category, plot.x - TICK_GAP - categoryShift - 2, fontSize),
+        ...(lines && lines.length > 1 ? { lines } : {}),
+        title: category,
+      };
+    }
+    const y = plot.y + plot.h + TICK_GAP + categoryShift;
+    return bottomFit.rotate
       ? {
           key: `c${i}`,
-          x: round2(plot.x - TICK_GAP - categoryShift),
-          y: center,
+          x: center,
+          y: round2(y + (fontSize * 0.82) / 2),
           anchor: 'end',
-          label: truncateLabel(category, plot.x - TICK_GAP - categoryShift - 2, fontSize),
+          label: bottomFit.labels[i],
+          rotate: bottomFit.rotate,
           title: category,
         }
       : {
           key: `c${i}`,
           x: center,
-          y: round2(plot.y + plot.h + TICK_GAP + fontSize / 2 + categoryShift),
+          y: round2(y + fontSize / 2),
           anchor: 'middle',
           label: truncateLabel(category, band - 4, fontSize),
           title: category,

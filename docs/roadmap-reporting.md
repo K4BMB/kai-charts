@@ -171,7 +171,7 @@ Measured vs. expected series (distance, fuel efficiency, any tolerance check).
 | Negative `data`: the axis crosses at 0, bars go down / left                              | **Done** — the layout keeps the baseline at zero (tested in core) |
 | Zero line visible when there are negatives                                               | **Done** — `axisLine` sits at zero in both orientations           |
 | `showValues` with sign                                                                   | **Done** — `Intl` formatting keeps the minus sign                 |
-| Optional colour by sign: `colorBySign: boolean` (uses `--kc-positive` / `--kc-negative`) | **To do** — plus a renderer test for a mixed-sign series          |
+| Optional colour by sign: `colorBySign: boolean` (uses `--kc-positive` / `--kc-negative`) | **Done (v0.10)** — renderer tests for a mixed-sign series         |
 
 ---
 
@@ -213,10 +213,12 @@ Compliance traffic lights (unit × document) and comparisons (unit × route, uni
 1. `kc-data-table` → unblocks every tabular report.
 2. `kc-waterfall-chart` → the JSON is already produced by backends.
 3. `kc-period-picker` → the filter of every report.
-4. `kc-bar-chart` `colorBySign` (the rest of §5 is done).
+4. `kc-bar-chart` `colorBySign` (the rest of §5 is done) — shipped in 0.10.
 5. `kc-line-chart` reference band.
 6. `kc-heatmap`.
 
 Each one: core (layout / scale / format) + Angular + React + tests + section in `docs/contract.md`
 
-- README row + demo card and playground sandbox. Versions: 0.9 (1–3, shipped), 0.10 (4–5), 1.0 (6) — 0.8 went to official catalog names.
+- README row + demo card and playground sandbox. Versions: 0.9 (1–3, shipped), 0.10 (4 + axes for small screens, `axisFormat`, KPI frame —
+  shipped), 0.11 (5, plus a funnel chart and percentile markers on bars), 1.0 (6) — 0.8 went to
+  official catalog names.
