@@ -92,6 +92,10 @@ export class KcBarChart {
   readonly locale = input<string | undefined>(undefined);
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
+  /** Format of the value-axis ticks only (default `valueFormat`), e.g. compact amounts. */
+  readonly axisFormat = input<ValueFormat | undefined>(undefined);
+  /** Color each bar by the sign of its value (`--kc-positive` / `--kc-negative`). */
+  readonly colorBySign = input(false, { transform: booleanAttribute });
 
   /** Emitted on click, Enter or Space over a bar. */
   readonly barClick = output<ChartPointEvent>();
@@ -102,6 +106,12 @@ export class KcBarChart {
   protected readonly formatter = computed(() =>
     createValueFormatter(this.locale() ?? this.config.locale, this.valueFormat()),
   );
+  private readonly axisFormatter = computed(() => {
+    const axisFormat = this.axisFormat();
+    return axisFormat === undefined
+      ? undefined
+      : createValueFormatter(this.locale() ?? this.config.locale, axisFormat);
+  });
   protected readonly emptyLabel = computed(() => this.emptyText() ?? this.config.emptyText);
   protected readonly tableHeader = computed(
     () => this.categoryHeader() ?? this.config.categoryHeader,
@@ -133,6 +143,8 @@ export class KcBarChart {
       categories: this.categories(),
       series: this.visibleSeries(),
       format: this.formatter(),
+      axisFormat: this.axisFormatter(),
+      colorBySign: this.colorBySign(),
     }),
   );
 

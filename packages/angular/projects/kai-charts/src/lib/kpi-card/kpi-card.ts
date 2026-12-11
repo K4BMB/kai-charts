@@ -50,6 +50,7 @@ export class KcIcon {}
   host: {
     class: 'kc-chart kc-kpi',
     '[class.kc-kpi--loading]': 'loading()',
+    '[class.kc-kpi--card]': "variant() === 'card'",
     '[style.--kc-kpi-accent]': 'color() || null',
     '[attr.role]': 'loading() ? "status" : null',
     '[attr.aria-busy]': 'loading() ? "true" : null',
@@ -81,6 +82,8 @@ export class KcKpiCard {
   readonly color = input<string | undefined>(undefined);
   /** Shows the skeleton instead of the texts. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** `card` draws the card frame (border, surface background, padding) around the KPI. */
+  readonly variant = input<'plain' | 'card'>('plain');
 
   protected readonly hasIcon = computed(() => this.icon() !== undefined);
 

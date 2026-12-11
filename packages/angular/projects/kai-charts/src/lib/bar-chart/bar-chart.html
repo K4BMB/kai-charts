@@ -31,9 +31,23 @@
         </text>
       }
       @for (t of l.categoryTicks; track t.key) {
-        <text class="kc-tick" [attr.x]="t.x" [attr.y]="t.y" [attr.text-anchor]="t.anchor">
+        <text
+          class="kc-tick"
+          [attr.x]="t.x"
+          [attr.y]="t.y"
+          [attr.text-anchor]="t.anchor"
+          [attr.transform]="t.rotate ? 'rotate(' + t.rotate + ' ' + t.x + ' ' + t.y + ')' : null"
+        >
           <title>{{ t.title }}</title>
-          {{ t.label }}
+          @if (t.lines; as lines) {
+            @for (line of lines; track $index) {
+              <tspan [attr.x]="t.x" [attr.dy]="$first ? -0.6 * (lines.length - 1) + 'em' : '1.2em'">
+                {{ line }}
+              </tspan>
+            }
+          } @else {
+            {{ t.label }}
+          }
         </text>
       }
       <line
