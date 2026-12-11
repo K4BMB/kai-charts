@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart,
+  DataTable,
   KpiCard,
   LineChart,
   MonthCalendar,
+  PeriodPicker,
   ProgressList,
   RankingList,
   RankingTable,
@@ -11,18 +13,23 @@ import {
   STATE_MAPS,
   StateMap,
   VenezuelaMap,
+  WaterfallChart,
   loadStateMap,
   type CalendarDayView,
   type ChartPointEvent,
+  type DataTableRow,
   type MapDatum,
   type MapRegionClickEvent,
   type MonthChangeEvent,
+  type PeriodChange,
+  type PeriodValue,
   type ProgressItem,
   type RankingItem,
   type RegionMapGeometry,
   type RingItem,
   type SortChangeEvent,
   type TableRow,
+  type WaterfallStepEvent,
 } from 'kai-charts-react';
 import { KpiIcon } from './kpi-icon';
 import {
@@ -41,8 +48,12 @@ import {
   PROCEDURES_BY_TYPE_PHASE_1,
   RANKING_TABLE_COLUMNS,
   RANKING_TABLE_ROWS,
+  REPORT_COLUMNS,
+  REPORT_PERIOD_START,
   RINGS,
   SYNC_STATE,
+  WATERFALL_STEPS,
+  reportFor,
 } from './sample-data';
 import './showcase.css';
 
@@ -138,7 +149,7 @@ function useStateArrival(stateId: string) {
   return { geometry, data, simulating, start, reset };
 }
 
-/** The reference blocks of the Angular demo (indicadores, mapa, barras y líneas, listas y anillos). */
+/** The reference blocks of the Angular demo (indicadores, mapa, barras y líneas, listas y anillos, reportes). */
 export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
   // The map starts EMPTY (all grey) and fills in state by state while the simulation runs.
@@ -150,6 +161,9 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   // State map card: the picked state (also set by clicking the national map: drill-down).
   const [stateId, setStateId] = useState('VE-V');
   const stateMap = useStateArrival(stateId);
+  // Report card: the period filters the trips; the waterfall bridges the period's result.
+  const [reportPeriod, setReportPeriod] = useState<PeriodValue>(REPORT_PERIOD_START);
+  const report = useMemo(() => reportFor(reportPeriod), [reportPeriod]);
 
   // The simulation starts by itself shortly after the page shows up: that behaviour is what the
   // map exists for, so the visitor sees it without clicking anything.
@@ -201,6 +215,11 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
     setLastEvent({ label: row.label, source: 'Unidad móvil', value: row.values.procedures ?? '—' });
   const onDayClick = (day: CalendarDayView) =>
     setLastEvent({ label: day.iso, source: 'Día', value: day.events.length });
+  const onPeriodChange = ({ from, to }: PeriodChange) => setReportPeriod({ from, to });
+  const onTripClick = (row: DataTableRow) =>
+    setLastEvent({ label: String(row['route']), source: 'Viaje', value: String(row['id']) });
+  const onStepClick = (step: WaterfallStepEvent) =>
+    setLastEvent({ label: step.category, source: 'Resultado', value: step.value ?? 'sin dato' });
   const common = { loading, showTable, onBarClick };
 
   return (
@@ -528,6 +547,42 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             </section>
           </div>
         </section>
+
+        <section className="block">
+          <h2 className="block__title">Reportes</h2>
+          <section className="card">
+            <h2>Reporte de operaciones</h2>
+            <p className="hint">
+              Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los
+              ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—»
+            </p>
+            <div className="report">
+              <PeriodPicker value={reportPeriod} onValueChange={onPeriodChange} />
+              <div>
+                <h3 className="report__title">Resultado del período (USD)</h3>
+                <WaterfallChart
+                  categories={WATERFALL_STEPS}
+                  data={empty ? [] : report.waterfall}
+                  loading={loading}
+                  showTable={showTable}
+                  currency="USD"
+                  height={260}
+                  label="Resultado del período"
+                  onStepClick={onStepClick}
+                />
+              </div>
+              <DataTable
+                columns={REPORT_COLUMNS}
+                rows={empty ? [] : report.rows}
+                loading={loading}
+                pageSize={10}
+                exportFileName="viajes"
+                caption="Viajes del período"
+                onRowClick={onTripClick}
+              />
+            </div>
+          </section>
+        </section>
       </main>
 
       <footer className="status" aria-live="polite">
@@ -540,7 +595,7 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             Haz clic (o Enter/Espacio con el teclado) sobre una barra, un punto, un estado, un
             anillo, una fila o un día para ver los eventos <code>onBarClick</code> /{' '}
             <code>onPointClick</code> / <code>onRegionClick</code> / <code>onItemClick</code> /{' '}
-            <code>onRowClick</code> / <code>onDayClick</code>.
+            <code>onRowClick</code> / <code>onDayClick</code> / <code>onStepClick</code>.
           </>
         )}
       </footer>

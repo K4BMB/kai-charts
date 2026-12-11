@@ -10,6 +10,9 @@ export const CHARTS = [
   { id: 'calendar', label: 'Calendario' },
   { id: 'map', label: 'Mapa' },
   { id: 'state', label: 'Estado' },
+  { id: 'datatable', label: 'Tabla contable' },
+  { id: 'waterfall', label: 'Cascada' },
+  { id: 'period', label: 'Período' },
 ] as const;
 
 export type ChartId = (typeof CHARTS)[number]['id'];

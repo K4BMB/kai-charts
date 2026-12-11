@@ -26,6 +26,8 @@ export interface MonthCalendarProps {
   kinds?: readonly CalendarKind[];
   /** ISO date highlighted as selected. */
   selected?: string;
+  /** ISO range drawn as a band (`from` and `to` included), e.g. a period being picked. */
+  range?: { from: string; to: string };
   /** ISO date considered today (defaults to the real local date; override in tests). */
   today?: string;
   /** First day of the week: 0 = Sunday … 6 = Saturday. Default Monday. */
@@ -102,6 +104,7 @@ export function MonthCalendar({
   events = [],
   kinds = [],
   selected,
+  range,
   today,
   weekStartsOn = 1,
   showLegend = true,
@@ -121,15 +124,33 @@ export function MonthCalendar({
   const resolvedYear = year ?? now.getFullYear();
   const resolvedMonth = month ?? now.getMonth() + 1;
 
+  // The range is compared by its ends, so a new object with the same days keeps the grid.
+  const rangeFrom = range?.from;
+  const rangeTo = range?.to;
   const grid = useMemo(
     () =>
       buildMonthGrid(resolvedYear, resolvedMonth, events, kinds, {
         weekStartsOn,
         today,
         selected,
+        range:
+          rangeFrom !== undefined && rangeTo !== undefined
+            ? { from: rangeFrom, to: rangeTo }
+            : undefined,
         locale: resolvedLocale,
       }),
-    [resolvedYear, resolvedMonth, events, kinds, weekStartsOn, today, selected, resolvedLocale],
+    [
+      resolvedYear,
+      resolvedMonth,
+      events,
+      kinds,
+      weekStartsOn,
+      today,
+      selected,
+      rangeFrom,
+      rangeTo,
+      resolvedLocale,
+    ],
   );
   const weekdayNames = useMemo(
     () => longWeekdayNames(resolvedLocale, weekStartsOn),
@@ -223,6 +244,9 @@ export function MonthCalendar({
                 if (!day.inMonth) classes.push('kc-calendar__day--outside');
                 if (day.isToday) classes.push('kc-calendar__day--today');
                 if (day.isSelected) classes.push('kc-calendar__day--selected');
+                if (day.inRange) classes.push('kc-calendar__day--in-range');
+                if (day.rangeStart) classes.push('kc-calendar__day--range-start');
+                if (day.rangeEnd) classes.push('kc-calendar__day--range-end');
                 if (day.weekend) classes.push('kc-calendar__day--weekend');
                 if (clickable) classes.push('kc-calendar__day--clickable');
                 return (

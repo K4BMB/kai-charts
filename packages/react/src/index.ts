@@ -24,6 +24,13 @@ export {
   type SortChangeEvent,
   type SortDirection,
 } from './ranking-table';
+export { DataTable, type DataTableProps, type DataTableSortChangeEvent } from './data-table';
+export {
+  WaterfallChart,
+  type WaterfallChartProps,
+  type WaterfallStepEvent,
+} from './waterfall-chart';
+export { PeriodPicker, type PeriodPickerProps } from './period-picker';
 
 // Component styles. Vite extracts them to `dist/kai-charts-react.css`; consumers import
 // 'kai-charts-react/styles.css' once (tokens are optional: 'kai-charts-core/styles/tokens.css').

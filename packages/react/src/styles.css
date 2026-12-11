@@ -20,3 +20,6 @@
 @import 'kai-charts-core/styles/ring-chart.css';
 @import 'kai-charts-core/styles/month-calendar.css';
 @import 'kai-charts-core/styles/ranking-table.css';
+@import 'kai-charts-core/styles/data-table.css';
+@import 'kai-charts-core/styles/waterfall-chart.css';
+@import 'kai-charts-core/styles/period-picker.css';

@@ -1,0 +1,172 @@
+import { useMemo, useState } from 'react';
+import {
+  PERIOD_PRESETS,
+  PERIOD_PRESET_LABELS,
+  PeriodPicker,
+  type PeriodChange,
+  type PeriodPreset,
+  type PeriodValue,
+} from 'kai-charts-react';
+import { REPORT_PERIOD_START } from '../../sample-data';
+import { Check, NumberField, SelectField } from '../fields';
+import { SandboxLayout, type LastEvent } from '../sandbox-layout';
+import { DEFAULT_LOCALE, LOCALES, constLine, jsx, literal, snippet } from '../shared';
+
+const WEEK_STARTS = [
+  { value: '1', label: 'Lunes' },
+  { value: '0', label: 'Domingo' },
+] as const;
+const LOCALE_OPTIONS = LOCALES.map((locale) => ({ value: locale, label: locale }));
+
+/** Fortnight days stay between 1 and 28 so every month has them. */
+const fortnightDay = (value: number | null, fallback: number) =>
+  value !== null && value >= 1 && value <= 28 ? Math.round(value) : fallback;
+
+/**
+ * Sandbox of `PeriodPicker`: which presets show, the longest range, the first day of the week
+ * and of each fortnight, locale; the applied value as JSON and `onValueChange`.
+ */
+export function PeriodSandbox() {
+  const [value, setValue] = useState<PeriodValue>(REPORT_PERIOD_START);
+  const [preset, setPreset] = useState<PeriodPreset>('month');
+  const [enabled, setEnabled] = useState<ReadonlySet<PeriodPreset>>(() => new Set(PERIOD_PRESETS));
+  const [maxRangeDays, setMaxRangeDays] = useState<number | null>(366);
+  const [weekStartsOn, setWeekStartsOn] = useState<'1' | '0'>('1');
+  const [fortnightStart, setFortnightStart] = useState(1);
+  const [fortnightMiddle, setFortnightMiddle] = useState(16);
+  const [locale, setLocale] = useState(DEFAULT_LOCALE);
+  const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
+
+  const presets = useMemo(() => PERIOD_PRESETS.filter((p) => enabled.has(p)), [enabled]);
+  const fortnightStartDays = useMemo<[number, number]>(
+    () => [fortnightStart, fortnightMiddle],
+    [fortnightStart, fortnightMiddle],
+  );
+  const limit = maxRangeDays !== null && maxRangeDays > 0 ? maxRangeDays : null;
+
+  const toggle = (p: PeriodPreset) =>
+    setEnabled((current) => {
+      const next = new Set(current);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+
+  const code = useMemo(() => {
+    const props = ['value={period}'];
+    if (presets.length !== PERIOD_PRESETS.length) props.push(`presets={${literal(presets)}}`);
+    if (limit !== 366) props.push(`maxRangeDays={${limit ?? 'null'}}`);
+    if (weekStartsOn !== '1') props.push(`weekStartsOn={${weekStartsOn}}`);
+    if (fortnightStart !== 1 || fortnightMiddle !== 16)
+      props.push(`fortnightStartDays={${literal(fortnightStartDays)}}`);
+    if (locale !== DEFAULT_LOCALE) props.push(`locale="${locale}"`);
+    props.push('onValueChange={({ from, to }) => setPeriod({ from, to })}');
+    return snippet([constLine('period', value)], jsx('PeriodPicker', props));
+  }, [
+    value,
+    presets,
+    limit,
+    weekStartsOn,
+    fortnightStart,
+    fortnightMiddle,
+    fortnightStartDays,
+    locale,
+  ]);
+
+  const onValueChange = (change: PeriodChange) => {
+    setValue({ from: change.from, to: change.to });
+    setPreset(change.preset);
+    setLastEvent({
+      name: 'onValueChange',
+      summary: (
+        <>
+          <strong>
+            {change.from} → {change.to}
+          </strong>{' '}
+          ({change.preset})
+        </>
+      ),
+    });
+  };
+
+  return (
+    <SandboxLayout
+      data={
+        <p className="hint">
+          El selector no recibe filas: su dato es el período aplicado, <code>{'{ from, to }'}</code>{' '}
+          en ISO, que se muestra debajo del selector.
+        </p>
+      }
+      options={
+        <>
+          {PERIOD_PRESETS.map((p) => (
+            <Check
+              key={p}
+              label={PERIOD_PRESET_LABELS[p]}
+              checked={enabled.has(p)}
+              onChange={() => toggle(p)}
+            />
+          ))}
+          <NumberField
+            label="Rango máximo (maxRangeDays)"
+            value={maxRangeDays}
+            placeholder="Sin límite"
+            step={1}
+            min={1}
+            onChange={setMaxRangeDays}
+          />
+          <SelectField
+            label="Inicio de semana (weekStartsOn)"
+            value={weekStartsOn}
+            options={WEEK_STARTS}
+            onChange={setWeekStartsOn}
+          />
+          <NumberField
+            label="1.ª quincena desde el día"
+            value={fortnightStart}
+            step={1}
+            min={1}
+            max={28}
+            onChange={(v) => setFortnightStart(fortnightDay(v, fortnightStart))}
+          />
+          <NumberField
+            label="2.ª quincena desde el día"
+            value={fortnightMiddle}
+            step={1}
+            min={1}
+            max={28}
+            onChange={(v) => setFortnightMiddle(fortnightDay(v, fortnightMiddle))}
+          />
+          <SelectField
+            label="Idioma (locale)"
+            value={locale}
+            options={LOCALE_OPTIONS}
+            onChange={setLocale}
+          />
+        </>
+      }
+      code={code}
+      chart={
+        <>
+          <PeriodPicker
+            value={value}
+            presets={presets}
+            maxRangeDays={limit}
+            weekStartsOn={Number(weekStartsOn)}
+            fortnightStartDays={fortnightStartDays}
+            locale={locale}
+            onValueChange={onValueChange}
+          />
+          <pre className="period-json">{JSON.stringify({ ...value, preset }, null, 2)}</pre>
+        </>
+      }
+      lastEvent={lastEvent}
+      hint={
+        <>
+          Elige un período, muévete con ‹ › o pulsa «Personalizado» y marca «Desde» y «Hasta» para
+          ver <code>onValueChange</code>.
+        </>
+      }
+    />
+  );
+}

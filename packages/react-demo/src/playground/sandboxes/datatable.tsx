@@ -1,0 +1,156 @@
+import { useMemo, useState } from 'react';
+import { DataTable, type DataTableRow, type DataTableSortChangeEvent } from 'kai-charts-react';
+import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
+import { Check, RangeField, SelectField, TextField } from '../fields';
+import { SandboxLayout, type LastEvent } from '../sandbox-layout';
+import { constLine, jsx, snippet } from '../shared';
+
+type PageSizeKey = '5' | '10' | '25' | 'none';
+type TotalsKey = 'auto' | 'none';
+
+const PAGE_SIZES = [
+  { value: '5', label: '5' },
+  { value: '10', label: '10' },
+  { value: '25', label: '25' },
+  { value: 'none', label: 'Sin paginar' },
+] as const;
+const TOTALS = [
+  { value: 'auto', label: 'Automáticos' },
+  { value: 'none', label: 'Ninguno' },
+] as const;
+
+/** Rows printed in the snippet; the rest are summarised in a comment. */
+const SNIPPET_ROWS = 3;
+
+/**
+ * Sandbox of `DataTable`: the 36 demo trips (slider to cut them), typed columns with per-row
+ * currency, paging, sort, totals and CSV export; `onRowClick`, `onSortChange` and `onPageChange`.
+ */
+export function DataTableSandbox() {
+  const [count, setCount] = useState(REPORT_ROWS.length);
+  const [pageSize, setPageSize] = useState<PageSizeKey>('10');
+  const [sortable, setSortable] = useState(true);
+  const [stickyHeader, setStickyHeader] = useState(true);
+  const [dense, setDense] = useState(false);
+  const [totals, setTotals] = useState<TotalsKey>('auto');
+  const [exportable, setExportable] = useState(true);
+  const [caption, setCaption] = useState('Viajes del período');
+  const [loading, setLoading] = useState(false);
+  const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
+
+  const rows = useMemo(() => REPORT_ROWS.slice(0, count), [count]);
+  const size = pageSize === 'none' ? null : Number(pageSize);
+
+  const code = useMemo(() => {
+    const props = ['columns={columns}', 'rows={rows}', `pageSize={${size ?? 'null'}}`];
+    if (!sortable) props.push('sortable={false}');
+    if (!stickyHeader) props.push('stickyHeader={false}');
+    if (dense) props.push('dense');
+    if (totals === 'none') props.push('totals={null}');
+    if (exportable) props.push('exportFileName="viajes"');
+    if (caption) props.push(`caption="${caption}"`);
+    if (loading) props.push('loading');
+    props.push(
+      'onRowClick={onRowClick}',
+      'onSortChange={onSortChange}',
+      'onPageChange={onPageChange}',
+    );
+    const rest = rows.length - SNIPPET_ROWS;
+    const rowsConst =
+      constLine('rows', rows.slice(0, SNIPPET_ROWS)) +
+      (rest > 0 ? `\n// … y ${rest} filas más con la misma forma` : '');
+    return snippet([constLine('columns', REPORT_COLUMNS), rowsConst], jsx('DataTable', props));
+  }, [rows, size, sortable, stickyHeader, dense, totals, exportable, caption, loading]);
+
+  const onRowClick = (row: DataTableRow, index: number) =>
+    setLastEvent({
+      name: 'onRowClick',
+      summary: (
+        <>
+          <strong>{String(row['id'])}</strong> · {String(row['route'])} (fila {index + 1})
+        </>
+      ),
+    });
+  const onSortChange = ({ key, direction }: DataTableSortChangeEvent) =>
+    setLastEvent({
+      name: 'onSortChange',
+      summary: (
+        <>
+          <strong>{key}</strong> · {direction ?? 'sin orden'}
+        </>
+      ),
+    });
+  const onPageChange = (page: number) =>
+    setLastEvent({ name: 'onPageChange', summary: <>página {page}</> });
+
+  return (
+    <SandboxLayout
+      data={
+        <>
+          <div className="options">
+            <RangeField
+              label="Filas"
+              value={count}
+              min={0}
+              max={REPORT_ROWS.length}
+              onChange={setCount}
+              valueText={`${count} de ${REPORT_ROWS.length}`}
+            />
+          </div>
+          <p className="hint">
+            Viajes de octubre a diciembre: dos de octubre cobrados en bolívares (el total de Ingreso
+            sale «—», monedas mixtas) y los ingresos de fin de diciembre aún sin dato.
+          </p>
+        </>
+      }
+      options={
+        <>
+          <SelectField
+            label="Por página (pageSize)"
+            value={pageSize}
+            options={PAGE_SIZES}
+            onChange={setPageSize}
+          />
+          <SelectField
+            label="Totales (totals)"
+            value={totals}
+            options={TOTALS}
+            onChange={setTotals}
+          />
+          <Check label="Ordenable" checked={sortable} onChange={setSortable} />
+          <Check label="Cabecera fija" checked={stickyHeader} onChange={setStickyHeader} />
+          <Check label="Compacta" checked={dense} onChange={setDense} />
+          <Check label="Exportar CSV" checked={exportable} onChange={setExportable} />
+          <Check label="Cargando" checked={loading} onChange={setLoading} />
+          <TextField label="Título visible (caption)" value={caption} onChange={setCaption} wide />
+        </>
+      }
+      code={code}
+      chart={
+        <DataTable
+          columns={REPORT_COLUMNS}
+          rows={rows}
+          pageSize={size}
+          sortable={sortable}
+          stickyHeader={stickyHeader}
+          dense={dense}
+          totals={totals === 'none' ? null : 'auto'}
+          exportFileName={exportable ? 'viajes' : null}
+          caption={caption}
+          loading={loading}
+          label="Viajes"
+          onRowClick={onRowClick}
+          onSortChange={onSortChange}
+          onPageChange={onPageChange}
+        />
+      }
+      lastEvent={lastEvent}
+      hint={
+        <>
+          Clic en una cabecera para ordenar (<code>onSortChange</code>), en ‹ › para cambiar de
+          página (<code>onPageChange</code>) o en una fila para ver <code>onRowClick</code>.
+        </>
+      }
+    />
+  );
+}

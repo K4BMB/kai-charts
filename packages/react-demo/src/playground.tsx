@@ -2,14 +2,17 @@ import type { ComponentType } from 'react';
 import { CHARTS, type ChartId } from './playground/charts';
 import { BarSandbox } from './playground/sandboxes/bar';
 import { CalendarSandbox } from './playground/sandboxes/calendar';
+import { DataTableSandbox } from './playground/sandboxes/datatable';
 import { KpiSandbox } from './playground/sandboxes/kpi';
 import { LineSandbox } from './playground/sandboxes/line';
 import { MapSandbox } from './playground/sandboxes/map';
+import { PeriodSandbox } from './playground/sandboxes/period';
 import { StateSandbox } from './playground/sandboxes/state';
 import { ProgressSandbox } from './playground/sandboxes/progress';
 import { RankingSandbox } from './playground/sandboxes/ranking';
 import { RingSandbox } from './playground/sandboxes/ring';
 import { TableSandbox } from './playground/sandboxes/table';
+import { WaterfallSandbox } from './playground/sandboxes/waterfall';
 import './playground.css';
 
 const SANDBOXES: Record<ChartId, ComponentType> = {
@@ -23,6 +26,9 @@ const SANDBOXES: Record<ChartId, ComponentType> = {
   calendar: CalendarSandbox,
   map: MapSandbox,
   state: StateSandbox,
+  datatable: DataTableSandbox,
+  waterfall: WaterfallSandbox,
+  period: PeriodSandbox,
 };
 
 export interface PlaygroundProps {

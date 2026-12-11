@@ -1,0 +1,329 @@
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import {
+  buildDataTableModel,
+  dataTableCsv,
+  nextDataTableSort,
+  type DataTableCellView,
+  type DataTableColumn,
+  type DataTableHeaderView,
+  type DataTableRow,
+  type DataTableRowView,
+  type DataTableSort,
+} from 'kai-charts-core';
+import { ChartState } from './chart-state';
+import { useKaiChartsConfig } from './config';
+
+/** Payload of `onSortChange`: the column and its new direction (`null` = back to input order). */
+export interface DataTableSortChangeEvent {
+  key: string;
+  direction: 'asc' | 'desc' | null;
+}
+
+export interface DataTableProps {
+  /** Typed columns: `{ key, header, type?, currency?, currencyKey?, decimals?, total?, … }`. */
+  columns?: readonly DataTableColumn[];
+  /** One object per row; cells are read through `column.key`. */
+  rows?: readonly DataTableRow[];
+  /**
+   * `'auto'` sums the `total: true` money/number columns over ALL rows (every page); a record
+   * gives the values; `null` hides the totals row.
+   */
+  totals?: 'auto' | Readonly<Record<string, number>> | null;
+  /** Header click cycles asc → desc → input order (internal state, reported by `onSortChange`). */
+  sortable?: boolean;
+  /** Rows per page; `null` = no paging. The page goes back to the first one on every sort. */
+  pageSize?: number | null;
+  /** Header and totals stick while the grid scrolls inside its box. */
+  stickyHeader?: boolean;
+  /** Tighter cell padding. */
+  dense?: boolean;
+  /** Text of the body row when there are no rows (defaults to the provider config). */
+  emptyText?: string;
+  /** Shows the export button; `.csv` is appended when missing. */
+  exportFileName?: string | null;
+  /** Text of the export button. */
+  exportLabel?: string;
+  /** First cell of the totals row when that column is not totalled. */
+  totalLabel?: string;
+  /** Row field used as React key and `data-key` (falls back to the row index). */
+  rowKey?: string;
+  /** Visible `<caption>` of the table. */
+  caption?: string;
+  /** Accessible name of the table when there is no caption. */
+  label?: string;
+  /** Locale for `Intl` formatting (defaults to the provider config, `es-VE`). */
+  locale?: string;
+  /** Replace the table by a skeleton with `aria-busy`. */
+  loading?: boolean;
+  /**
+   * Called on click, Enter or Space over a row with the ORIGINAL row and its index in `rows`
+   * (not the rendered position). Rows are focusable and get `--clickable` only when provided.
+   */
+  onRowClick?: (row: DataTableRow, index: number) => void;
+  /** Called after a header click with the new sort. */
+  onSortChange?: (event: DataTableSortChangeEvent) => void;
+  /** Called by the pager with the new page, 1-based. */
+  onPageChange?: (page: number) => void;
+  /** Extra classes for the root element (which always carries `kc-chart kc-data-table`). */
+  className?: string;
+  style?: CSSProperties;
+}
+
+const ROW_HEIGHT = 36;
+const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
+const NO_COLUMNS: readonly DataTableColumn[] = [];
+const NO_ROWS: readonly DataTableRow[] = [];
+
+function cellClass(cell: DataTableCellView, withEmpty: boolean): string {
+  const classes = ['kc-data-table__cell', `kc-align--${cell.align}`];
+  if (cell.negative) classes.push('kc-data-table__cell--negative');
+  if (withEmpty && cell.empty) classes.push('kc-data-table__cell--empty');
+  return classes.join(' ');
+}
+
+/** Downloads `csv` as a UTF-8 file with BOM (Excel reads the accents) through a temporary link. */
+function downloadCsv(csv: string, fileName: string): void {
+  if (typeof document === 'undefined') return;
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = /\.csv$/i.test(fileName) ? fileName : `${fileName}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Accounting grid: typed columns (`number`, `money` per row currency, `percent`, `date`,
+ * `badge`), totals row, sort by any column (asc → desc → input order), paging and CSV export.
+ * Every value is formatted by `buildDataTableModel` of `kai-charts-core`; missing values read
+ * `—`, never `0`. Sort and page are internal state; `onSortChange` / `onPageChange` report
+ * them. Same DOM as the Angular `kc-data-table`.
+ *
+ * ```tsx
+ * <DataTable columns={columns} rows={trips} pageSize={10} exportFileName="viajes"
+ *   onRowClick={(row) => open(row)} />
+ * ```
+ */
+export function DataTable({
+  columns = NO_COLUMNS,
+  rows = NO_ROWS,
+  totals = 'auto',
+  sortable = true,
+  pageSize = 25,
+  stickyHeader = true,
+  dense = false,
+  emptyText,
+  exportFileName = null,
+  exportLabel = 'Exportar CSV',
+  totalLabel = 'Total',
+  rowKey = 'id',
+  caption = '',
+  label = '',
+  locale,
+  loading = false,
+  onRowClick,
+  onSortChange,
+  onPageChange,
+  className,
+  style,
+}: DataTableProps) {
+  const config = useKaiChartsConfig();
+  const resolvedLocale = locale ?? config.locale;
+  const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [page, setPage] = useState(0);
+
+  const model = useMemo(
+    () =>
+      buildDataTableModel(columns, rows, {
+        locale: resolvedLocale,
+        sort,
+        page,
+        pageSize,
+        totals,
+        rowKey,
+        totalLabel,
+      }),
+    [columns, rows, resolvedLocale, sort, page, pageSize, totals, rowKey, totalLabel],
+  );
+
+  // Fewer rows keep the page when it still exists; otherwise go back to the last one (the
+  // model already clamps what is drawn, this keeps the state in step for the pager).
+  const pageCount = model.page.count;
+  useEffect(() => {
+    if (page > pageCount - 1) setPage(pageCount - 1);
+  }, [page, pageCount]);
+
+  const toggleSort = (header: DataTableHeaderView) => {
+    const next = nextDataTableSort(sort, header.key);
+    setSort(next);
+    setPage(0);
+    onSortChange?.({ key: header.key, direction: next?.direction ?? null });
+  };
+  const goTo = (delta: -1 | 1) => {
+    const { index, count } = model.page;
+    const target = Math.min(Math.max(0, index + delta), count - 1);
+    if (target === index) return;
+    setPage(target);
+    onPageChange?.(target + 1);
+  };
+  const exportCsv = () => {
+    if (!exportFileName) return;
+    downloadCsv(dataTableCsv(columns, rows, sort, resolvedLocale), exportFileName);
+  };
+
+  const clickable = onRowClick !== undefined;
+  const activate = (row: DataTableRowView, event?: KeyboardEvent<HTMLTableRowElement>) => {
+    event?.preventDefault();
+    onRowClick?.(row.row, row.index);
+  };
+  const onRowKeyDown = (row: DataTableRowView, event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') activate(row, event);
+  };
+
+  const rootClasses = ['kc-chart', 'kc-data-table'];
+  if (stickyHeader) rootClasses.push('kc-data-table--sticky');
+  if (dense) rootClasses.push('kc-data-table--dense');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+
+  if (loading) {
+    const visible = pageSize ? Math.min(rows.length, pageSize) : rows.length;
+    return (
+      <div className={rootClass} style={style}>
+        <ChartState kind="loading" height={visible * ROW_HEIGHT || 240} text={config.loadingText} />
+      </div>
+    );
+  }
+
+  const showPager = !!pageSize && model.page.count > 1;
+  return (
+    <div className={rootClass} style={style}>
+      {exportFileName && (
+        <div className="kc-data-table__toolbar">
+          <button
+            type="button"
+            className="kc-data-table__export"
+            disabled={model.page.total === 0}
+            onClick={exportCsv}
+          >
+            {exportLabel}
+          </button>
+        </div>
+      )}
+      <div className="kc-data-table__scroll">
+        <table
+          className="kc-data-table__table"
+          aria-label={caption === '' && label !== '' ? label : undefined}
+        >
+          {caption !== '' && <caption>{caption}</caption>}
+          <thead>
+            <tr>
+              {model.headers.map((header) => (
+                <th
+                  key={header.key}
+                  scope="col"
+                  className={`kc-align--${header.align}`}
+                  style={header.width ? { width: header.width } : undefined}
+                  aria-sort={sortable ? header.ariaSort : undefined}
+                >
+                  {sortable ? (
+                    <button
+                      type="button"
+                      className="kc-data-table__sort"
+                      onClick={() => toggleSort(header)}
+                    >
+                      {header.header}
+                      {header.sorted && (
+                        <span className="kc-data-table__sort-glyph" aria-hidden="true">
+                          {SORT_GLYPH[header.sorted]}
+                        </span>
+                      )}
+                    </button>
+                  ) : (
+                    header.header
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {model.rows.length === 0 ? (
+              <tr className="kc-data-table__empty">
+                <td colSpan={model.headers.length || 1}>{emptyText ?? config.emptyText}</td>
+              </tr>
+            ) : (
+              model.rows.map((row) => (
+                <tr
+                  key={row.key}
+                  className={
+                    clickable
+                      ? 'kc-data-table__row kc-data-table__row--clickable'
+                      : 'kc-data-table__row'
+                  }
+                  tabIndex={clickable ? 0 : undefined}
+                  data-key={row.key}
+                  onClick={clickable ? () => activate(row) : undefined}
+                  onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
+                >
+                  {row.cells.map((cell) => (
+                    <td key={cell.key} className={cellClass(cell, true)}>
+                      {cell.badgeColor ? (
+                        <span
+                          className="kc-data-table__badge"
+                          style={{ '--kc-badge-color': cell.badgeColor } as CSSProperties}
+                        >
+                          {cell.text}
+                        </span>
+                      ) : (
+                        cell.text
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+          {model.totals && model.rows.length > 0 && (
+            <tfoot>
+              <tr className="kc-data-table__totals">
+                {model.totals.map((cell) => (
+                  <td key={cell.key} className={cellClass(cell, false)} title={cell.title}>
+                    {cell.text}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+      {showPager && (
+        <nav className="kc-data-table__pager" aria-label="Paginación">
+          <button
+            type="button"
+            className="kc-data-table__page-btn"
+            aria-label="Página anterior"
+            disabled={model.page.index === 0}
+            onClick={() => goTo(-1)}
+          >
+            ‹
+          </button>
+          <span className="kc-data-table__page-info">
+            {`${model.page.from}–${model.page.to} de ${model.page.total}`}
+          </span>
+          <button
+            type="button"
+            className="kc-data-table__page-btn"
+            aria-label="Página siguiente"
+            disabled={model.page.index === model.page.count - 1}
+            onClick={() => goTo(1)}
+          >
+            ›
+          </button>
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -246,6 +246,47 @@ describe('MonthCalendar', () => {
     expect(footer()).toBeNull();
   });
 
+  it('draws the range band with its start and end days, ignoring a reversed range', () => {
+    const { rerender } = mount({ range: { from: '2026-10-05', to: '2026-10-08' } });
+    const flags = (iso: string) =>
+      ['in-range', 'range-start', 'range-end'].filter((flag) =>
+        day(iso).classList.contains(`kc-calendar__day--${flag}`),
+      );
+    expect(flags('2026-10-04')).toEqual([]);
+    expect(flags('2026-10-05')).toEqual(['in-range', 'range-start']);
+    expect(flags('2026-10-06')).toEqual(['in-range']);
+    expect(flags('2026-10-08')).toEqual(['in-range', 'range-end']);
+    expect(flags('2026-10-09')).toEqual([]);
+    expect(element.querySelectorAll('.kc-calendar__day--in-range')).toHaveLength(4);
+
+    // A band that crosses the month also covers the padding days of the grid.
+    rerender(
+      <MonthCalendar
+        year={2026}
+        month={10}
+        today={TODAY}
+        range={{ from: '2026-09-29', to: '2026-10-01' }}
+      />,
+    );
+    expect(flags('2026-09-28')).toEqual([]);
+    expect(flags('2026-09-29')).toEqual(['in-range', 'range-start']);
+    expect(flags('2026-10-01')).toEqual(['in-range', 'range-end']);
+
+    rerender(
+      <MonthCalendar
+        year={2026}
+        month={10}
+        today={TODAY}
+        range={{ from: '2026-10-08', to: '2026-10-05' }}
+      />,
+    );
+    expect(element.querySelector('.kc-calendar__day--in-range')).toBeNull();
+    expect(element.querySelector('.kc-calendar__day--range-start')).toBeNull();
+
+    rerender(<MonthCalendar year={2026} month={10} today={TODAY} />);
+    expect(element.querySelector('.kc-calendar__day--in-range')).toBeNull();
+  });
+
   it('shows the loading skeleton and defaults to the current month', () => {
     const { rerender } = mount({ loading: true });
     expect(root().className).toBe('kc-chart kc-calendar');

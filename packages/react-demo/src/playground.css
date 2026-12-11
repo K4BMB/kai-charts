@@ -270,3 +270,13 @@
 .stage .status {
   margin-top: 12px;
 }
+
+/* Applied value of the period sandbox, under the picker. */
+.period-json {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  white-space: pre;
+}
