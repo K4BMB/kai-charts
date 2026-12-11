@@ -30,6 +30,7 @@ export {
   type WaterfallChartProps,
   type WaterfallStepEvent,
 } from './waterfall-chart';
+export { FunnelChart, type FunnelChartProps } from './funnel-chart';
 export { PeriodPicker, type PeriodPickerProps } from './period-picker';
 
 // Component styles. Vite extracts them to `dist/kai-charts-react.css`; consumers import

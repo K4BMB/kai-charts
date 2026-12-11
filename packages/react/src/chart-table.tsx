@@ -5,6 +5,8 @@ export interface ChartTableProps {
   series: readonly ChartSeries[];
   /** Formatter shared with the chart so cells match the axis and the tooltip. */
   format: ValueFormatter;
+  /** Per-column formatters (e.g. a percent column); `format` for the others. */
+  formats?: readonly (ValueFormatter | undefined)[];
   /** Table caption; usually the chart label. Omitted when empty. */
   caption?: string;
   /** Header of the first (category) column. */
@@ -21,6 +23,7 @@ export function ChartTable({
   categories,
   series,
   format,
+  formats,
   caption = '',
   categoryHeader = '',
   emptyText = '—',
@@ -45,7 +48,8 @@ export function ChartTable({
               <th scope="row">{category}</th>
               {series.map((s, colIndex) => {
                 const value = s.data[rowIndex];
-                return <td key={colIndex}>{value == null ? emptyText : format(value)}</td>;
+                const cellFormat = formats?.[colIndex] ?? format;
+                return <td key={colIndex}>{value == null ? emptyText : cellFormat(value)}</td>;
               })}
             </tr>
           ))}
