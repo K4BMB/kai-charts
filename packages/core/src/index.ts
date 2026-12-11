@@ -172,3 +172,14 @@ export {
   type PeriodPreset,
   type PeriodValue,
 } from './period.js';
+export {
+  computeFunnelLayout,
+  funnelTooltipRows,
+  type FunnelAlign,
+  type FunnelDelta,
+  type FunnelDeltaKind,
+  type FunnelLayout,
+  type FunnelLayoutOptions,
+  type FunnelStep,
+  type FunnelStepView,
+} from './funnel-layout.js';

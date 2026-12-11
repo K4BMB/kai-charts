@@ -1573,3 +1573,52 @@ Same input names in both renderers. Core computes every position and label; rend
   signo»; KPI: «Con marco de tarjeta (variant="card")». Generated snippets include them.
 - Both demos fit a 390 px screen: grid tracks are `minmax(min(420px, 100%), 1fr)` and
   `minmax(0, 1fr)`, so no card or playground column is wider than the viewport.
+
+## Funnel chart — `kc-funnel-chart` / `FunnelChart` (v0.11)
+
+How many reach each step of a process. Core: `computeFunnelLayout`, `funnelTooltipRows`.
+
+### Inputs
+
+| Input                                                  | Type                                                               | Default                                          | Notes                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------- |
+| `steps`                                                | `FunnelStep[]` = `{ id?, label, value, sublabel?, tone?, color? }` | `[]`                                             | In order. `value: number \| null`              |
+| `align`                                                | `'center' \| 'start'`                                              | `'center'`                                       | Funnel shape or bars aligned to the left       |
+| `showConversion`                                       | `boolean`                                                          | `true`                                           | Share of the first step + change between steps |
+| `barHeight`                                            | `number`                                                           | `30`                                             | Height follows the number of steps             |
+| `valueFormat`                                          | `ValueFormat`                                                      | locale number                                    |                                                |
+| `percentFormat`                                        | `ValueFormat`                                                      | `{ style: 'percent', maximumFractionDigits: 1 }` | Intl es-VE writes `46%`                        |
+| `valueName`                                            | `string`                                                           | `'Valor'`                                        | Tooltip and table                              |
+| `stepHeader`                                           | `string`                                                           | `'Paso'`                                         | First column of the table                      |
+| `missingText`                                          | `string`                                                           | `'sin dato'`                                     |                                                |
+| `showTable`, `loading`, `label`, `emptyText`, `locale` | as every chart                                                     |                                                  | `label` = `aria-label` + table caption         |
+
+Event: Angular `stepClick: ItemClickEvent<FunnelStep>` (`{ item, index }`); React
+`onStepClick(step, index)`. Click, Enter and Space over a bar (or a `sin dato` text).
+
+### Behaviour
+
+- Bar width = `value / max(values) · (width − 2)`, never relative to the first step: values may
+  go up (records that skip steps). `0` draws a 3 px bar labelled `0`; `null` draws no bar and a
+  focusable `Label · sin dato` text (`.kc-funnel__missing`). Negative values count as 0.
+- Text `Label · value · share of the first` (`showConversion`), inside the bar
+  (`.kc-funnel__text--inside`, light on the bar color) when it fits with 10 px padding on each
+  side, otherwise below the bar (row grows by `fontSize + 6`), cut with `…` past the width.
+- Between two steps with data (`showConversion`), the change from the previous one:
+  `−4.500 · −4,5%` (`.kc-funnel__delta--down`, `--kc-negative`), `+12.000 · +26,1%`
+  (`--up`, `--kc-positive`) or `0 · 0%` (`--flat`); the share is relative to the previous step,
+  with a true minus sign (U+2212). No change is computed across a step without data.
+- Tooltip: title = label; rows `Valor = 58.000` (swatch), `Del inicio = 58%`,
+  `Del anterior = 126,1%`, `Detalle = sublabel` when given.
+- Accessibility: `svg role="group"` + `aria-label`; each step `role="img"`, `tabindex="0"`,
+  `aria-label` «Label: value, share del inicio, change respecto del anterior. sublabel».
+- Mirror table: columns `Paso`, `Valor`, `Del inicio`, `Del anterior` (percent format), caption
+  = `label`. `kc-chart-table` / `ChartTable` gain an optional per-column `formats` array.
+- Loading and empty states: height ≈ `min(steps, 8) · (barHeight + 26)`, at least 160 px.
+
+### Demos (both, same wording)
+
+- Showcase block **Procesos** (before **Reportes**): «Actas por etapa» (funnel of
+  `PROCESS_STEPS`, fictitious: 100.000 → … → 46.000 → 58.000) and «Ejes en pantallas pequeñas»
+  (a 340 px `.phone-frame` with `RECORDS_BY_MONTH` — rotated months — and the horizontal
+  `MINUTES_BY_STEP` — names in two lines).

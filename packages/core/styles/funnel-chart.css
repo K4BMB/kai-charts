@@ -1,0 +1,78 @@
+/* kai-charts · funnel chart (one bar per step, the change between steps). */
+.kc-funnel-chart {
+  display: block;
+  position: relative;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-funnel-chart .kc-plot {
+  position: relative;
+}
+
+.kc-funnel-chart .kc-svg {
+  display: block;
+  overflow: visible;
+}
+
+.kc-funnel__bar {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 120ms ease;
+}
+
+.kc-funnel__bar:hover,
+.kc-funnel__bar:focus-visible {
+  opacity: 0.85;
+}
+
+.kc-funnel__bar:focus-visible {
+  stroke: var(--kc-focus, currentColor);
+  stroke-width: 2;
+}
+
+.kc-funnel__text {
+  fill: currentColor;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+/* Text inside the bar: light on the bar color. */
+.kc-funnel__text--inside {
+  fill: var(--kc-on-color, #fff);
+  font-weight: 600;
+}
+
+.kc-funnel__missing {
+  fill: var(--kc-muted, color-mix(in srgb, currentColor 60%, transparent));
+  font-style: italic;
+  dominant-baseline: middle;
+  cursor: pointer;
+  outline: none;
+}
+
+.kc-funnel__missing:focus-visible {
+  text-decoration: underline;
+}
+
+.kc-funnel__delta {
+  font-size: 0.92em;
+  fill: var(--kc-muted, color-mix(in srgb, currentColor 65%, transparent));
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.kc-funnel__delta--down {
+  fill: var(--kc-negative, var(--kc-danger, #dc2626));
+}
+
+.kc-funnel__delta--up {
+  fill: var(--kc-positive, var(--kc-success, #16a34a));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-funnel__bar {
+    transition: none;
+  }
+}
