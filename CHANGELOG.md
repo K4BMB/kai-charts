@@ -7,6 +7,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Funnel chart** — `kc-funnel-chart` / `FunnelChart`: one bar per step, width proportional to
+  the largest value (steps may go up), `Step · value · % of the first` inside the bar or below
+  it on narrow screens, the change between steps (`−4.500 · −4,5%`, `+12.000 · +26,1%`),
+  tooltip with `Del inicio` / `Del anterior`, keyboard, mirror table, loading and empty states.
+- `formats` on the mirror table (`kc-chart-table` / `ChartTable`): one formatter per column.
+- Showcase block «Procesos»: the funnel and the axes of two charts at phone width.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added

@@ -40,6 +40,7 @@ editable data panel (categories, series, every number) and generates the code to
 | Data table     | `kc-data-table`      | `DataTable`      | ✅ v0.9 |
 | Waterfall      | `kc-waterfall-chart` | `WaterfallChart` | ✅ v0.9 |
 | Period picker  | `kc-period-picker`   | `PeriodPicker`   | ✅ v0.9 |
+| Funnel         | `kc-funnel-chart`    | `FunnelChart`    | 🧪 next |
 
 Every component exists in both renderers with the same inputs, the same DOM and the same `.kc-*`
 CSS. The DOM/props/tests contract each pair follows lives in [`docs/contract.md`](docs/contract.md).
