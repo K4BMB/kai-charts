@@ -20,6 +20,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
+import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
@@ -210,10 +211,7 @@ export function WaterfallChart({
               </text>
             ))}
             {layout.categoryTicks.map((t) => (
-              <text key={t.key} className="kc-tick" x={t.x} y={t.y} textAnchor={t.anchor}>
-                <title>{t.title}</title>
-                {t.label}
-              </text>
+              <CategoryTick key={t.key} tick={t} />
             ))}
             <line
               className="kc-axis"

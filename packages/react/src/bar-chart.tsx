@@ -24,6 +24,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
+import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig } from './config';
 import { Legend } from './legend';
 import { Tooltip } from './tooltip';
@@ -66,6 +67,10 @@ export interface BarChartProps {
   locale?: string;
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   valueFormat?: ValueFormat;
+  /** Format of the value-axis ticks only (default `valueFormat`), e.g. compact amounts. */
+  axisFormat?: ValueFormat;
+  /** Color each bar by the sign of its value (`--kc-positive` / `--kc-negative`). */
+  colorBySign?: boolean;
   /** Called on click, Enter or Space over a bar. */
   onBarClick?: (event: ChartPointEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-bar-chart`). */
@@ -102,6 +107,8 @@ export function BarChart({
   emptyText,
   locale,
   valueFormat,
+  axisFormat,
+  colorBySign = false,
   onBarClick,
   className,
   style,
@@ -117,6 +124,10 @@ export function BarChart({
   const formatter = useMemo(
     () => createValueFormatter(resolvedLocale, valueFormat),
     [resolvedLocale, valueFormat],
+  );
+  const axisFormatter = useMemo(
+    () => (axisFormat === undefined ? undefined : createValueFormatter(resolvedLocale, axisFormat)),
+    [resolvedLocale, axisFormat],
   );
   const visibleSeries = useMemo(() => resolveSeries(series, hiddenSeries), [series, hiddenSeries]);
   const legendItems = useMemo(() => toLegendItems(series, hiddenSeries), [series, hiddenSeries]);
@@ -136,6 +147,8 @@ export function BarChart({
         categories,
         series: visibleSeries,
         format: formatter,
+        axisFormat: axisFormatter,
+        colorBySign,
       }),
     [
       width,
@@ -150,6 +163,8 @@ export function BarChart({
       categories,
       visibleSeries,
       formatter,
+      axisFormatter,
+      colorBySign,
     ],
   );
 
@@ -203,10 +218,7 @@ export function BarChart({
               </text>
             ))}
             {layout.categoryTicks.map((t) => (
-              <text key={t.key} className="kc-tick" x={t.x} y={t.y} textAnchor={t.anchor}>
-                <title>{t.title}</title>
-                {t.label}
-              </text>
+              <CategoryTick key={t.key} tick={t} />
             ))}
             <line
               className="kc-axis"

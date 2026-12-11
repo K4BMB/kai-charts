@@ -24,6 +24,8 @@ export interface KpiCardProps {
   color?: string;
   /** Replace the texts by skeleton blocks and mark the card `aria-busy`. */
   loading?: boolean;
+  /** `card` draws the card frame (border, surface background, padding) around the KPI. */
+  variant?: 'plain' | 'card';
   /** Icon rendered inside the tinted circle (any node, typically an inline `<svg>`). */
   icon?: ReactNode;
   /** Extra classes for the root element (which always carries `kc-chart kc-kpi`). */
@@ -52,6 +54,7 @@ export function KpiCard({
   locale,
   color,
   loading = false,
+  variant = 'plain',
   icon,
   className,
   style,
@@ -76,6 +79,7 @@ export function KpiCard({
 
   const classes = ['kc-chart', 'kc-kpi'];
   if (loading) classes.push('kc-kpi--loading');
+  if (variant === 'card') classes.push('kc-kpi--card');
   if (className) classes.push(className);
   const valueText = typeof value === 'number' ? formatter(value) : value;
   const hasMeta = trendView !== null || subtext !== '';

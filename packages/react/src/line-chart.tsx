@@ -24,6 +24,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
+import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig } from './config';
 import { Legend } from './legend';
 import { Tooltip } from './tooltip';
@@ -66,6 +67,8 @@ export interface LineChartProps {
   locale?: string;
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   valueFormat?: ValueFormat;
+  /** Format of the value-axis ticks only (default `valueFormat`), e.g. compact amounts. */
+  axisFormat?: ValueFormat;
   /** Called on click, Enter or Space over a point. */
   onPointClick?: (event: ChartPointEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-line-chart`). */
@@ -102,6 +105,7 @@ export function LineChart({
   emptyText,
   locale,
   valueFormat,
+  axisFormat,
   onPointClick,
   className,
   style,
@@ -118,6 +122,10 @@ export function LineChart({
     () => createValueFormatter(resolvedLocale, valueFormat),
     [resolvedLocale, valueFormat],
   );
+  const axisFormatter = useMemo(
+    () => (axisFormat === undefined ? undefined : createValueFormatter(resolvedLocale, axisFormat)),
+    [resolvedLocale, axisFormat],
+  );
   const visibleSeries = useMemo(() => resolveSeries(series, hiddenSeries), [series, hiddenSeries]);
   const legendItems = useMemo(() => toLegendItems(series, hiddenSeries), [series, hiddenSeries]);
   const layout = useMemo(
@@ -128,6 +136,7 @@ export function LineChart({
         categories,
         series: visibleSeries,
         format: formatter,
+        axisFormat: axisFormatter,
         curve,
         area,
         includeZero,
@@ -142,6 +151,7 @@ export function LineChart({
       categories,
       visibleSeries,
       formatter,
+      axisFormatter,
       curve,
       area,
       includeZero,
@@ -212,10 +222,7 @@ export function LineChart({
               </text>
             ))}
             {layout.categoryTicks.map((t) => (
-              <text key={t.key} className="kc-tick" x={t.x} y={t.y} textAnchor={t.anchor}>
-                <title>{t.title}</title>
-                {t.label}
-              </text>
+              <CategoryTick key={t.key} tick={t} />
             ))}
             <line
               className="kc-axis"
