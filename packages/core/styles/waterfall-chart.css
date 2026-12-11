@@ -1,0 +1,83 @@
+/* kai-charts · waterfall chart (floating steps, totals from zero, connectors). */
+.kc-waterfall-chart {
+  display: block;
+  position: relative;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-waterfall-chart .kc-plot {
+  position: relative;
+}
+
+.kc-waterfall-chart .kc-svg {
+  display: block;
+  overflow: visible;
+}
+
+.kc-waterfall-chart .kc-grid {
+  stroke: var(--kc-grid, color-mix(in srgb, currentColor 12%, transparent));
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.kc-waterfall-chart .kc-axis {
+  stroke: var(--kc-axis, color-mix(in srgb, currentColor 35%, transparent));
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.kc-waterfall-chart .kc-tick {
+  fill: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  dominant-baseline: middle;
+}
+
+.kc-waterfall-chart .kc-value {
+  fill: currentColor;
+  font-weight: 600;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.kc-waterfall__bar {
+  outline: none;
+  transition: opacity 120ms ease;
+}
+
+.kc-waterfall__bar:hover {
+  opacity: 0.85;
+}
+
+.kc-waterfall__bar:focus-visible {
+  stroke: var(--kc-focus, currentColor);
+  stroke-width: 2;
+}
+
+.kc-waterfall__connector {
+  stroke: var(--kc-axis, color-mix(in srgb, currentColor 45%, transparent));
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.kc-waterfall__connector--gap {
+  stroke-dasharray: 3 3;
+}
+
+/* Step without data: no bar, a muted label where the bar would start. */
+.kc-waterfall__missing {
+  fill: var(--kc-muted, color-mix(in srgb, currentColor 60%, transparent));
+  font-style: italic;
+  dominant-baseline: middle;
+  outline: none;
+}
+
+.kc-waterfall__missing:focus-visible {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-waterfall__bar {
+    transition: none;
+  }
+}

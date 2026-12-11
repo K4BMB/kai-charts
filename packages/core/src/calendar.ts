@@ -31,6 +31,11 @@ export interface CalendarDayView {
   inMonth: boolean;
   isToday: boolean;
   isSelected: boolean;
+  /** Inside `range` (ends included). */
+  inRange: boolean;
+  /** First / last day of `range`. */
+  rangeStart: boolean;
+  rangeEnd: boolean;
   weekend: boolean;
   dots: CalendarDot[];
   events: CalendarEvent[];
@@ -64,6 +69,8 @@ export interface MonthGridOptions {
   today?: string;
   /** ISO date drawn as selected. */
   selected?: string;
+  /** ISO range drawn as a band (`from` and `to` included), e.g. a period being picked. */
+  range?: { from: string; to: string };
   locale?: string;
   /** Weekday label format: `short` = `lun`, `narrow` = `L`. */
   weekdayFormat?: 'short' | 'narrow';
@@ -81,6 +88,7 @@ export function buildMonthGrid(
   const weekStartsOn = (((options.weekStartsOn ?? 1) % 7) + 7) % 7;
   const today = options.today ?? toIso(new Date());
   const selected = options.selected;
+  const range = options.range && options.range.from <= options.range.to ? options.range : undefined;
 
   const kindViews: CalendarKindView[] = kinds.map((k) => ({
     ...k,
@@ -120,6 +128,9 @@ export function buildMonthGrid(
         inMonth: date.getMonth() === month - 1,
         isToday: iso === today,
         isSelected: iso === selected,
+        inRange: range !== undefined && iso >= range.from && iso <= range.to,
+        rangeStart: range?.from === iso,
+        rangeEnd: range?.to === iso,
         weekend: date.getDay() === 0 || date.getDay() === 6,
         dots,
         events: dayEvents,

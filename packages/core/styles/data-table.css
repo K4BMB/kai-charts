@@ -1,0 +1,181 @@
+/* kai-charts · data table (accounting grid: types, totals, sort, paging, CSV export). */
+.kc-data-table {
+  display: block;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-data-table__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.kc-data-table__export,
+.kc-data-table__page-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-data-table__export:hover,
+.kc-data-table__page-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.kc-data-table__page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kc-data-table__export:focus-visible,
+.kc-data-table__page-btn:focus-visible,
+.kc-data-table__sort:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-data-table__scroll {
+  overflow: auto;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 12%, transparent));
+  border-radius: var(--kc-radius, 6px);
+}
+
+/* Sticky header and totals: the grid scrolls inside its own box. */
+.kc-data-table--sticky .kc-data-table__scroll {
+  max-height: var(--kc-data-table-max-height, 70vh);
+}
+
+.kc-data-table__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.kc-data-table__table caption {
+  padding: 8px 10px 4px;
+  text-align: left;
+  font-weight: 600;
+  caption-side: top;
+}
+
+.kc-data-table__table th,
+.kc-data-table__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--kc-border, color-mix(in srgb, currentColor 10%, transparent));
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kc-data-table--dense .kc-data-table__table th,
+.kc-data-table--dense .kc-data-table__table td {
+  padding: 4px 8px;
+}
+
+.kc-data-table__table thead th {
+  background: var(--kc-surface, #fff);
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: 0.85em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kc-data-table--sticky .kc-data-table__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.kc-data-table__table .kc-align--right {
+  text-align: right;
+}
+
+.kc-data-table__table .kc-align--center {
+  text-align: center;
+}
+
+/* Header button of a sortable column: looks like the plain header, behaves like a button. */
+.kc-data-table__sort {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  border-radius: 4px;
+}
+
+.kc-data-table__sort-glyph {
+  margin-left: 4px;
+  font-size: 0.9em;
+}
+
+.kc-data-table__row--clickable {
+  cursor: pointer;
+}
+
+.kc-data-table__row--clickable:hover {
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.kc-data-table__row:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: -2px;
+}
+
+.kc-data-table__cell--negative {
+  color: var(--kc-negative, var(--kc-danger, #dc2626));
+}
+
+.kc-data-table__cell--empty {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 55%, transparent));
+}
+
+.kc-data-table__badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kc-badge-color, currentColor) 14%, transparent);
+  color: var(--kc-badge-color, currentColor);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.kc-data-table__totals td {
+  border-top: 2px solid var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-bottom: 0;
+  background: var(--kc-surface, #fff);
+  font-weight: 700;
+}
+
+.kc-data-table--sticky .kc-data-table__totals td {
+  position: sticky;
+  bottom: 0;
+}
+
+.kc-data-table__empty td {
+  padding: 24px 10px;
+  text-align: center;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+.kc-data-table__pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kc-data-table__page-info {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-variant-numeric: tabular-nums;
+}

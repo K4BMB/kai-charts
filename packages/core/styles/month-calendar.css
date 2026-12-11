@@ -129,6 +129,29 @@
   box-shadow: none;
 }
 
+/* Range band (a period being picked): tinted days, solid ends. */
+.kc-calendar__day--in-range {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--kc-color-1, #2563eb) 12%, transparent);
+}
+
+.kc-calendar__day--range-start {
+  border-top-left-radius: var(--kc-radius, 6px);
+  border-bottom-left-radius: var(--kc-radius, 6px);
+}
+
+.kc-calendar__day--range-end {
+  border-top-right-radius: var(--kc-radius, 6px);
+  border-bottom-right-radius: var(--kc-radius, 6px);
+}
+
+.kc-calendar__day--range-start .kc-calendar__number,
+.kc-calendar__day--range-end .kc-calendar__number {
+  background: var(--kc-color-1, #2563eb);
+  color: var(--kc-surface, #fff);
+  font-weight: 700;
+}
+
 .kc-calendar__dots {
   display: flex;
   gap: 3px;

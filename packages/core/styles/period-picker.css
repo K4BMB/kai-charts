@@ -1,0 +1,107 @@
+/* kai-charts · period picker (preset chips, ‹ › navigation, label, custom range calendars). */
+.kc-period {
+  display: block;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-period__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.kc-period__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kc-period__chip {
+  padding: 4px 12px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-period__chip:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.kc-period__chip--active {
+  border-color: var(--kc-color-1, #2563eb);
+  background: var(--kc-color-1, #2563eb);
+  color: var(--kc-surface, #fff);
+}
+
+.kc-period__chip--active:hover {
+  background: var(--kc-color-1, #2563eb);
+}
+
+.kc-period__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kc-period__step {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kc-period__step:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.kc-period__step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.kc-period__label {
+  min-width: 9em;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-period__chip:focus-visible,
+.kc-period__step:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-period__custom {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.kc-period__calendar-title {
+  margin: 0 0 4px;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: 0.85em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kc-period__error {
+  margin-top: 8px;
+  color: var(--kc-negative, var(--kc-danger, #dc2626));
+  font-weight: 600;
+}

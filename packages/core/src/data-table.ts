@@ -1,0 +1,474 @@
+import { toneColor, type Tone } from './tone.js';
+
+/** Kind of value a data-table column holds; decides formatting, alignment, sort and CSV. */
+export type DataTableColumnType = 'text' | 'number' | 'money' | 'percent' | 'date' | 'badge';
+export type DataTableAlign = 'left' | 'right' | 'center';
+/** One row: any object; cells are read through `column.key`. */
+export type DataTableRow = Record<string, unknown>;
+export type DataTableSortDirection = 'asc' | 'desc';
+
+/** A column of `kc-data-table` / `DataTable`. */
+export interface DataTableColumn {
+  key: string;
+  header: string;
+  /** Default `text`. `percent` values are percentage points (`12.5` → `12,50%`). */
+  type?: DataTableColumnType;
+  /** Row field holding the ISO currency of a `money` cell (`'currency'`); wins over `currency`. */
+  currencyKey?: string;
+  /** Fixed ISO currency for the whole `money` column. */
+  currency?: string;
+  /** Fraction digits. Default: money 2, percent 2, number 0. */
+  decimals?: number;
+  /** Takes part in the totals row (`money` / `number` columns). */
+  total?: boolean;
+  /** Default: numeric types right, the rest left. */
+  align?: DataTableAlign;
+  /** CSS width of the column (`'8rem'`, `'20%'`). */
+  width?: string;
+  /**
+   * `badge` columns: value → tone (`success`, `warning`, `danger`, `info`, `neutral`, themed
+   * by the `--kc-*` tokens with a built-in fallback) or any CSS color. Unknown values are muted.
+   */
+  badgeColors?: Record<string, Tone | (string & {})>;
+  /** Escape hatch: the cell text. Sorting, totals and CSV still use the raw value. */
+  format?: (value: unknown, row: DataTableRow) => string;
+}
+
+export interface DataTableSort {
+  key: string;
+  direction: DataTableSortDirection;
+}
+
+export interface DataTableOptions {
+  locale: string;
+  /** Current sort (`null` = rows in input order). */
+  sort?: DataTableSort | null;
+  /** Zero-based page; clamped to the available pages. */
+  page?: number;
+  /** Rows per page; `null` or `0` = no paging. Default 25. */
+  pageSize?: number | null;
+  /** `'auto'` sums the `total: true` columns; a record gives the values; `null` hides the row. */
+  totals?: 'auto' | Readonly<Record<string, number>> | null;
+  /** Row field used as key. Default `id` (falls back to the row index). */
+  rowKey?: string;
+  /** First cell of the totals row when that column is not totalled. Default `Total`. */
+  totalLabel?: string;
+  /** Tooltip of a money total that mixes currencies. Default `Monedas mixtas`. */
+  mixedCurrencyText?: string;
+}
+
+export interface DataTableHeaderView {
+  key: string;
+  header: string;
+  align: DataTableAlign;
+  width?: string;
+  sorted: DataTableSortDirection | null;
+  ariaSort: 'ascending' | 'descending' | 'none';
+}
+
+export interface DataTableCellView {
+  key: string;
+  /** Formatted text (`—` for a missing value). */
+  text: string;
+  align: DataTableAlign;
+  /** Numeric cell below zero (drawn with `--kc-negative`). */
+  negative: boolean;
+  /** `null` / `undefined` / empty / non-finite value (drawn muted). */
+  empty: boolean;
+  /** `badge` columns: CSS color of the badge (`undefined` for other types). */
+  badgeColor?: string;
+  /** Native tooltip (mixed currencies in the totals row). */
+  title?: string;
+}
+
+export interface DataTableRowView {
+  key: string;
+  /** Index of the row in the input `rows`. */
+  index: number;
+  row: DataTableRow;
+  cells: DataTableCellView[];
+}
+
+export interface DataTablePageView {
+  /** Zero-based current page. */
+  index: number;
+  count: number;
+  /** 1-based position of the first and last visible row (0 when empty). */
+  from: number;
+  to: number;
+  total: number;
+}
+
+export interface DataTableModel {
+  headers: DataTableHeaderView[];
+  /** Visible rows (current page). */
+  rows: DataTableRowView[];
+  /** Totals row, or `null`. */
+  totals: DataTableCellView[] | null;
+  page: DataTablePageView;
+  sort: DataTableSort | null;
+}
+
+const NUMERIC_TYPES = new Set<DataTableColumnType>(['number', 'money', 'percent']);
+const EMPTY = '—';
+const TONES = new Set<string>(['success', 'warning', 'danger', 'info', 'neutral']);
+
+/** Badge color: a tone name through `toneColor`, any other string as-is, muted when unset. */
+function badgeColor(color: string | undefined): string {
+  if (!color) return 'var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))';
+  return TONES.has(color) ? toneColor(color as Tone) : color;
+}
+
+/** Next sort after a header click: a new column starts `asc`, then `desc`, then unsorted. */
+export function nextDataTableSort(
+  current: DataTableSort | null | undefined,
+  key: string,
+): DataTableSort | null {
+  if (!current || current.key !== key) return { key, direction: 'asc' };
+  return current.direction === 'asc' ? { key, direction: 'desc' } : null;
+}
+
+/** Sorts, pages, formats and totals the rows of a data table. */
+export function buildDataTableModel(
+  columns: readonly DataTableColumn[],
+  rows: readonly DataTableRow[],
+  options: DataTableOptions,
+): DataTableModel {
+  const { locale } = options;
+  const sort =
+    options.sort && columns.some((c) => c.key === options.sort!.key) ? options.sort : null;
+  const sorted = sortDataTableRows(columns, rows, sort, locale);
+  const size = options.pageSize && options.pageSize > 0 ? Math.floor(options.pageSize) : 0;
+  const count = size ? Math.max(1, Math.ceil(sorted.length / size)) : 1;
+  const index = Math.min(Math.max(0, Math.floor(options.page ?? 0)), count - 1);
+  const visible = size ? sorted.slice(index * size, index * size + size) : sorted;
+  const rowKey = options.rowKey ?? 'id';
+
+  const headers: DataTableHeaderView[] = columns.map((column) => {
+    const direction = sort?.key === column.key ? sort.direction : null;
+    return {
+      key: column.key,
+      header: column.header,
+      align: alignOf(column),
+      width: column.width,
+      sorted: direction,
+      ariaSort: direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none',
+    };
+  });
+
+  const viewRows: DataTableRowView[] = visible.map(({ row, index: original }) => {
+    const id = row[rowKey];
+    return {
+      key: id === null || id === undefined || id === '' ? String(original) : String(id),
+      index: original,
+      row,
+      cells: columns.map((column) => formatDataTableCell(column, row[column.key], row, locale)),
+    };
+  });
+
+  return {
+    headers,
+    rows: viewRows,
+    totals: buildTotals(columns, rows, options),
+    page: {
+      index,
+      count,
+      from: visible.length ? (size ? index * size : 0) + 1 : 0,
+      to: (size ? index * size : 0) + visible.length,
+      total: sorted.length,
+    },
+    sort,
+  };
+}
+
+/** One cell: text, alignment and flags for a raw value of `column`. */
+export function formatDataTableCell(
+  column: DataTableColumn,
+  value: unknown,
+  row: DataTableRow,
+  locale: string,
+): DataTableCellView {
+  const type = column.type ?? 'text';
+  const align = alignOf(column);
+  const numeric = NUMERIC_TYPES.has(type) ? numberOf(value) : null;
+  const empty = NUMERIC_TYPES.has(type) ? numeric === null : isBlank(value);
+  const cell: DataTableCellView = {
+    key: column.key,
+    text: EMPTY,
+    align,
+    negative: numeric !== null && numeric < 0,
+    empty,
+  };
+  if (type === 'badge' && !empty) {
+    cell.badgeColor = badgeColor(column.badgeColors?.[String(value)]);
+  }
+  if (empty && !column.format) return cell;
+  if (column.format) {
+    cell.text = column.format(value, row);
+    return cell;
+  }
+  switch (type) {
+    case 'number':
+      cell.text = numberFormat(locale, column.decimals ?? 0).format(numeric!);
+      break;
+    case 'money':
+      cell.text = formatMoney(locale, numeric!, currencyOf(column, row), column.decimals ?? 2);
+      break;
+    case 'percent':
+      cell.text = percentFormat(locale, column.decimals ?? 2).format(numeric! / 100);
+      break;
+    case 'date': {
+      const date = dateOf(value);
+      cell.text = date
+        ? new Intl.DateTimeFormat(locale, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          }).format(date)
+        : String(value);
+      break;
+    }
+    default:
+      cell.text = String(value);
+  }
+  return cell;
+}
+
+/** Rows in display order (all pages), with their input index. Missing values always sink. */
+export function sortDataTableRows(
+  columns: readonly DataTableColumn[],
+  rows: readonly DataTableRow[],
+  sort: DataTableSort | null | undefined,
+  locale: string,
+): { row: DataTableRow; index: number }[] {
+  const list = rows.map((row, index) => ({ row, index }));
+  const column = sort ? columns.find((c) => c.key === sort.key) : undefined;
+  if (!sort || !column) return list;
+  const type = column.type ?? 'text';
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+  const keyOf = (row: DataTableRow): number | string | null => {
+    const value = row[column.key];
+    if (NUMERIC_TYPES.has(type)) return numberOf(value);
+    if (type === 'date') return dateOf(value)?.getTime() ?? null;
+    return isBlank(value) ? null : String(value);
+  };
+  const sign = sort.direction === 'asc' ? 1 : -1;
+  return list
+    .map((entry) => ({ ...entry, sortKey: keyOf(entry.row) }))
+    .sort((a, b) => {
+      if (a.sortKey === null || b.sortKey === null) {
+        return a.sortKey === null ? (b.sortKey === null ? 0 : 1) : -1;
+      }
+      const order =
+        typeof a.sortKey === 'number' && typeof b.sortKey === 'number'
+          ? a.sortKey - b.sortKey
+          : collator.compare(String(a.sortKey), String(b.sortKey));
+      return order * sign;
+    })
+    .map(({ row, index }) => ({ row, index }));
+}
+
+/**
+ * CSV of the table as displayed (columns in order, rows in the current sort, every page):
+ * raw values — numbers with a dot decimal and no grouping, dates `YYYY-MM-DD`, `null` empty —
+ * so spreadsheets parse them. RFC 4180 quoting, `\r\n` line ends, no BOM (the renderer adds it).
+ */
+export function dataTableCsv(
+  columns: readonly DataTableColumn[],
+  rows: readonly DataTableRow[],
+  sort: DataTableSort | null | undefined,
+  locale: string,
+): string {
+  const lines = [columns.map((c) => csvField(c.header))];
+  for (const { row } of sortDataTableRows(columns, rows, sort, locale)) {
+    lines.push(
+      columns.map((column) => {
+        const value = row[column.key];
+        const type = column.type ?? 'text';
+        if (NUMERIC_TYPES.has(type)) {
+          const n = numberOf(value);
+          return n === null ? '' : String(n);
+        }
+        if (type === 'date') {
+          const date = dateOf(value);
+          return date ? isoDate(date) : isBlank(value) ? '' : csvField(String(value));
+        }
+        return isBlank(value) ? '' : csvField(String(value));
+      }),
+    );
+  }
+  return lines.map((cells) => cells.join(',')).join('\r\n') + '\r\n';
+}
+
+function buildTotals(
+  columns: readonly DataTableColumn[],
+  rows: readonly DataTableRow[],
+  options: DataTableOptions,
+): DataTableCellView[] | null {
+  const totals = options.totals === undefined ? 'auto' : options.totals;
+  if (totals === null || rows.length === 0) return null;
+  const totalled = (column: DataTableColumn) =>
+    totals === 'auto'
+      ? column.total === true && (column.type === 'money' || column.type === 'number')
+      : Object.prototype.hasOwnProperty.call(totals, column.key);
+  if (!columns.some(totalled)) return null;
+  const { locale } = options;
+  const cells = columns.map((column): DataTableCellView => {
+    const align = alignOf(column);
+    const blank: DataTableCellView = {
+      key: column.key,
+      text: '',
+      align,
+      negative: false,
+      empty: true,
+    };
+    if (!totalled(column)) return blank;
+    const values = rows
+      .map((row) => ({ row, n: numberOf(row[column.key]) }))
+      .filter((v) => v.n !== null);
+    const sum =
+      totals === 'auto'
+        ? values.length
+          ? values.reduce((acc, v) => acc + v.n!, 0)
+          : null
+        : numberOf(totals[column.key]);
+    if (sum === null) return { ...blank, text: EMPTY };
+    const cell: DataTableCellView = {
+      key: column.key,
+      text: '',
+      align,
+      negative: sum < 0,
+      empty: false,
+    };
+    if (column.type === 'money') {
+      const currencies = new Set(
+        values.map((v) => currencyOf(column, v.row)).filter((c) => c !== undefined),
+      );
+      if (currencies.size > 1) {
+        return {
+          ...cell,
+          text: EMPTY,
+          empty: true,
+          negative: false,
+          title: options.mixedCurrencyText ?? 'Monedas mixtas',
+        };
+      }
+      cell.text = formatMoney(
+        locale,
+        sum,
+        column.currency ?? [...currencies][0],
+        column.decimals ?? 2,
+      );
+    } else if (column.type === 'percent') {
+      cell.text = percentFormat(locale, column.decimals ?? 2).format(sum / 100);
+    } else {
+      cell.text = numberFormat(locale, column.decimals ?? 0).format(sum);
+    }
+    return cell;
+  });
+  if (cells[0].text === '' && cells[0].empty) {
+    cells[0] = { ...cells[0], text: options.totalLabel ?? 'Total', align: 'left', empty: false };
+  }
+  return cells;
+}
+
+function alignOf(column: DataTableColumn): DataTableAlign {
+  return column.align ?? (NUMERIC_TYPES.has(column.type ?? 'text') ? 'right' : 'left');
+}
+
+function currencyOf(column: DataTableColumn, row: DataTableRow): string | undefined {
+  const fromRow = column.currencyKey ? row[column.currencyKey] : undefined;
+  if (typeof fromRow === 'string' && fromRow.trim()) return fromRow.trim().toUpperCase();
+  return column.currency;
+}
+
+const NUMBER_FORMATS = new Map<string, Intl.NumberFormat>();
+
+function cached(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {
+  let format = NUMBER_FORMATS.get(key);
+  if (!format) {
+    format = make();
+    NUMBER_FORMATS.set(key, format);
+  }
+  return format;
+}
+
+function numberFormat(locale: string, decimals: number): Intl.NumberFormat {
+  return cached(
+    `n|${locale}|${decimals}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }),
+  );
+}
+
+function percentFormat(locale: string, decimals: number): Intl.NumberFormat {
+  return cached(
+    `p|${locale}|${decimals}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'percent',
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }),
+  );
+}
+
+/** Currency format; an unknown ISO code falls back to the number followed by the code. */
+function formatMoney(
+  locale: string,
+  value: number,
+  currency: string | undefined,
+  decimals: number,
+): string {
+  if (!currency) return numberFormat(locale, decimals).format(value);
+  try {
+    return cached(
+      `c|${locale}|${currency}|${decimals}`,
+      () =>
+        new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency,
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        }),
+    ).format(value);
+  } catch {
+    return `${numberFormat(locale, decimals).format(value)} ${currency}`;
+  }
+}
+
+function numberOf(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return null;
+}
+
+function isBlank(value: unknown): boolean {
+  return (
+    value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
+  );
+}
+
+/** `Date`, epoch ms or ISO string (`YYYY-MM-DD` read as a local date, not UTC midnight). */
+function dateOf(value: unknown): Date | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === 'number' && Number.isFinite(value)) return new Date(value);
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const date = day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function csvField(text: string): string {
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
