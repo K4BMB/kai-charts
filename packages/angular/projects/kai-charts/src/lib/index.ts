@@ -26,4 +26,5 @@ export { KcMonthCalendar, type MonthChangeEvent } from './month-calendar/month-c
 export { KcRankingTable, type SortChangeEvent } from './ranking-table/ranking-table';
 export { KcDataTable, type DataTableSortChangeEvent } from './data-table/data-table';
 export { KcWaterfallChart, type WaterfallStepEvent } from './waterfall-chart/waterfall-chart';
+export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcPeriodPicker } from './period-picker/period-picker';

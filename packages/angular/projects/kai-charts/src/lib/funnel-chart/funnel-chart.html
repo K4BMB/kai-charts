@@ -1,0 +1,91 @@
+@if (loading()) {
+  <kc-chart-state kind="loading" [height]="stateHeight()" [text]="loadingText" />
+} @else if (isEmpty()) {
+  <kc-chart-state kind="empty" [height]="stateHeight()" [text]="emptyLabel()" />
+} @else {
+  @let l = layout();
+  <div class="kc-plot">
+    <svg
+      class="kc-svg"
+      [attr.viewBox]="'0 0 ' + l.width + ' ' + l.height"
+      [attr.height]="l.height"
+      width="100%"
+      role="group"
+      [attr.aria-label]="label() || null"
+      (mouseleave)="hideTooltip()"
+    >
+      @for (d of l.deltas; track d.key) {
+        <text
+          [class]="'kc-funnel__delta kc-funnel__delta--' + d.kind"
+          [attr.x]="d.x"
+          [attr.y]="d.y"
+          [attr.text-anchor]="d.anchor"
+        >
+          {{ d.text }}
+        </text>
+      }
+      @for (s of l.steps; track s.key) {
+        @if (s.missing) {
+          <text
+            class="kc-funnel__missing"
+            [attr.x]="s.textX"
+            [attr.y]="s.textY"
+            [attr.text-anchor]="s.anchor"
+            role="img"
+            tabindex="0"
+            [attr.aria-label]="s.ariaLabel"
+            [attr.data-index]="s.index"
+            (mouseenter)="showTooltip(s)"
+            (focus)="showTooltip(s)"
+            (blur)="hideTooltip()"
+            (click)="activate(s)"
+            (keydown.enter)="activate(s, $event)"
+            (keydown.space)="activate(s, $event)"
+          >
+            {{ s.text }}
+          </text>
+        } @else {
+          <rect
+            class="kc-funnel__bar"
+            [attr.x]="s.x"
+            [attr.y]="s.y"
+            [attr.width]="s.w"
+            [attr.height]="s.h"
+            rx="4"
+            [style.fill]="s.color"
+            role="img"
+            tabindex="0"
+            [attr.aria-label]="s.ariaLabel"
+            [attr.data-index]="s.index"
+            (mouseenter)="showTooltip(s)"
+            (focus)="showTooltip(s)"
+            (blur)="hideTooltip()"
+            (click)="activate(s)"
+            (keydown.enter)="activate(s, $event)"
+            (keydown.space)="activate(s, $event)"
+          />
+          <text
+            class="kc-funnel__text"
+            [class.kc-funnel__text--inside]="s.inside"
+            [attr.x]="s.textX"
+            [attr.y]="s.textY"
+            [attr.text-anchor]="s.anchor"
+          >
+            {{ s.text }}
+          </text>
+        }
+      }
+    </svg>
+    <kc-tooltip [state]="tooltip()" />
+  </div>
+  @if (showTable()) {
+    <kc-chart-table
+      [categories]="tableCategories()"
+      [series]="tableSeries()"
+      [format]="formatter()"
+      [formats]="tableFormats()"
+      [caption]="label()"
+      [categoryHeader]="stepHeader()"
+    />
+  }
+}

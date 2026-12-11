@@ -57,6 +57,8 @@ export class KcChartTable {
   readonly categories = input.required<readonly string[]>();
   readonly series = input.required<readonly ChartSeries[]>();
   readonly format = input.required<ValueFormatter>();
+  /** Per-column formatters (e.g. a percent column); `format` for the others. */
+  readonly formats = input<readonly (ValueFormatter | undefined)[]>([]);
   readonly caption = input('');
   readonly categoryHeader = input('');
   /** Text for `null`/`undefined` cells. */
@@ -64,13 +66,14 @@ export class KcChartTable {
 
   protected readonly rows = computed(() => {
     const format = this.format();
+    const formats = this.formats();
     const series = this.series();
     const empty = this.emptyText();
     return this.categories().map((category, i) => ({
       category,
-      cells: series.map((s) => {
+      cells: series.map((s, col) => {
         const value = s.data[i];
-        return value == null ? empty : format(value);
+        return value == null ? empty : (formats[col] ?? format)(value);
       }),
     }));
   });
