@@ -280,3 +280,13 @@
   font-size: 0.8rem;
   white-space: pre;
 }
+
+/* Preview of what the period filters (period sandbox). */
+.period-preview {
+  margin-top: 16px;
+}
+
+.period-preview__title {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}

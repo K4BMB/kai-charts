@@ -340,7 +340,11 @@
         pendientes salen «sin dato» y el total de una moneda mezclada sale «—»
       </p>
       <div class="report">
-        <kc-period-picker [value]="reportPeriod()" (valueChange)="onPeriodChange($event)" />
+        <kc-period-picker
+          [value]="reportPeriod()"
+          [today]="demoToday"
+          (valueChange)="onPeriodChange($event)"
+        />
         <div>
           <h3 class="report__title">Resultado del período (USD)</h3>
           <kc-waterfall-chart

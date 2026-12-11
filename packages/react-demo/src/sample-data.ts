@@ -1,4 +1,4 @@
-import { VENEZUELA_STATES } from 'kai-charts-react';
+import { VENEZUELA_STATES, isoWeek, parseIsoDate, periodDays, toIsoDate } from 'kai-charts-react';
 import type {
   CalendarEvent,
   CalendarKind,
@@ -366,3 +366,73 @@ export const WATERFALL_PENDING = {
   categories: WATERFALL_STEPS,
   data: [null, -300, -60, -10, null] as (number | null)[],
 };
+
+/**
+ * Demo "today" inside the sample data (Oct–Dec 2026): the period picker anchors its presets on
+ * it, so Semana / Quincena / Mes… always land on days with trips, whatever the real date is.
+ */
+export const DEMO_TODAY = '2026-11-18';
+
+const MONTHS_SHORT = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sept',
+  'oct',
+  'nov',
+  'dic',
+];
+
+export interface PeriodPreview {
+  /** Size of each bar: one day (up to 16 days), one ISO week (up to 62) or one month. */
+  bucket: 'día' | 'semana' | 'mes';
+  categories: string[];
+  series: ChartSeries[];
+  trips: number;
+  km: number;
+}
+
+/**
+ * What a period filters, for the period sandbox of the playground: the km driven by the demo
+ * trips per day, week or month of the range (zeros where there were no trips), the number of
+ * trips and the total km.
+ */
+export function kmByPeriod(period: PeriodValue): PeriodPreview {
+  const from = parseIsoDate(period.from);
+  const days = periodDays(period);
+  const rows = REPORT_ROWS.filter(
+    (r) => String(r['date']) >= period.from && String(r['date']) <= period.to,
+  );
+  const km = rows.reduce((sum, r) => sum + Number(r['km']), 0);
+  const bucket: PeriodPreview['bucket'] = days <= 16 ? 'día' : days <= 62 ? 'semana' : 'mes';
+  const totals = new Map<string, number>();
+  if (from) {
+    const to = parseIsoDate(period.to)!;
+    const years = from.getFullYear() !== to.getFullYear();
+    for (let i = 0; i < days; i++) {
+      const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
+      const label =
+        bucket === 'día'
+          ? `${String(day.getDate()).padStart(2, '0')}/${String(day.getMonth() + 1).padStart(2, '0')}`
+          : bucket === 'semana'
+            ? `Sem ${isoWeek(day)}`
+            : `${MONTHS_SHORT[day.getMonth()]}${years ? ` ${day.getFullYear()}` : ''}`;
+      const dayKm = rows
+        .filter((r) => r['date'] === toIsoDate(day))
+        .reduce((sum, r) => sum + Number(r['km']), 0);
+      totals.set(label, (totals.get(label) ?? 0) + dayKm);
+    }
+  }
+  return {
+    bucket,
+    categories: [...totals.keys()],
+    series: [{ name: 'Km', data: [...totals.values()] }],
+    trips: rows.length,
+    km,
+  };
+}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  BarChart,
   PERIOD_PRESETS,
   PERIOD_PRESET_LABELS,
   PeriodPicker,
@@ -7,7 +8,7 @@ import {
   type PeriodPreset,
   type PeriodValue,
 } from 'kai-charts-react';
-import { REPORT_PERIOD_START } from '../../sample-data';
+import { DEMO_TODAY, REPORT_PERIOD_START, kmByPeriod } from '../../sample-data';
 import { Check, NumberField, SelectField } from '../fields';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import { DEFAULT_LOCALE, LOCALES, constLine, jsx, literal, snippet } from '../shared';
@@ -22,9 +23,13 @@ const LOCALE_OPTIONS = LOCALES.map((locale) => ({ value: locale, label: locale }
 const fortnightDay = (value: number | null, fallback: number) =>
   value !== null && value >= 1 && value <= 28 ? Math.round(value) : fallback;
 
+const KM = new Intl.NumberFormat('es-VE');
+
 /**
  * Sandbox of `PeriodPicker`: which presets show, the longest range, the first day of the week
- * and of each fortnight, locale; the applied value as JSON and `onValueChange`.
+ * and of each fortnight, locale; a bar chart of what the period filters (km of the demo trips),
+ * the applied value as JSON and `onValueChange`. "Today" is fixed inside the demo data
+ * (`DEMO_TODAY`) so every preset lands on days with trips.
  */
 export function PeriodSandbox() {
   const [value, setValue] = useState<PeriodValue>(REPORT_PERIOD_START);
@@ -43,6 +48,8 @@ export function PeriodSandbox() {
     [fortnightStart, fortnightMiddle],
   );
   const limit = maxRangeDays !== null && maxRangeDays > 0 ? maxRangeDays : null;
+  // What the period filters: km of the demo trips per day, week or month.
+  const preview = useMemo(() => kmByPeriod(value), [value]);
 
   const toggle = (p: PeriodPreset) =>
     setEnabled((current) => {
@@ -61,7 +68,14 @@ export function PeriodSandbox() {
       props.push(`fortnightStartDays={${literal(fortnightStartDays)}}`);
     if (locale !== DEFAULT_LOCALE) props.push(`locale="${locale}"`);
     props.push('onValueChange={({ from, to }) => setPeriod({ from, to })}');
-    return snippet([constLine('period', value)], jsx('PeriodPicker', props));
+    return snippet(
+      [
+        constLine('period', value),
+        '// Filtra tus datos con el rango emitido (fechas ISO: se comparan como texto):\n' +
+          '// trips.filter((t) => t.date >= period.from && t.date <= period.to)',
+      ],
+      jsx('PeriodPicker', props),
+    );
   }, [
     value,
     presets,
@@ -155,16 +169,31 @@ export function PeriodSandbox() {
             weekStartsOn={Number(weekStartsOn)}
             fortnightStartDays={fortnightStartDays}
             locale={locale}
+            today={DEMO_TODAY}
             onValueChange={onValueChange}
           />
+          <div className="period-preview">
+            <p className="period-preview__title">
+              Lo que filtra el período: <strong>{preview.trips} viajes</strong> ·{' '}
+              <strong>{KM.format(preview.km)} km</strong> (km por {preview.bucket})
+            </p>
+            <BarChart
+              categories={preview.categories}
+              series={preview.series}
+              height={220}
+              showValues={preview.categories.length <= 12}
+              label="Km recorridos en el período"
+            />
+          </div>
           <pre className="period-json">{JSON.stringify({ ...value, preset }, null, 2)}</pre>
         </>
       }
       lastEvent={lastEvent}
       hint={
         <>
-          Elige un período, muévete con ‹ › o pulsa «Personalizado» y marca «Desde» y «Hasta» para
-          ver <code>onValueChange</code>.
+          Elige un período, muévete con ‹ › o pulsa «Personalizado» y marca «Desde» y «Hasta»: el
+          gráfico muestra lo que filtra cada rango (en la demo, «hoy» es el 18-nov-2026) y aquí
+          verás <code>onValueChange</code>.
         </>
       }
     />

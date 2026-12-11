@@ -256,6 +256,31 @@ describe('Playground', () => {
     expect(compiled.querySelector('.panel pre code')?.textContent).toContain(`<${selector}`);
   });
 
+  it('connects the period sandbox to a preview chart that follows every preset', async () => {
+    const { fixture, compiled } = await create('period');
+    const ticks = () =>
+      compiled.querySelectorAll('.stage kc-bar-chart .kc-tick[text-anchor="middle"]').length;
+    const title = () => compiled.querySelector('.stage .period-preview__title')?.textContent;
+    const chip = (text: string) =>
+      Array.from(compiled.querySelectorAll<HTMLButtonElement>('.stage .kc-period__chip')).find(
+        (c) => c.textContent?.trim() === text,
+      )!;
+    // November 2026, one bar per ISO week (Sem 44 … Sem 49).
+    expect(ticks()).toBe(6);
+    expect(title()).toContain('12 viajes');
+
+    chip('Semana').click();
+    await fixture.whenStable();
+    // Demo "today" is 2026-11-18: the week of 16–22 Nov, one bar per day.
+    expect(ticks()).toBe(7);
+    expect(title()).toContain('4 viajes');
+
+    chip('Año').click();
+    await fixture.whenStable();
+    expect(ticks()).toBe(12);
+    expect(title()).toContain('36 viajes');
+  });
+
   it('falls back to the bar sandbox for unknown ids', async () => {
     const { compiled } = await create('nope');
     expect(compiled.querySelector('.stage kc-bar-chart')).not.toBeNull();

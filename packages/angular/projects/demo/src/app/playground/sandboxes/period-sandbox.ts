@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import {
+  KcBarChart,
   KcPeriodPicker,
   PERIOD_PRESETS,
   PERIOD_PRESET_LABELS,
@@ -7,7 +8,7 @@ import {
   PeriodPreset,
   PeriodValue,
 } from 'kai-charts';
-import { REPORT_PERIOD_START } from '../../sample-data';
+import { DEMO_TODAY, REPORT_PERIOD_START, kmByPeriod } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputNumber, inputValue } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
@@ -16,11 +17,13 @@ import { attr, bind, element, tsLiteral } from '../editors/snippet';
 
 /**
  * Sandbox of `kc-period-picker`: which presets show, the longest custom range, the first day of
- * the week and of each fortnight, locale; the applied value as JSON and `valueChange` status.
+ * the week and of each fortnight, locale; a bar chart of what the period filters (km of the demo
+ * trips), the applied value as JSON and `valueChange` status. "Today" is fixed inside the demo
+ * data (`DEMO_TODAY`) so every preset lands on days with trips.
  */
 @Component({
   selector: 'app-period-sandbox',
-  imports: [KcPeriodPicker, CodeBox, EventStatus],
+  imports: [KcPeriodPicker, KcBarChart, CodeBox, EventStatus],
   templateUrl: './period-sandbox.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -30,6 +33,7 @@ export class PeriodSandbox {
     label: PERIOD_PRESET_LABELS[preset],
   }));
   protected readonly locales = LOCALES;
+  protected readonly demoToday = DEMO_TODAY;
 
   protected readonly value = signal<PeriodValue>(REPORT_PERIOD_START);
   protected readonly preset = signal<PeriodPreset>('month');
@@ -51,6 +55,11 @@ export class PeriodSandbox {
     this.fortnightStart(),
     this.fortnightMiddle(),
   ]);
+  /** What the period filters: km of the demo trips per day, week or month. */
+  protected readonly preview = computed(() => kmByPeriod(this.value()));
+  protected readonly kmText = computed(() =>
+    new Intl.NumberFormat('es-VE').format(this.preview().km),
+  );
   protected readonly json = computed(() =>
     JSON.stringify({ ...this.value(), preset: this.preset() }, null, 2),
   );
@@ -109,6 +118,8 @@ export class PeriodSandbox {
       element('kc-period-picker', attrs),
       '',
       `period: PeriodValue = ${tsLiteral(this.value())};`,
+      '// Filtra tus datos con el rango emitido (fechas ISO: se comparan como texto):',
+      '// trips.filter((t) => t.date >= period.from && t.date <= period.to)',
     ].join('\n');
   }
 }

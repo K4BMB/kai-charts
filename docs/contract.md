@@ -1480,7 +1480,8 @@ reporte: el selector filtra los viajes; los ingresos pendientes salen «sin dato
 moneda mezclada sale «—»". Content, top to bottom:
 
 1. `PeriodPicker` / `kc-period-picker` with `value = reportPeriod` (initial `REPORT_PERIOD_START`,
-   November 2026), updated on `valueChange`.
+   November 2026), updated on `valueChange`, and `today = DEMO_TODAY` (`2026-11-18`, inside the
+   sample data, so every preset chip lands on days with trips whatever the real date is).
 2. `WaterfallChart` "Resultado del período (USD)": `categories = WATERFALL_STEPS`,
    `data = reportFor(reportPeriod).waterfall`, `currency="USD"`, `height=260`,
    `label="Resultado del período"`.
@@ -1507,4 +1508,9 @@ Append to the chart table: `datatable` · **Tabla contable** · `DataTable`; `wa
   event `stepClick`.
 - `period`: options: preset checks (six, all on), `maxRangeDays` (number, default 366),
   `weekStartsOn` (select lunes / domingo), `fortnightStartDays` (two numbers, 1 and 16), `locale`;
-  shows the current value as JSON below the picker; event `valueChange`.
+  `today = DEMO_TODAY`. Below the picker a preview of what the period filters, so every chip
+  visibly changes a chart: «Lo que filtra el período: N viajes · X km (km por día|semana|mes)» and a
+  `BarChart` of `kmByPeriod(value)` (km of the demo trips per day up to 16 days, per ISO week up to
+  62, per month otherwise; zeros where there were no trips; `height=220`, values shown up to 12
+  bars), then the current value as JSON; event `valueChange`. The snippet ends with the filter line
+  (`trips.filter((t) => t.date >= period.from && t.date <= period.to)`).

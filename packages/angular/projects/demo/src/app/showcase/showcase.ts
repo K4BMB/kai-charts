@@ -46,6 +46,7 @@ import {
   CALENDAR_KINDS,
   CITIZENS_BY_STATE,
   ARRIVAL_SEQUENCE,
+  DEMO_TODAY,
   DENSITY,
   KPIS,
   LINE_SAMPLE,
@@ -156,6 +157,8 @@ export class Showcase {
   protected readonly report = computed(() => reportFor(this.reportPeriod()));
   protected readonly reportColumns = REPORT_COLUMNS;
   protected readonly waterfallSteps = WATERFALL_STEPS;
+  /** "Today" inside the demo data, so the preset chips land on days with trips. */
+  protected readonly demoToday = DEMO_TODAY;
 
   constructor() {
     // The map starts grey and fills in by itself shortly after the page shows up: that is the

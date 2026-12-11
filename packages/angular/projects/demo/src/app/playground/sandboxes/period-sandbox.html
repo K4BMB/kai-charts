@@ -79,12 +79,27 @@
         [weekStartsOn]="weekStartsOn()"
         [fortnightStartDays]="fortnightStartDays()"
         [locale]="locale()"
+        [today]="demoToday"
         (valueChange)="onValueChange($event)"
       />
+      <div class="period-preview">
+        <p class="period-preview__title">
+          Lo que filtra el período: <strong>{{ preview().trips }} viajes</strong> ·
+          <strong>{{ kmText() }} km</strong> (km por {{ preview().bucket }})
+        </p>
+        <kc-bar-chart
+          [categories]="preview().categories"
+          [series]="preview().series"
+          [height]="220"
+          [showValues]="preview().categories.length <= 12"
+          label="Km recorridos en el período"
+        />
+      </div>
       <pre class="period-json">{{ json() }}</pre>
     </div>
     <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
-      Elige un período, muévete con ‹ › o pulsa «Personalizado» y marca «Desde» y «Hasta» para ver
+      Elige un período, muévete con ‹ › o pulsa «Personalizado» y marca «Desde» y «Hasta»: el
+      gráfico muestra lo que filtra cada rango (en la demo, «hoy» es el 18-nov-2026) y aquí verás
       <code>valueChange</code>.
     </p>
   </div>

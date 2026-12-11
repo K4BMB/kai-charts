@@ -38,6 +38,7 @@ import {
   CALENDAR_KINDS,
   CITIZENS_BY_STATE,
   ARRIVAL_SEQUENCE,
+  DEMO_TODAY,
   DENSITY,
   KPIS,
   LINE_SAMPLE,
@@ -557,7 +558,11 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
               ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—»
             </p>
             <div className="report">
-              <PeriodPicker value={reportPeriod} onValueChange={onPeriodChange} />
+              <PeriodPicker
+                value={reportPeriod}
+                today={DEMO_TODAY}
+                onValueChange={onPeriodChange}
+              />
               <div>
                 <h3 className="report__title">Resultado del período (USD)</h3>
                 <WaterfallChart
