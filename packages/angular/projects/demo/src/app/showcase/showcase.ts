@@ -10,7 +10,9 @@ import {
   CalendarDayView,
   ChartPointEvent,
   DataTableRow,
+  FunnelStep,
   ItemClickEvent,
+  KcFunnelChart,
   KcBarChart,
   KcDataTable,
   KcIcon,
@@ -50,8 +52,11 @@ import {
   DENSITY,
   KPIS,
   LINE_SAMPLE,
+  MINUTES_BY_STEP,
   MONTHLY_VARIATION,
   NO_DATA,
+  PROCESS_STEPS,
+  RECORDS_BY_MONTH,
   PROCEDURES_BY_DAY,
   PROCEDURES_BY_TYPE,
   PROCEDURES_BY_TYPE_PHASE_1,
@@ -95,6 +100,7 @@ const ARRIVAL_DELAY = 800;
     KcStateMap,
     KcVenezuelaMap,
     KcWaterfallChart,
+    KcFunnelChart,
     KpiIcon,
   ],
   templateUrl: './showcase.html',
@@ -122,6 +128,11 @@ export class Showcase {
   protected readonly syncState = SYNC_STATE;
   protected readonly ageRange = AGE_RANGE;
   protected readonly monthlyVariation = MONTHLY_VARIATION;
+  protected readonly processSteps = PROCESS_STEPS;
+  protected readonly noSteps: FunnelStep[] = [];
+  protected readonly recordsByMonth = RECORDS_BY_MONTH;
+  protected readonly minutesByStep = MINUTES_BY_STEP;
+  protected readonly minutes: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
   protected readonly noData = NO_DATA;
   protected readonly percent: Intl.NumberFormatOptions = {
     style: 'percent',
@@ -294,6 +305,10 @@ export class Showcase {
       series: 'Viaje',
       value: String(item['id']),
     });
+  }
+
+  protected onFunnelClick({ item }: ItemClickEvent<FunnelStep>): void {
+    this.lastClick.set({ category: item.label, series: 'Etapas', value: item.value ?? 'sin dato' });
   }
 
   protected onStepClick(step: WaterfallStepEvent): void {

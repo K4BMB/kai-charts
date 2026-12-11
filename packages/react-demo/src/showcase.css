@@ -108,3 +108,15 @@
   font-size: 0.95rem;
   font-weight: 600;
 }
+
+/* Phone frame: charts at the width of a phone, to show how their axes adapt. */
+.phone-frame {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 340px;
+  margin-inline: auto;
+  padding: 12px;
+  border: 1px dashed var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: 16px;
+}

@@ -23,7 +23,7 @@ describe('App', () => {
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the five blocks', async () => {
+  it('renders every showcase chart inside the six blocks', async () => {
     await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
     const fixture = TestBed.createComponent(Showcase);
     await fixture.whenStable();
@@ -36,6 +36,7 @@ describe('Showcase', () => {
       'Mapa',
       'Barras y líneas',
       'Listas y anillos',
+      'Procesos',
       'Reportes',
     ]);
     expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(6);
@@ -48,7 +49,9 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-venezuela-map .kc-map__capital')).toHaveLength(24);
     expect(compiled.querySelectorAll('kc-venezuela-map .kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(6);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(8);
+    expect(compiled.querySelectorAll('kc-funnel-chart rect.kc-funnel__bar')).toHaveLength(7);
+    expect(compiled.querySelectorAll('.phone-frame kc-bar-chart')).toHaveLength(2);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
     expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(2);

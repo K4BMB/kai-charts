@@ -336,6 +336,58 @@
   </section>
 
   <section class="block">
+    <h2 class="block__title">Procesos</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Actas por etapa</h2>
+        <p class="hint">
+          Embudo: cuántas llegan a cada etapa y cuánto se pierde entre una y otra. Los valores no
+          siempre bajan: un acta puede saltarse pasos, así que «Finalizadas» sube (+12.000).
+        </p>
+        <kc-funnel-chart
+          [steps]="empty() ? noSteps : processSteps"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          label="Actas por etapa"
+          (stepClick)="onFunnelClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Ejes en pantallas pequeñas</h2>
+        <p class="hint">
+          Los mismos gráficos a 340 px, el ancho de un teléfono: los meses giran −35° y los nombres
+          largos se parten en dos líneas, en vez de cortarse con «…».
+        </p>
+        <div class="phone-frame">
+          <kc-bar-chart
+            [categories]="recordsByMonth.categories"
+            [series]="empty() ? noData : recordsByMonth.series"
+            [loading]="loading()"
+            [showLegend]="false"
+            height="220"
+            label="Actas por mes"
+            categoryHeader="Mes"
+            (barClick)="onPointClick($event)"
+          />
+          <kc-bar-chart
+            orientation="horizontal"
+            [categories]="minutesByStep.categories"
+            [series]="empty() ? noData : minutesByStep.series"
+            [loading]="loading()"
+            [showLegend]="false"
+            [valueFormat]="minutes"
+            showValues
+            height="260"
+            label="Minutos por etapa (mediana)"
+            categoryHeader="Etapa"
+            (barClick)="onPointClick($event)"
+          />
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="block">
     <h2 class="block__title">Reportes</h2>
     <section class="card">
       <h2>Reporte de operaciones</h2>
@@ -384,6 +436,6 @@
     mapa, una fila de las listas o de la tabla o un día del calendario para ver el evento
     <code>barClick</code> / <code>pointClick</code> / <code>ringClick</code> /
     <code>regionClick</code> / <code>itemClick</code> / <code>rowClick</code> /
-    <code>dayClick</code> / <code>stepClick</code>.
+    <code>dayClick</code> / <code>stepClick</code> (cascada y embudo).
   }
 </footer>

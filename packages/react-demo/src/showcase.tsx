@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart,
   DataTable,
+  FunnelChart,
   KpiCard,
   LineChart,
   MonthCalendar,
@@ -18,6 +19,7 @@ import {
   type CalendarDayView,
   type ChartPointEvent,
   type DataTableRow,
+  type FunnelStep,
   type MapDatum,
   type MapRegionClickEvent,
   type MonthChangeEvent,
@@ -42,8 +44,11 @@ import {
   DENSITY,
   KPIS,
   LINE_SAMPLE,
+  MINUTES_BY_STEP,
   MONTHLY_VARIATION,
   NO_DATA,
+  PROCESS_STEPS,
+  RECORDS_BY_MONTH,
   PROCEDURES_BY_DAY,
   PROCEDURES_BY_TYPE,
   PROCEDURES_BY_TYPE_PHASE_1,
@@ -151,6 +156,9 @@ function useStateArrival(stateId: string) {
 }
 
 /** The reference blocks of the Angular demo (indicadores, mapa, barras y líneas, listas y anillos, reportes). */
+/** Minutes with one decimal (median work time per step). */
+const MINUTES: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
+
 export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
   // The map starts EMPTY (all grey) and fills in state by state while the simulation runs.
@@ -219,6 +227,8 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const onPeriodChange = ({ from, to }: PeriodChange) => setReportPeriod({ from, to });
   const onTripClick = (row: DataTableRow) =>
     setLastEvent({ label: String(row['route']), source: 'Viaje', value: String(row['id']) });
+  const onFunnelClick = (step: FunnelStep) =>
+    setLastEvent({ label: step.label, source: 'Etapas', value: step.value ?? 'sin dato' });
   const onStepClick = (step: WaterfallStepEvent) =>
     setLastEvent({ label: step.category, source: 'Resultado', value: step.value ?? 'sin dato' });
   const common = { loading, showTable, onBarClick };
@@ -547,6 +557,59 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 onMonthChange={setCalendarMonth}
                 onDayClick={onDayClick}
               />
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Procesos</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Actas por etapa</h2>
+              <p className="hint">
+                Embudo: cuántas llegan a cada etapa y cuánto se pierde entre una y otra. Los valores
+                no siempre bajan: un acta puede saltarse pasos, así que «Finalizadas» sube
+                (+12.000).
+              </p>
+              <FunnelChart
+                steps={empty ? [] : PROCESS_STEPS}
+                loading={loading}
+                showTable={showTable}
+                label="Actas por etapa"
+                onStepClick={onFunnelClick}
+              />
+            </section>
+            <section className="card">
+              <h2>Ejes en pantallas pequeñas</h2>
+              <p className="hint">
+                Los mismos gráficos a 340 px, el ancho de un teléfono: los meses giran −35° y los
+                nombres largos se parten en dos líneas, en vez de cortarse con «…».
+              </p>
+              <div className="phone-frame">
+                <BarChart
+                  loading={loading}
+                  onBarClick={onBarClick}
+                  categories={RECORDS_BY_MONTH.categories}
+                  series={empty ? NO_DATA : RECORDS_BY_MONTH.series}
+                  showLegend={false}
+                  height={220}
+                  label="Actas por mes"
+                  categoryHeader="Mes"
+                />
+                <BarChart
+                  loading={loading}
+                  onBarClick={onBarClick}
+                  orientation="horizontal"
+                  categories={MINUTES_BY_STEP.categories}
+                  series={empty ? NO_DATA : MINUTES_BY_STEP.series}
+                  showLegend={false}
+                  valueFormat={MINUTES}
+                  showValues
+                  height={260}
+                  label="Minutos por etapa (mediana)"
+                  categoryHeader="Etapa"
+                />
+              </div>
             </section>
           </div>
         </section>

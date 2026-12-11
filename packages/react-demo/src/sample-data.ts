@@ -5,6 +5,7 @@ import type {
   ChartSeries,
   DataTableColumn,
   DataTableRow,
+  FunnelStep,
   MapDatum,
   PeriodValue,
   ProgressItem,
@@ -436,3 +437,36 @@ export function kmByPeriod(period: PeriodValue): PeriodPreview {
     km,
   };
 }
+
+/**
+ * Records by step of a review process (fictitious, round figures). Records that match on the
+ * first two transcriptions skip the third one and the review room, so the last step is larger
+ * than the one before it: a funnel must not assume values go down.
+ */
+export const PROCESS_STEPS: FunnelStep[] = [
+  { label: 'Recibidas', value: 100_000 },
+  { label: 'Verificación', value: 99_500 },
+  { label: '1.ª transcripción', value: 95_000 },
+  { label: '2.ª transcripción', value: 94_800 },
+  { label: '3.ª transcripción', value: 70_000 },
+  { label: 'Sala Resolutoria', value: 46_000 },
+  { label: 'Finalizadas', value: 58_000 },
+];
+
+/** Months that cross the year, as a phone-width axis shows them (rotated). */
+export const RECORDS_BY_MONTH: BarSample = {
+  categories: ['ago 2026', 'sep 2026', 'oct 2026', 'nov 2026', 'dic 2026', 'ene 2027', 'feb 2027'],
+  series: [{ name: 'Actas', data: [8200, 9100, 10400, 9800, 7600, 8900, 9500] }],
+};
+
+/** Median minutes of work per step (fictitious): long names wrap into two lines. */
+export const MINUTES_BY_STEP: BarSample = {
+  categories: [
+    'Verificación',
+    '1.ª transcripción',
+    '2.ª transcripción',
+    '3.ª transcripción',
+    'Sala Resolutoria',
+  ],
+  series: [{ name: 'Mediana (min)', data: [0.8, 3.4, 3.4, 3.5, 2.7] }],
+};
