@@ -1,0 +1,76 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Datos</h2>
+      <app-rows-editor [columns]="columns" [(rows)]="rows" [json]="steps()" />
+    </section>
+
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        <label class="field">
+          Alineación (align)
+          <select [value]="align()" (change)="align.set($any(text($event)))">
+            <option value="center">Embudo (center)</option>
+            <option value="start">A la izquierda (start)</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="showConversion()"
+            (change)="showConversion.set(!showConversion())"
+          />
+          Conversión (showConversion)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
+          Tabla accesible</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
+          Cargando</label
+        >
+        <label class="field wide">
+          Grosor de barra: {{ barHeight() }} px
+          <input
+            type="range"
+            min="18"
+            max="48"
+            step="2"
+            [value]="barHeight()"
+            (input)="barHeight.set(+text($event))"
+          />
+        </label>
+        <label class="field wide">
+          Etiqueta accesible (label)
+          <input type="text" [value]="label()" (input)="label.set(text($event))" />
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-funnel-chart
+        [steps]="steps()"
+        [align]="align()"
+        [showConversion]="showConversion()"
+        [barHeight]="barHeight()"
+        [showTable]="showTable()"
+        [loading]="loading()"
+        [label]="label()"
+        (stepClick)="onStepClick($event)"
+      />
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Sube un paso por encima del anterior para ver la subida en verde; deja un valor vacío para ver
+      «sin dato». Clic en una barra para ver <code>stepClick</code>.
+    </p>
+  </div>
+</div>

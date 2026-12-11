@@ -13,6 +13,7 @@ import { RankingSandbox } from './playground/sandboxes/ranking';
 import { RingSandbox } from './playground/sandboxes/ring';
 import { TableSandbox } from './playground/sandboxes/table';
 import { WaterfallSandbox } from './playground/sandboxes/waterfall';
+import { FunnelSandbox } from './playground/sandboxes/funnel';
 import './playground.css';
 
 const SANDBOXES: Record<ChartId, ComponentType> = {
@@ -29,6 +30,7 @@ const SANDBOXES: Record<ChartId, ComponentType> = {
   datatable: DataTableSandbox,
   waterfall: WaterfallSandbox,
   period: PeriodSandbox,
+  funnel: FunnelSandbox,
 };
 
 export interface PlaygroundProps {

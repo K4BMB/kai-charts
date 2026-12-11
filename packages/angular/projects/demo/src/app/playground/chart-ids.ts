@@ -13,6 +13,7 @@ export const CHART_IDS = [
   'datatable',
   'waterfall',
   'period',
+  'funnel',
 ] as const;
 
 export type ChartId = (typeof CHART_IDS)[number];
@@ -37,6 +38,7 @@ export const CHARTS: readonly ChartEntry[] = [
   { id: 'datatable', label: 'Tabla contable' },
   { id: 'waterfall', label: 'Cascada' },
   { id: 'period', label: 'Período' },
+  { id: 'funnel', label: 'Embudo' },
 ];
 
 /** Unknown or missing ids fall back to the bar sandbox. */

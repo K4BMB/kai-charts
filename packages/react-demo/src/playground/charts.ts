@@ -13,6 +13,7 @@ export const CHARTS = [
   { id: 'datatable', label: 'Tabla contable' },
   { id: 'waterfall', label: 'Cascada' },
   { id: 'period', label: 'Período' },
+  { id: 'funnel', label: 'Embudo' },
 ] as const;
 
 export type ChartId = (typeof CHARTS)[number]['id'];

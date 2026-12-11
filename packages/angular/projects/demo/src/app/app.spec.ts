@@ -200,6 +200,7 @@ describe('Playground', () => {
     datatable: 'kc-data-table',
     waterfall: 'kc-waterfall-chart',
     period: 'kc-period-picker',
+    funnel: 'kc-funnel-chart',
   };
 
   async function create(chart: string) {
@@ -224,10 +225,10 @@ describe('Playground', () => {
     expect(compiled.querySelector('code')?.textContent).toContain('<kc-bar-chart');
   });
 
-  it('shows the thirteen chips and marks the active one', async () => {
+  it('shows the fourteen chips and marks the active one', async () => {
     const { compiled } = await create('ring');
     const chips = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.chart-picker .chip'));
-    expect(chips).toHaveLength(13);
+    expect(chips).toHaveLength(14);
     expect(chips.map((c) => c.textContent?.trim())).toEqual([
       'Barras',
       'Líneas',
@@ -242,6 +243,7 @@ describe('Playground', () => {
       'Tabla contable',
       'Cascada',
       'Período',
+      'Embudo',
     ]);
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/map');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/state');
