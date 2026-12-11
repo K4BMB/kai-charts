@@ -25,22 +25,22 @@ editable data panel (categories, series, every number) and generates the code to
 
 ## Components
 
-| Component      | Angular              | React            | Status  |
-| -------------- | -------------------- | ---------------- | ------- |
-| Bar chart      | `kc-bar-chart`       | `BarChart`       | ✅ v0.1 |
-| KPI card       | `kc-kpi-card`        | `KpiCard`        | ✅ v0.2 |
-| Progress list  | `kc-progress-list`   | `ProgressList`   | ✅ v0.2 |
-| Ranking list   | `kc-ranking-list`    | `RankingList`    | ✅ v0.2 |
-| Venezuela map  | `kc-venezuela-map`   | `VenezuelaMap`   | ✅ v0.3 |
-| Line chart     | `kc-line-chart`      | `LineChart`      | ✅ v0.3 |
-| Ring chart     | `kc-ring-chart`      | `RingChart`      | ✅ v0.3 |
-| Month calendar | `kc-month-calendar`  | `MonthCalendar`  | ✅ v0.4 |
-| Ranking table  | `kc-ranking-table`   | `RankingTable`   | ✅ v0.4 |
-| State map      | `kc-state-map`       | `StateMap`       | ✅ v0.6 |
-| Data table     | `kc-data-table`      | `DataTable`      | ✅ v0.9 |
-| Waterfall      | `kc-waterfall-chart` | `WaterfallChart` | ✅ v0.9 |
-| Period picker  | `kc-period-picker`   | `PeriodPicker`   | ✅ v0.9 |
-| Funnel         | `kc-funnel-chart`    | `FunnelChart`    | 🧪 next |
+| Component      | Angular              | React            | Status   |
+| -------------- | -------------------- | ---------------- | -------- |
+| Bar chart      | `kc-bar-chart`       | `BarChart`       | ✅ v0.1  |
+| KPI card       | `kc-kpi-card`        | `KpiCard`        | ✅ v0.2  |
+| Progress list  | `kc-progress-list`   | `ProgressList`   | ✅ v0.2  |
+| Ranking list   | `kc-ranking-list`    | `RankingList`    | ✅ v0.2  |
+| Venezuela map  | `kc-venezuela-map`   | `VenezuelaMap`   | ✅ v0.3  |
+| Line chart     | `kc-line-chart`      | `LineChart`      | ✅ v0.3  |
+| Ring chart     | `kc-ring-chart`      | `RingChart`      | ✅ v0.3  |
+| Month calendar | `kc-month-calendar`  | `MonthCalendar`  | ✅ v0.4  |
+| Ranking table  | `kc-ranking-table`   | `RankingTable`   | ✅ v0.4  |
+| State map      | `kc-state-map`       | `StateMap`       | ✅ v0.6  |
+| Data table     | `kc-data-table`      | `DataTable`      | ✅ v0.9  |
+| Waterfall      | `kc-waterfall-chart` | `WaterfallChart` | ✅ v0.9  |
+| Period picker  | `kc-period-picker`   | `PeriodPicker`   | ✅ v0.9  |
+| Funnel         | `kc-funnel-chart`    | `FunnelChart`    | ✅ v0.11 |
 
 Every component exists in both renderers with the same inputs, the same DOM and the same `.kc-*`
 CSS. The DOM/props/tests contract each pair follows lives in [`docs/contract.md`](docs/contract.md).

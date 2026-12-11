@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
 ### Added
 
 - **Funnel chart** — `kc-funnel-chart` / `FunnelChart`: one bar per step, width proportional to

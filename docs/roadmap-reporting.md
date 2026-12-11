@@ -220,5 +220,5 @@ Compliance traffic lights (unit × document) and comparisons (unit × route, uni
 Each one: core (layout / scale / format) + Angular + React + tests + section in `docs/contract.md`
 
 - README row + demo card and playground sandbox. Versions: 0.9 (1–3, shipped), 0.10 (4 + axes for small screens, `axisFormat`, KPI frame —
-  shipped), 0.11 (5, plus a funnel chart and percentile markers on bars), 1.0 (6) — 0.8 went to
+  shipped), 0.11 (a funnel chart — shipped), 0.12 (5, plus percentile markers on bars), 1.0 (6) — 0.8 went to
   official catalog names.
