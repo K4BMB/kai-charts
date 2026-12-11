@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows
   tooltip with `Del inicio` / `Del anterior`, keyboard, mirror table, loading and empty states.
 - `formats` on the mirror table (`kc-chart-table` / `ChartTable`): one formatter per column.
 - Showcase block «Procesos»: the funnel and the axes of two charts at phone width.
+- Playground sandbox «Embudo» in both demos.
 
 ## [0.10.0] - 2026-12-11
 

@@ -1622,3 +1622,7 @@ Event: Angular `stepClick: ItemClickEvent<FunnelStep>` (`{ item, index }`); Reac
   `PROCESS_STEPS`, fictitious: 100.000 → … → 46.000 → 58.000) and «Ejes en pantallas pequeñas»
   (a 340 px `.phone-frame` with `RECORDS_BY_MONTH` — rotated months — and the horizontal
   `MINUTES_BY_STEP` — names in two lines).
+- Playground chip **Embudo** (`#/playground/funnel`, 14th chip): rows editor `Paso` / `Valor`
+  (empty value = `null`), «Alineación (align)», «Conversión (showConversion)», «Tabla accesible»,
+  «Cargando», «Grosor de barra» (18–48 px), «Etiqueta accesible (label)»; snippet and event
+  status (`stepClick` / `onStepClick`: «Finalizadas = 58000 (paso 7)»).
