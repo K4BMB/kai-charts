@@ -80,6 +80,7 @@ function cellClass(cell: DataTableCellView, withEmpty: boolean): string {
   const classes = ['kc-data-table__cell', `kc-align--${cell.align}`];
   if (cell.negative) classes.push('kc-data-table__cell--negative');
   if (withEmpty && cell.empty) classes.push('kc-data-table__cell--empty');
+  if (cell.wrap) classes.push('kc-data-table__cell--wrap');
   return classes.join(' ');
 }
 
@@ -201,6 +202,7 @@ export function DataTable({
   const rootClasses = ['kc-chart', 'kc-data-table'];
   if (stickyHeader) rootClasses.push('kc-data-table--sticky');
   if (dense) rootClasses.push('kc-data-table--dense');
+  if (model.wrap) rootClasses.push('kc-data-table--wrap');
   if (className) rootClasses.push(className);
   const rootClass = rootClasses.join(' ');
 
@@ -240,8 +242,20 @@ export function DataTable({
                 <th
                   key={header.key}
                   scope="col"
-                  className={`kc-align--${header.align}`}
-                  style={header.width ? { width: header.width } : undefined}
+                  className={
+                    header.wrap
+                      ? `kc-align--${header.align} kc-data-table__cell--wrap`
+                      : `kc-align--${header.align}`
+                  }
+                  style={
+                    header.width || header.minWidth || header.maxWidth
+                      ? {
+                          ...(header.width ? { width: header.width } : {}),
+                          ...(header.minWidth ? { minWidth: header.minWidth } : {}),
+                          ...(header.maxWidth ? { maxWidth: header.maxWidth } : {}),
+                        }
+                      : undefined
+                  }
                   aria-sort={sortable ? header.ariaSort : undefined}
                 >
                   {sortable ? (
@@ -283,8 +297,16 @@ export function DataTable({
                   onClick={clickable ? () => activate(row) : undefined}
                   onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
                 >
-                  {row.cells.map((cell) => (
-                    <td key={cell.key} className={cellClass(cell, true)}>
+                  {row.cells.map((cell, i) => (
+                    <td
+                      key={cell.key}
+                      className={cellClass(cell, true)}
+                      style={
+                        model.headers[i]?.maxWidth
+                          ? { maxWidth: model.headers[i].maxWidth }
+                          : undefined
+                      }
+                    >
                       {cell.badgeColor ? (
                         <span
                           className="kc-data-table__badge"

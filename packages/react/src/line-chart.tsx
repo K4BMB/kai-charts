@@ -20,6 +20,7 @@ import {
   type ChartPointEvent,
   type ChartSeries,
   type CurveType,
+  type EndLabelMode,
   type LinePoint,
   type ReferenceBand,
   type ReferenceLine,
@@ -56,6 +57,8 @@ export interface LineChartProps {
   showCategoryAxis?: boolean;
   /** Print the last value of each series next to its last point. */
   showEndValues?: boolean;
+  /** What the end labels say: `value` (default), `name` or `both` (`Name · 963`). */
+  endLabel?: EndLabelMode;
   /** Radius of the points in px; points stay focusable even when tiny. */
   pointRadius?: number;
   /** Render the data as an accessible, printable table below the chart. */
@@ -114,6 +117,7 @@ export function LineChart({
   showValueAxis = true,
   showCategoryAxis = true,
   showEndValues = false,
+  endLabel = 'value',
   pointRadius = 3,
   showTable = false,
   loading = false,
@@ -165,6 +169,7 @@ export function LineChart({
         showValueAxis,
         showCategoryAxis,
         showEndValues,
+        endLabel,
         pointRadius,
         referenceLines,
         reference,
@@ -183,6 +188,7 @@ export function LineChart({
       showValueAxis,
       showCategoryAxis,
       showEndValues,
+      endLabel,
       pointRadius,
       referenceLines,
       reference,
@@ -334,6 +340,16 @@ export function LineChart({
                 />
               )),
             )}
+            {layout.endGuides.map((g) => (
+              <line
+                key={g.key}
+                className="kc-line__end-guide"
+                x1={g.x1}
+                y1={g.y1}
+                x2={g.x2}
+                y2={g.y2}
+              />
+            ))}
             {layout.endLabels.map((v) => (
               <text key={v.key} className="kc-value" x={v.x} y={v.y} textAnchor={v.anchor}>
                 {v.text}

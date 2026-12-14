@@ -63,7 +63,7 @@ describe('StateMap', () => {
     expect(region('maracaibo').getAttribute('fill-opacity')).toBe('1');
     expect(region('baralt').classList.contains('kc-map__region--empty')).toBe(false);
     expect(region('cabimas').classList.contains('kc-map__region--empty')).toBe(true);
-    expect(element.querySelector('.kc-map__legend-empty')?.textContent).toBe('Sin datos · 2/21');
+    expect(element.querySelector('.kc-map__legend-empty')?.textContent).toBe('Sin datos: 19 de 21');
   });
 
   it('draws only the state capital by default; showSeats adds the seats; showCapitals removes the capital', () => {
@@ -101,8 +101,8 @@ describe('StateMap', () => {
     fireEvent.keyDown(region('maracaibo'), { key: 'Enter' });
     const code = zulia.regions.find((r) => r.id === 'maracaibo')!.code;
     expect(events).toEqual([
-      { id: 'maracaibo', name: 'Maracaibo', value: 5260, code },
-      { id: 'maracaibo', name: 'Maracaibo', value: 5260, code },
+      expect.objectContaining({ id: 'maracaibo', name: 'Maracaibo', value: 5260, code }),
+      expect.objectContaining({ id: 'maracaibo', name: 'Maracaibo', value: 5260, code }),
     ]);
   });
 

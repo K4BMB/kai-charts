@@ -9,6 +9,7 @@ import {
 import {
   VENEZUELA_MAP,
   buildMapModel,
+  mapEmptyLegendText,
   createValueFormatter,
   mapTooltipPlacement,
   mapTooltipRows,
@@ -39,6 +40,8 @@ export interface MapRegionClickEvent {
   value: number | null;
   /** INE municipality code on a state map (`2313`); `undefined` on the national map. */
   code?: string;
+  /** The consumer's own object from `data`, with its `id` (`undefined` without data). */
+  datum?: MapDatum;
 }
 
 /** Props shared by `VenezuelaMap` and `StateMap`. */
@@ -72,6 +75,8 @@ export interface RegionMapProps {
   valueHeader?: string;
   /** Tooltip/table text for regions without data (defaults to the provider config). */
   emptyText?: string;
+  /** Text of the grey legend swatch (default `Sin datos: 19 de 26`, the regions WITHOUT data). */
+  emptyLegendFormat?: (empty: number, total: number) => string;
   /** Fill opacity of the lowest value; the highest is always 1. */
   minOpacity?: number;
   /** Accessible name of the svg; also used as the table caption. */
@@ -128,6 +133,7 @@ export function RegionMap({
   municipalitiesHeader = 'Municipios',
   valueHeader = 'Valor',
   emptyText,
+  emptyLegendFormat,
   minOpacity = 0.18,
   label = '',
   locale,
@@ -229,6 +235,7 @@ export function RegionMap({
       name: region.name,
       value: region.value,
       ...(region.code !== undefined ? { code: region.code } : {}),
+      ...(region.datum ? { datum: region.datum } : {}),
     });
   };
   const onRegionKeyDown = (region: MapRegionView, event: KeyboardEvent<SVGPathElement>) => {
@@ -347,10 +354,12 @@ export function RegionMap({
             <span className="kc-map__legend-min">{model.legend.minText}</span>
             <span className="kc-map__legend-bar" />
             <span className="kc-map__legend-max">{model.legend.maxText}</span>
-            <span className="kc-map__legend-empty">
-              <i className="kc-map__legend-swatch" />
-              {`${resolvedEmptyText} · ${model.filled}/${model.total}`}
-            </span>
+            {model.empty > 0 && (
+              <span className="kc-map__legend-empty">
+                <i className="kc-map__legend-swatch" />
+                {mapEmptyLegendText(model, resolvedEmptyText, emptyLegendFormat)}
+              </span>
+            )}
           </div>
         )}
         {showTable && (

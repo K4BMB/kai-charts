@@ -139,7 +139,7 @@ describe('VenezuelaMap', () => {
     fireEvent.click(zulia);
     fireEvent.keyDown(zulia, { key: 'Enter' });
     expect(events).toHaveLength(2);
-    expect(events[0]).toEqual({ id: 'VE-V', name: 'Zulia', value: 5260 });
+    expect(events[0]).toEqual(expect.objectContaining({ id: 'VE-V', name: 'Zulia', value: 5260 }));
     fireEvent.keyDown(region('VE-I') as SVGPathElement, { key: ' ' });
     expect(events[2]).toEqual({ id: 'VE-I', name: 'Falcón', value: null });
 
@@ -172,7 +172,7 @@ describe('VenezuelaMap', () => {
     const legend = element.querySelector('.kc-map__legend');
     expect(legend?.querySelector('.kc-map__legend-min')?.textContent).toBe('3.390');
     expect(legend?.querySelector('.kc-map__legend-max')?.textContent).toBe('5.260');
-    expect(legend?.querySelector('.kc-map__legend-empty')?.textContent).toBe('Sin datos · 3/26');
+    expect(legend?.querySelector('.kc-map__legend-empty')?.textContent).toBe('Sin datos: 23 de 26');
     expect(legend?.querySelector('.kc-map__legend-swatch')).not.toBeNull();
 
     rerender(<VenezuelaMap data={[]} />);
