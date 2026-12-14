@@ -50,6 +50,23 @@
   border-radius: 2px;
 }
 
+/* Partial categories: a hatched square (bars) or a dashed line (lines), in the text color. */
+.kc-legend__swatch--hatch {
+  border: 1px solid currentColor;
+  background: repeating-linear-gradient(
+    135deg,
+    currentColor 0 1.5px,
+    transparent 1.5px 3.5px
+  ) !important;
+}
+
+.kc-legend__swatch--dashed {
+  width: 18px;
+  height: 2px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) !important;
+}
+
 .kc-legend__swatch--diamond {
   width: 8px;
   height: 8px;

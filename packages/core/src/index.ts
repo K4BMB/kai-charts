@@ -39,6 +39,7 @@ export {
 export {
   barTooltip,
   categoryTooltip,
+  edgeTooltipPlacement,
   isEmptyData,
   isLegendVisible,
   resolveSeries,
@@ -52,6 +53,7 @@ export {
 export {
   computeLineLayout,
   linePath,
+  lineSegments,
   spreadPositions,
   type CurveType,
   type EndLabelMode,
@@ -71,7 +73,21 @@ export {
 } from './ring-layout.js';
 export { SIGN_COLORS, clamp, toneColor, type Tone } from './tone.js';
 export { KC_TREND_FORMAT, describeTrend, type TrendDirection, type TrendView } from './trend.js';
-export { buildProgressRows, type ProgressItem, type ProgressRowView } from './progress.js';
+export {
+  buildProgressRows,
+  type ProgressItem,
+  type ProgressOptions,
+  type ProgressRowView,
+} from './progress.js';
+export {
+  PARTIAL_LABEL,
+  PARTIAL_PATTERN,
+  partialCategories,
+  partialLegendItem,
+  partialTooltipRow,
+  resolvePartialFrom,
+  type PartialPattern,
+} from './partial.js';
 export {
   buildRankingRows,
   type RankingItem,

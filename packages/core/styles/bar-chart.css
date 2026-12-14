@@ -54,6 +54,20 @@
   stroke-width: 2;
 }
 
+/* Partial categories (`partialFrom`): hatched bar with a thin border in its own color. */
+.kc-bar-chart .kc-bar--partial {
+  stroke-width: 1;
+}
+
+.kc-bar__hatch {
+  pointer-events: none;
+}
+
+.kc-partial-pattern__stripe {
+  fill: var(--kc-surface, #fff);
+  fill-opacity: 0.72;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kc-bar-chart .kc-bar {
     transition: none;

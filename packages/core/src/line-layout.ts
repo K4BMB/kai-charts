@@ -9,6 +9,7 @@ import {
   visibleTickIndexes,
 } from './text.js';
 import { ChartValue, ValueFormatter } from './types.js';
+import { PARTIAL_LABEL, resolvePartialFrom } from './partial.js';
 import {
   consecutiveRuns,
   layoutReferenceLines,
@@ -58,6 +59,13 @@ export interface LineLayoutOptions {
   reference?: ReferenceBand | null;
   /** N consecutive points of a series outside the band are joined by an alert segment. */
   consecutiveAlert?: number | null;
+  /**
+   * First partial category (e.g. today, still open): the stretch that reaches it is dashed and
+   * its points are hollow. Values and axes do not change. `null` (default) = none.
+   */
+  partialFrom?: number | null;
+  /** Text of the partial categories in aria labels and tooltips (default `Parcial`). */
+  partialLabel?: string;
 }
 
 /** Band around the reference series (`ranges[i]` is `null` where the reference is missing). */
@@ -92,6 +100,8 @@ export interface LinePoint {
   y: number;
   /** Outside the reference band (never for the reference series itself). */
   outside: boolean;
+  /** In a partial category (`partialFrom`): drawn hollow. */
+  partial: boolean;
 }
 
 export interface LineSeriesShape {
@@ -99,8 +109,11 @@ export interface LineSeriesShape {
   seriesIndex: number;
   name: string;
   color: string;
-  /** Line path; gaps (`null` values) split it into several `M…` runs. */
+  /** Line path; gaps (`null` values) split it into several `M…` runs. Stops at the last
+   * complete point when there are partial categories. */
   d: string;
+  /** Dashed stretch from the last complete point through the partial ones (`null` = none). */
+  partialD: string | null;
   /** Closed area path down to the baseline, or `null` when `area` is off. */
   areaD: string | null;
   points: LinePoint[];
@@ -125,6 +138,9 @@ export interface LineLayout {
   /** Category indexes where some series is outside the band, ascending. */
   outsideIndexes: number[];
   alerts: LineAlert[];
+  /** Resolved first partial category (`null` = none). */
+  partialFrom: number | null;
+  partialLabel: string;
 }
 
 const PAD = 10;
@@ -140,6 +156,8 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const curve = o.curve ?? 'linear';
   const { categories, series, format } = o;
   const n = categories.length;
+  const partialFrom = resolvePartialFrom(o.partialFrom, n);
+  const partialLabel = o.partialLabel ?? PARTIAL_LABEL;
 
   // 1. Domain
   let min = Infinity;
@@ -232,6 +250,11 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       }
       const valueLabel = format(value);
       const range = s === refSeries ? null : ranges[i];
+      const partial = partialFrom !== null && i >= partialFrom;
+      const label =
+        series.length > 1
+          ? `${categories[i]}, ${s.name}: ${valueLabel}`
+          : `${categories[i]}: ${valueLabel}`;
       const point: LinePoint = {
         key: `${s.index}-${i}`,
         seriesIndex: s.index,
@@ -240,10 +263,8 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
         category: categories[i],
         value,
         valueLabel,
-        ariaLabel:
-          series.length > 1
-            ? `${categories[i]}, ${s.name}: ${valueLabel}`
-            : `${categories[i]}: ${valueLabel}`,
+        ariaLabel: partial ? `${label} (${partialLabel})` : label,
+        partial,
         color: s.color,
         x: xFor(i),
         y: yFor(value),
@@ -253,7 +274,24 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       run.push(point);
     }
     if (run.length) runs.push(run);
-    const d = runs.map((r) => linePath(r, curve)).join(' ');
+    // With partial categories each run splits at its last complete point: solid up to it, a
+    // dashed stretch from it on (same curve, cut into two paths).
+    const solid: string[] = [];
+    const dashed: string[] = [];
+    for (const r of runs) {
+      const complete = partialFrom === null ? r.length : r.filter((p) => !p.partial).length;
+      if (complete === r.length) {
+        solid.push(linePath(r, curve));
+        continue;
+      }
+      const segments = lineSegments(r, curve);
+      if (complete > 1)
+        solid.push(`M${r[0].x} ${r[0].y}` + segments.slice(0, complete - 1).join(''));
+      const start = Math.max(0, complete - 1);
+      dashed.push(`M${r[start].x} ${r[start].y}` + segments.slice(start).join(''));
+    }
+    const d = solid.join(' ');
+    const partialD = dashed.length ? dashed.join(' ') : null;
     const areaD = o.area
       ? runs
           .filter((r) => r.length > 1)
@@ -269,6 +307,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       name: s.name,
       color: s.color,
       d,
+      partialD,
       areaD,
       points,
     };
@@ -440,6 +479,8 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     band: bandView,
     outsideIndexes,
     alerts,
+    partialFrom,
+    partialLabel,
   };
 }
 
@@ -480,21 +521,32 @@ export function spreadPositions(
 /** SVG path through the points: straight segments or a monotone cubic spline. */
 export function linePath(points: readonly { x: number; y: number }[], curve: CurveType): string {
   if (points.length === 0) return '';
-  const [first, ...rest] = points;
-  if (rest.length === 0 || curve === 'linear') {
-    return `M${first.x} ${first.y}` + rest.map((p) => `L${p.x} ${p.y}`).join('');
-  }
+  return `M${points[0].x} ${points[0].y}` + lineSegments(points, curve).join('');
+}
+
+/**
+ * The commands after the first `M` of `linePath`, one per pair of neighbours (`L…` or `C…`), so
+ * a path can be cut at a point without changing the curve.
+ */
+export function lineSegments(
+  points: readonly { x: number; y: number }[],
+  curve: CurveType,
+): string[] {
+  if (points.length < 2) return [];
+  if (curve === 'linear') return points.slice(1).map((p) => `L${p.x} ${p.y}`);
   const slopes = monotoneSlopes(points);
-  let d = `M${first.x} ${first.y}`;
+  const segments: string[] = [];
   for (let i = 0; i < points.length - 1; i++) {
     const p0 = points[i];
     const p1 = points[i + 1];
     const dx = (p1.x - p0.x) / 3;
-    d += `C${round2(p0.x + dx)} ${round2(p0.y + slopes[i] * dx)} ${round2(p1.x - dx)} ${round2(
-      p1.y - slopes[i + 1] * dx,
-    )} ${p1.x} ${p1.y}`;
+    segments.push(
+      `C${round2(p0.x + dx)} ${round2(p0.y + slopes[i] * dx)} ${round2(p1.x - dx)} ${round2(
+        p1.y - slopes[i + 1] * dx,
+      )} ${p1.x} ${p1.y}`,
+    );
   }
-  return d;
+  return segments;
 }
 
 /** Fritsch–Carlson tangents: the curve never overshoots the data between two points. */

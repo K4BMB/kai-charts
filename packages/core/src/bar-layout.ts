@@ -10,6 +10,12 @@ import {
 } from './text.js';
 import { SIGN_COLORS } from './tone.js';
 import {
+  PARTIAL_LABEL,
+  PARTIAL_PATTERN,
+  resolvePartialFrom,
+  type PartialPattern,
+} from './partial.js';
+import {
   layoutReferenceLines,
   referenceValues,
   type ReferenceLine,
@@ -55,6 +61,13 @@ export interface BarLayoutOptions {
   referenceLines?: readonly ReferenceLine[];
   /** Per-category marks on the value scale (e.g. a p90 over a median bar). */
   markers?: readonly BarMarker[];
+  /**
+   * First partial category (e.g. today, still open): from it to the end every bar is hatched.
+   * Values, axes, goals and markers do not change. `null` (default) = none.
+   */
+  partialFrom?: number | null;
+  /** Text of the partial categories in aria labels and tooltips (default `Parcial`). */
+  partialLabel?: string;
 }
 
 /** Marks aligned with the categories, on the same scale as the bars (`null` = no mark). */
@@ -135,6 +148,8 @@ export interface BarShape extends Rect {
   radius: number;
   /** SVG path of the bar: `x/y/w/h` with the far-end corners rounded by `radius`. */
   d: string;
+  /** In a partial category (`partialFrom`): drawn hatched with a thin border. */
+  partial: boolean;
 }
 
 export interface ValueLabel {
@@ -158,6 +173,11 @@ export interface BarLayout {
   valueLabels: ValueLabel[];
   referenceLines: ReferenceLineView[];
   markers: BarMarkerView[];
+  /** Resolved first partial category (`null` = none). */
+  partialFrom: number | null;
+  partialLabel: string;
+  /** Hatch to define once in `<defs>` when some bar is partial, `null` otherwise. */
+  partialPattern: PartialPattern | null;
 }
 
 const PAD = 10;
@@ -177,6 +197,8 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   const showValueAxis = o.showValueAxis ?? true;
   const showCategoryAxis = o.showCategoryAxis ?? true;
   const bandFill = clamp(o.barWidth ?? BAND_FILL, 0.1, 1);
+  const partialFrom = resolvePartialFrom(o.partialFrom, categoryCount);
+  const partialLabel = o.partialLabel ?? PARTIAL_LABEL;
 
   // 1. Value domain (grouped: raw values; stacked: per-category positive and negative sums).
   let min = 0;
@@ -321,6 +343,9 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
         : { x: round2(along), y: round2(start), w: round2(thickness), h: round2(length) };
       const valueLabel = format(value);
       const key = `${s.index}-${ci}`;
+      const partial = partialFrom !== null && ci >= partialFrom;
+      const label =
+        seriesCount > 1 ? `${category}, ${s.name}: ${valueLabel}` : `${category}: ${valueLabel}`;
       bars.push({
         key,
         seriesIndex: s.index,
@@ -329,8 +354,8 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
         category,
         value,
         valueLabel,
-        ariaLabel:
-          seriesCount > 1 ? `${category}, ${s.name}: ${valueLabel}` : `${category}: ${valueLabel}`,
+        ariaLabel: partial ? `${label} (${partialLabel})` : label,
+        partial,
         color: o.colorBySign ? (value < 0 ? SIGN_COLORS.negative : SIGN_COLORS.positive) : s.color,
         radius: 0,
         d: '',
@@ -508,6 +533,9 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     valueLabels,
     referenceLines,
     markers,
+    partialFrom,
+    partialLabel,
+    partialPattern: bars.some((b) => b.partial) ? PARTIAL_PATTERN : null,
   };
 }
 

@@ -67,6 +67,16 @@
   transition: r 120ms ease;
 }
 
+/* Partial categories (`partialFrom`): dashed stretch and hollow points. */
+.kc-line-chart .kc-line--partial {
+  stroke-dasharray: 6 4;
+}
+
+.kc-line-chart .kc-point--partial {
+  fill: var(--kc-surface, #fff);
+  stroke-width: 2;
+}
+
 .kc-line-chart .kc-point:hover {
   stroke-width: 2;
 }

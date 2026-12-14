@@ -82,6 +82,26 @@
   overflow: hidden;
 }
 
+/* Goal of each row (`target`): a thin mark that sticks out of the track. */
+.kc-ranking__track {
+  position: relative;
+}
+
+.kc-ranking__track--target {
+  overflow: visible;
+}
+
+.kc-ranking__target {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--kc-target, var(--kc-text, currentColor));
+  box-shadow: 0 0 0 1px var(--kc-surface, #fff);
+}
+
 .kc-ranking__bar {
   height: 100%;
   border-radius: inherit;

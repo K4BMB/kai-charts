@@ -1,5 +1,6 @@
 import { BarLayout, BarShape, ResolvedSeries } from './bar-layout.js';
 import { seriesColor } from './palette.js';
+import { partialTooltipRow } from './partial.js';
 import { ChartSeries, ValueFormatter } from './types.js';
 
 /** Legend entry. `hidden` marks a series the user toggled off. */
@@ -7,8 +8,13 @@ export interface LegendItem {
   name: string;
   color: string;
   hidden?: boolean;
-  /** Swatch of a bar marker (`tick` or `diamond`); a square otherwise. */
-  shape?: 'tick' | 'diamond';
+  /**
+   * Swatch: a bar marker (`tick` or `diamond`), the partial categories (`hatch` for bars,
+   * `dashed` for lines); a square otherwise.
+   */
+  shape?: 'tick' | 'diamond' | 'hatch' | 'dashed';
+  /** Informative entry (e.g. «Parcial»): drawn, but it does not toggle anything. */
+  info?: boolean;
 }
 
 export interface TooltipRow {
@@ -86,6 +92,8 @@ export function barTooltip(
     ...layout.markers
       .filter((m) => m.categoryIndex === bar.categoryIndex)
       .map((m) => ({ name: m.name, value: m.valueText, color: m.color })),
+    // A partial category says so (`Estado = Parcial · corte 14:00`).
+    ...(bar.partial ? [partialTooltipRow(layout.partialLabel)] : []),
   ];
   if (layout.horizontal) {
     const end = bar.x + bar.w;
@@ -97,7 +105,23 @@ export function barTooltip(
       rows,
     };
   }
-  return { x: bar.x + bar.w / 2, y: bar.y, placement: 'top', title: bar.category, rows };
+  // Near the left and right edges (first and last categories, e.g. a partial «today») the bubble
+  // opens sideways so it stays inside the chart.
+  const center = bar.x + bar.w / 2;
+  const placement = edgeTooltipPlacement(center, layout.width);
+  const x = placement === 'top' ? center : placement === 'left' ? bar.x : bar.x + bar.w;
+  return { x, y: bar.y, placement, title: bar.category, rows };
+}
+
+/**
+ * Tooltip placement for an anchor `x` px into a chart `width` px wide: sideways near the left and
+ * right edges (the outer 20 %) so the bubble stays inside the chart, `top` elsewhere.
+ */
+export function edgeTooltipPlacement(x: number, width: number): 'top' | 'right' | 'left' {
+  if (!(width > 0)) return 'top';
+  if (x < width * 0.2) return 'right';
+  if (x > width * 0.8) return 'left';
+  return 'top';
 }
 
 /** Tooltip for a line-chart point (or any category-aligned shape): all series at that category. */
@@ -109,11 +133,13 @@ export function categoryTooltip(
   x: number,
   y: number,
   format: ValueFormatter,
+  /** Chart width: near its edges the bubble opens sideways (`top` when omitted). */
+  width?: number,
 ): TooltipState {
   return {
     x,
     y,
-    placement: 'top',
+    placement: width === undefined ? 'top' : edgeTooltipPlacement(x, width),
     title,
     rows: categoryRows(series, categoryIndex, activeSeriesIndex, format),
   };
