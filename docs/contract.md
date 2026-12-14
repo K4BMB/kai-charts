@@ -1702,3 +1702,74 @@ tolerancePercent?; toleranceAbs? }`: the series (index or name) that acts as «e
   de la 1.ª serie (reference)», «Resaltar fuera (highlightOutside)», «Alerta tras N puntos
   (consecutiveAlert)» with the `outsideChange` status; waterfall «Eje compacto (axisFormat)»;
   data table «Etiqueta de VES (currencyLabels)»; period «Últimos 30/90 días» among the presets.
+
+## Reliable reading: end labels, never «-0», wrapped table text, the map datum (v0.13)
+
+Defects of 0.12 fixed in core and in both renderers, with the same names. Only optional inputs are
+added; what changes by default is listed in the CHANGELOG (end labels, waterfall step names, the
+map legend text).
+
+### End labels that never overlap — `showEndValues`, `endLabel` (line chart)
+
+- Core (`computeLineLayout`): the end labels are spread apart with `spreadPositions` — at least
+  `fontSize + 2` px between centres, in the order of the values, inside `[plot.y, plot.y +
+plot.h]`, moved as little as possible (overlapping labels form a cluster centred on their
+  wished positions). If they do not all fit, the highest values are kept
+  (`floor(plot.h / (fontSize + 2)) + 1` labels); the rest stay in the tooltip and the table.
+- `endGuides: Line[]`: a guide from the point to its label when the label moved more than 4 px.
+- `endLabel?: 'value' | 'name' | 'both'` (default `value`): `963`, `Registrados` or
+  `Registrados · 963`; the right margin grows with the text.
+- DOM: `<line class="kc-line__end-guide">` before the `<text class="kc-value">` end labels
+  (series order, as before).
+- Tests: (1) three close ends (963, 926, 811, 300 px) never cross and keep their order; (2) guides
+  only for labels moved > 4 px; (3) one series stays on its point; (4) eight series in 200 px do
+  not overlap and in 120 px the lowest are left out; (5) `endLabel` texts and margin.
+
+### Never «-0»; zero step; step names in two lines (waterfall)
+
+- `createValueFormatter` reads `-0` as `0` (also for a custom function) and drops the sign of a
+  negative that prints as zero (`withoutNegativeZero`: `-0,00`, `-0%`); the data table does the
+  same in cells, totals and CSV.
+- A waterfall step of exactly `0` (or `-0`) is `kind: 'zero'`: a 2 px line at the running level
+  in the total color, class `kc-waterfall__bar--zero`, label «0», tooltip «0».
+- Step names that do not fit their band are split in up to two lines at word boundaries
+  (`fitBottomLabels(…, { wrap: true })`, balanced lines measured with `measureLabel`) before
+  rotating; rotated names also go in up to two lines; with no room for two rotated lines they are
+  cut at a word boundary (`truncateAtWord`). `AxisTick.lines` carries the lines; `<title>` keeps
+  the full name.
+- Tests: (1) `-0`, `-0.001`, percent and custom formatter print `0`; (2) data-table cells, totals
+  and CSV without «-0»; (3) the third step of `[4672, -156, -0, -18, 4498]` is `zero`, total color,
+  «0», nowhere «-0»; (4) at 540 px the five names are complete in ≤ 2 lines, not rotated; (5) at
+  390 px rotated and complete; (6) at 290 px cut only at word boundaries; (7) short names as before.
+
+### Long text in `kc-data-table` / `DataTable` — `wrap`, `minWidth`, `maxWidth`
+
+- `DataTableColumn.wrap?: boolean` (default `false`), `minWidth?` / `maxWidth?` (CSS lengths).
+- `th` and `td` of a wrap column get `kc-data-table__cell--wrap` (`white-space: normal`); the root
+  gets `kc-data-table--wrap` when some column wraps (rows aligned to the top). `min-width` /
+  `max-width` go inline on the `th` (and `max-width` on the `td`). CSV unchanged.
+- Tests: classes and styles with `wrap`; none without it.
+
+### Map: the consumer datum on click and the grey-swatch legend
+
+- `MapRegionView.datum` / `MapRegionClickEvent.datum?: MapDatum`: the object from `data` as it
+  came (catalog id included, e.g. `EDO. ZULIA`); `undefined` for a region without data. Applies to
+  `kc-venezuela-map` / `VenezuelaMap` and `kc-state-map` / `StateMap`.
+- `MapModel.empty` (regions without data). The grey swatch reads `mapEmptyLegendText`:
+  «Sin datos: 19 de 26» (it used to print the regions WITH data, «Sin datos · 7/26»);
+  `emptyLegendFormat?: (empty, total) => string` replaces it. Decision: when every region has data
+  the grey swatch is not drawn.
+- Tests: datum of Zulia from catalog ids, `undefined` without data, «Sin datos: 19 de 26»,
+  custom format, `empty = 0` when full.
+
+### Demos (both, same wording)
+
+- Showcase block **Lectura confiable**: «Valores finales que no se pisan» (`END_VALUES`,
+  `endLabel="both"`, no legend), «Cuadre: de lo registrado a lo que cuenta» (`BALANCE_STEPS`,
+  `BALANCE_DATA` with a real `-0`, also inside a `.phone-frame`), «Clic con tu propio dato»
+  (`CATALOG_STATES` in catalog format; the hint prints the returned `datum`) and «Diccionario de
+  indicadores» (`DICTIONARY_COLUMNS` / `DICTIONARY_ROWS`, 11 rows of 105–118 characters).
+- Playground: line «Texto final (endLabel)»; waterfall «Ejemplo: cuadre con un paso en 0 y nombres
+  largos»; data table «Columna «Nota» larga (wrap)»; map «Leyenda con los estados con datos
+  (emptyLegendFormat)» and the `datum` in the click status.
+- Demo theme: `--kc-surface: var(--card)` so sticky table headers are not white in the dark theme.

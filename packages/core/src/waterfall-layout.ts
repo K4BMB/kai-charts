@@ -2,7 +2,14 @@ import type { TooltipRow } from './bar-chart.js';
 import { barPath, type AxisTick, type Line, type Rect, type ValueLabel } from './bar-layout.js';
 import { seriesColor } from './palette.js';
 import { niceDomain, scaleLinear } from './scale.js';
-import { clampLabelX, estimateTextWidth, fitBottomLabels, round2, truncateLabel } from './text.js';
+import {
+  LINE_HEIGHT,
+  clampLabelX,
+  estimateTextWidth,
+  fitBottomLabels,
+  round2,
+  truncateLabel,
+} from './text.js';
 import { SIGN_COLORS, clamp } from './tone.js';
 import type { ChartValue, ValueFormatter } from './types.js';
 
@@ -34,7 +41,8 @@ export interface WaterfallLayoutOptions {
   fontSize?: number;
 }
 
-export type WaterfallStepKind = 'up' | 'down' | 'total' | 'missing';
+/** `zero`: an intermediate step of exactly 0 (also `-0`), drawn as a neutral line. */
+export type WaterfallStepKind = 'up' | 'down' | 'zero' | 'total' | 'missing';
 
 export interface WaterfallStepView {
   key: string;
@@ -45,7 +53,7 @@ export interface WaterfallStepView {
   value: number | null;
   /** Running total after the step (unchanged by a missing step; `null` before any data). */
   cumulative: number | null;
-  /** Formatted step value with its sign for up/down steps (`+120`, `-300`), plain for totals. */
+  /** Formatted step value with its sign for up/down steps (`+120`, `-300`), plain for totals and `0`. */
   valueText: string;
   cumulativeText: string;
   /** Bar box and path (zero-size for a missing step). */
@@ -81,6 +89,8 @@ export interface WaterfallLayout {
 const PAD = 10;
 const TICK_GAP = 6;
 const BAND_FILL = 0.6;
+/** Thickness of the neutral line of a zero step, in px. */
+const ZERO_LINE = 2;
 
 export const WATERFALL_COLORS: Required<WaterfallColors> = {
   up: SIGN_COLORS.positive,
@@ -111,7 +121,8 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
   let started = false;
   const levels = categories.map((category, index) => {
     const raw = o.data[index];
-    const value = typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+    // `-0` (e.g. `-missing` with nothing missing) is a plain zero: never «-0», never a drop.
+    const value = typeof raw === 'number' && Number.isFinite(raw) ? (raw === 0 ? 0 : raw) : null;
     if (value === null) {
       return {
         index,
@@ -141,7 +152,7 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
     return {
       index,
       category,
-      kind: value >= 0 ? ('up' as const) : ('down' as const),
+      kind: value === 0 ? ('zero' as const) : value > 0 ? ('up' as const) : ('down' as const),
       value,
       from,
       to: running,
@@ -170,12 +181,12 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
   let left = Math.max(...tickLabels.map((t) => estimateTextWidth(t, fontSize)), 0) + TICK_GAP + 2;
   const labelRoom = showValues ? fontSize + 4 : 0;
   const top = PAD + labelRoom;
-  // Step names wider than their band are rotated (fitBottomLabels) instead of cut.
+  // Step names wider than their band are split in two lines first, then rotated (in up to two
+  // lines), never cut in the middle of a word (fitBottomLabels `wrap`).
   const bandGuess = (o.width - left - PAD) / Math.max(1, count);
-  const bottomFit = fitBottomLabels(categories, bandGuess, fontSize);
+  const bottomFit = fitBottomLabels(categories, bandGuess, fontSize, { wrap: true });
   if (bottomFit.rotate) left = Math.max(left, bottomFit.reachLeft - bandGuess / 2 + 4);
-  const bottom =
-    (bottomFit.rotate ? bottomFit.height : fontSize) + TICK_GAP + PAD + (min < 0 ? labelRoom : 0);
+  const bottom = bottomFit.height + TICK_GAP + PAD + (min < 0 ? labelRoom : 0);
   const plot: Rect = {
     x: left,
     y: top,
@@ -226,8 +237,12 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
     }
     const y0 = toY(Math.max(l.from, l.to));
     const y1 = toY(Math.min(l.from, l.to));
-    const rect: Rect = { x, y: round2(y0), w: round2(thickness), h: round2(Math.max(1, y1 - y0)) };
-    const color = colors[l.kind];
+    // A zero step is a thin neutral line (total color) at the running level.
+    const rect: Rect =
+      l.kind === 'zero'
+        ? { x, y: round2(y0 - ZERO_LINE / 2), w: round2(thickness), h: ZERO_LINE }
+        : { x, y: round2(y0), w: round2(thickness), h: round2(Math.max(1, y1 - y0)) };
+    const color = l.kind === 'zero' ? colors.total : colors[l.kind];
     steps.push({
       key,
       index: l.index,
@@ -290,14 +305,30 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
   });
   const axisBottom = plot.y + plot.h + TICK_GAP + (min < 0 ? labelRoom : 0);
   const thinned = bottomFit.visible.length < count;
-  const allCategoryTicks: AxisTick[] = categories.map((category, i) =>
-    bottomFit.rotate
+  const allCategoryTicks: AxisTick[] = categories.map((category, i) => {
+    const lines = bottomFit.lines?.[i];
+    // Lines are centred on `y` by the renderers (first `dy` = −0.6em per extra line).
+    const extra = lines ? ((lines.length - 1) * LINE_HEIGHT * fontSize) / 2 : 0;
+    // Wrapped straight labels were measured to fit their band: never cut them.
+    if (bottomFit.lines && !bottomFit.rotate) {
+      return {
+        key: `c${i}`,
+        x: round2(plot.x + i * band + band / 2),
+        y: round2(axisBottom + fontSize / 2 + extra),
+        anchor: 'middle',
+        label: category,
+        ...(lines ? { lines } : {}),
+        title: category,
+      };
+    }
+    return bottomFit.rotate
       ? {
           key: `c${i}`,
           x: round2(plot.x + i * band + band / 2),
-          y: round2(axisBottom + (fontSize * 0.82) / 2),
+          y: round2(axisBottom + (fontSize * 0.82) / 2 + extra * 0.82),
           anchor: 'end',
           label: bottomFit.labels[i],
+          ...(lines ? { lines } : {}),
           rotate: bottomFit.rotate,
           title: category,
         }
@@ -314,8 +345,8 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
           anchor: 'middle',
           label: thinned ? category : truncateLabel(category, band - 4, fontSize),
           title: category,
-        },
-  );
+        };
+  });
   const shownCategories = new Set(bottomFit.visible);
   const categoryTicks = allCategoryTicks.filter((_, i) => shownCategories.has(i));
   const zero = round2(toY(0));

@@ -14,9 +14,11 @@ describe('createValueFormatter', () => {
     expect(format(0.256)).toBe('26%');
   });
 
-  it('returns a custom formatter untouched', () => {
-    const custom = (value: number) => `${value} actas`;
-    expect(createValueFormatter('es-VE', custom)).toBe(custom);
+  it('applies a custom formatter, reading -0 as 0', () => {
+    const custom = (value: number) => `${Object.is(value, -0) ? '-0' : value} actas`;
+    const format = createValueFormatter('es-VE', custom);
+    expect(format(12)).toBe('12 actas');
+    expect(format(-0)).toBe('0 actas');
   });
 });
 

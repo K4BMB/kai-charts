@@ -1,18 +1,23 @@
 export * from './types.js';
 export { KC_DEFAULTS, type KaiChartsDefaults } from './defaults.js';
 export { KC_DEFAULT_PALETTE, KC_PALETTE_SIZE, seriesColor } from './palette.js';
-export { createValueFormatter } from './format.js';
+export { createValueFormatter, withoutNegativeZero } from './format.js';
 export { niceDomain, scaleLinear, tickStep, type NiceDomain } from './scale.js';
 export {
   LABEL_ANGLE,
+  LINE_HEIGHT,
   clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
+  measureLabel,
   round2,
+  splitLines,
+  truncateAtWord,
   truncateLabel,
   visibleTickIndexes,
   wrapLabel,
   type BottomLabelFit,
+  type BottomLabelOptions,
 } from './text.js';
 export {
   MARKER_COLOR,
@@ -47,7 +52,9 @@ export {
 export {
   computeLineLayout,
   linePath,
+  spreadPositions,
   type CurveType,
+  type EndLabelMode,
   type LineAlert,
   type LineBand,
   type LineLayout,
@@ -77,6 +84,7 @@ export {
   VENEZUELA_STATES,
   VENEZUELA_VIEWBOX,
   buildMapModel,
+  mapEmptyLegendText,
   mapTooltipPlacement,
   mapTooltipRows,
   municipalityCount,

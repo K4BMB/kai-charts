@@ -40,6 +40,13 @@
   pointer-events: none;
 }
 
+/* Guide from a point to its end label when the label was moved apart from the others. */
+.kc-line__end-guide {
+  stroke: var(--kc-axis, color-mix(in srgb, currentColor 45%, transparent));
+  stroke-width: 1;
+  pointer-events: none;
+}
+
 .kc-line-chart .kc-area {
   fill-opacity: 0.12;
   pointer-events: none;

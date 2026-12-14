@@ -1,3 +1,4 @@
+import { withoutNegativeZero } from './format.js';
 import { toneColor, type Tone } from './tone.js';
 
 /** Kind of value a data-table column holds; decides formatting, alignment, sort and CSV. */
@@ -25,6 +26,14 @@ export interface DataTableColumn {
   align?: DataTableAlign;
   /** CSS width of the column (`'8rem'`, `'20%'`). */
   width?: string;
+  /**
+   * Long text in several lines (default `false`: every cell stays in one line). With a `wrap`
+   * column the rows align to the top; the CSV does not change.
+   */
+  wrap?: boolean;
+  /** CSS min / max width of the column (`'12ch'`, `'320px'`), to share the width out. */
+  minWidth?: string;
+  maxWidth?: string;
   /**
    * `badge` columns: value → tone (`success`, `warning`, `danger`, `info`, `neutral`, themed
    * by the `--kc-*` tokens with a built-in fallback) or any CSS color. Unknown values are muted.
@@ -64,6 +73,10 @@ export interface DataTableHeaderView {
   header: string;
   align: DataTableAlign;
   width?: string;
+  /** The column wraps its text (`kc-data-table__cell--wrap` on its `th` and `td`). */
+  wrap: boolean;
+  minWidth?: string;
+  maxWidth?: string;
   sorted: DataTableSortDirection | null;
   ariaSort: 'ascending' | 'descending' | 'none';
 }
@@ -73,6 +86,8 @@ export interface DataTableCellView {
   /** Formatted text (`—` for a missing value). */
   text: string;
   align: DataTableAlign;
+  /** The column wraps its text. */
+  wrap: boolean;
   /** Numeric cell below zero (drawn with `--kc-negative`). */
   negative: boolean;
   /** `null` / `undefined` / empty / non-finite value (drawn muted). */
@@ -107,6 +122,8 @@ export interface DataTableModel {
   rows: DataTableRowView[];
   /** Totals row, or `null`. */
   totals: DataTableCellView[] | null;
+  /** Some column wraps (`kc-data-table--wrap`: rows aligned to the top). */
+  wrap: boolean;
   page: DataTablePageView;
   sort: DataTableSort | null;
 }
@@ -153,6 +170,9 @@ export function buildDataTableModel(
       header: column.header,
       align: alignOf(column),
       width: column.width,
+      wrap: !!column.wrap,
+      ...(column.minWidth ? { minWidth: column.minWidth } : {}),
+      ...(column.maxWidth ? { maxWidth: column.maxWidth } : {}),
       sorted: direction,
       ariaSort: direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none',
     };
@@ -174,6 +194,7 @@ export function buildDataTableModel(
     headers,
     rows: viewRows,
     totals: buildTotals(columns, rows, options),
+    wrap: columns.some((c) => c.wrap),
     page: {
       index,
       count,
@@ -201,6 +222,7 @@ export function formatDataTableCell(
     key: column.key,
     text: EMPTY,
     align,
+    wrap: !!column.wrap,
     negative: numeric !== null && numeric < 0,
     empty,
   };
@@ -214,19 +236,28 @@ export function formatDataTableCell(
   }
   switch (type) {
     case 'number':
-      cell.text = numberFormat(locale, column.decimals ?? 0).format(numeric!);
+      cell.text = withoutNegativeZero(
+        numberFormat(locale, column.decimals ?? 0).format(numeric!),
+        numeric!,
+      );
       break;
     case 'money':
-      cell.text = formatMoney(
-        locale,
+      cell.text = withoutNegativeZero(
+        formatMoney(
+          locale,
+          numeric!,
+          currencyOf(column, row),
+          column.decimals ?? 2,
+          currencyLabels,
+        ),
         numeric!,
-        currencyOf(column, row),
-        column.decimals ?? 2,
-        currencyLabels,
       );
       break;
     case 'percent':
-      cell.text = percentFormat(locale, column.decimals ?? 2).format(numeric! / 100);
+      cell.text = withoutNegativeZero(
+        percentFormat(locale, column.decimals ?? 2).format(numeric! / 100),
+        numeric!,
+      );
       break;
     case 'date': {
       const date = dateOf(value);
@@ -330,6 +361,7 @@ function buildTotals(
       key: column.key,
       text: '',
       align,
+      wrap: !!column.wrap,
       negative: false,
       empty: true,
     };
@@ -348,6 +380,7 @@ function buildTotals(
       key: column.key,
       text: '',
       align,
+      wrap: !!column.wrap,
       negative: sum < 0,
       empty: false,
     };
@@ -376,6 +409,7 @@ function buildTotals(
     } else {
       cell.text = numberFormat(locale, column.decimals ?? 0).format(sum);
     }
+    cell.text = withoutNegativeZero(cell.text, sum);
     return cell;
   });
   if (cells[0].text === '' && cells[0].empty) {
@@ -462,12 +496,15 @@ function formatMoney(
   }
 }
 
+/** A finite number (`-0` read as `0`), or `null`. */
 function numberOf(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
-    return Number(value);
-  }
-  return null;
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : NaN;
+  return Number.isFinite(n) ? (n === 0 ? 0 : n) : null;
 }
 
 function isBlank(value: unknown): boolean {

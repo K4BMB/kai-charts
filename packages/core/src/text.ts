@@ -6,6 +6,92 @@ export function estimateTextWidth(text: string, fontSize = 12): number {
   return text.length * fontSize * GLYPH_RATIO;
 }
 
+/** Width of a glyph relative to the font size, by character class (sans-serif, ≈ Arial). */
+function glyphEm(ch: string): number {
+  if (ch === ' ') return 0.28;
+  if ("iljíì|!.,:;'’".includes(ch)) return 0.26;
+  if ('ftrI()[]-'.includes(ch)) return 0.36;
+  if ('mwMW'.includes(ch)) return 0.86;
+  if (ch >= '0' && ch <= '9') return 0.56;
+  if (ch !== ch.toLowerCase()) return 0.68;
+  return 0.55;
+}
+
+/**
+ * Closer text width in px (per character class, plus 8 % of margin for wider UI fonts). Used where
+ * a label is split in lines, so that "Registrados en la estación" fits two lines of a 540 px
+ * waterfall; `estimateTextWidth` stays the conservative default of every other decision.
+ */
+export function measureLabel(text: string, fontSize = 12): number {
+  let em = 0;
+  for (const ch of text) em += glyphEm(ch);
+  return em * fontSize * 1.08;
+}
+
+/**
+ * Word wrap into at most `maxLines` lines of `maxWidth` px, never cutting a word: `null` when the
+ * text needs more lines or a single word is wider than the line.
+ */
+export function splitLines(
+  text: string,
+  maxWidth: number,
+  fontSize = 12,
+  maxLines = 2,
+  measure: (text: string, fontSize: number) => number = measureLabel,
+): string[] | null {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return [text];
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (measure(candidate, fontSize) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (!current || measure(word, fontSize) > maxWidth) return null;
+    lines.push(current);
+    current = word;
+  }
+  lines.push(current);
+  if (lines.length > maxLines) return null;
+  return lines.length === 2 ? balanceTwoLines(words, maxWidth, fontSize, measure) : lines;
+}
+
+/** The break between two lines that makes the longer one as short as possible. */
+function balanceTwoLines(
+  words: readonly string[],
+  maxWidth: number,
+  fontSize: number,
+  measure: (text: string, fontSize: number) => number,
+): string[] {
+  let best: string[] = [];
+  let bestWidth = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const first = words.slice(0, i).join(' ');
+    const second = words.slice(i).join(' ');
+    const width = Math.max(measure(first, fontSize), measure(second, fontSize));
+    if (width <= maxWidth && width < bestWidth) {
+      best = [first, second];
+      bestWidth = width;
+    }
+  }
+  return best;
+}
+
+/** Cuts a label at a word boundary with an ellipsis (never in the middle of a word if avoidable). */
+export function truncateAtWord(text: string, maxWidth: number, fontSize = 12): string {
+  if (measureLabel(text, fontSize) <= maxWidth) return text;
+  const words = text.split(/\s+/).filter(Boolean);
+  let kept = '';
+  for (const word of words) {
+    const candidate = kept ? `${kept} ${word}` : word;
+    if (measureLabel(`${candidate}…`, fontSize) > maxWidth) break;
+    kept = candidate;
+  }
+  return kept ? `${kept}…` : truncateLabel(text, maxWidth, fontSize);
+}
+
 /** Cuts a label with an ellipsis when its estimated width exceeds `maxWidth`. */
 export function truncateLabel(text: string, maxWidth: number, fontSize = 12): string {
   // Half a pixel of tolerance: margins are sums of rounded floats (130.39999…), and a label that
@@ -38,6 +124,16 @@ export interface BottomLabelFit {
   reachLeft: number;
   /** Indexes of the labels drawn: all of them, or one of every N on a dense axis. */
   visible: number[];
+  /** `wrap` mode: the lines of each label (`undefined` for a label drawn in one line). */
+  lines?: (string[] | undefined)[];
+}
+
+export interface BottomLabelOptions {
+  /**
+   * Split a label that does not fit in up to two lines (at word boundaries) before rotating it,
+   * and rotate in up to two lines instead of cutting it (waterfall step names).
+   */
+  wrap?: boolean;
 }
 
 /** Spacing two rotated labels need so their lines do not touch (≈ 24 px at 12 px). */
@@ -54,11 +150,16 @@ export function fitBottomLabels(
   categories: readonly string[],
   band: number,
   fontSize = 12,
+  options: BottomLabelOptions = {},
 ): BottomLabelFit {
   const all = categories.map((_, i) => i);
   const widest = Math.max(0, ...categories.map((c) => estimateTextWidth(c, fontSize)));
   if (widest <= band - 4) {
     return { rotate: 0, labels: [...categories], height: fontSize, reachLeft: 0, visible: all };
+  }
+  if (options.wrap) {
+    const wrapped = wrapBottomLabels(categories, band, fontSize);
+    if (wrapped) return wrapped;
   }
   if (band >= rotatedSpacing(fontSize)) {
     const labels = categories.map((c) => truncateLabel(c, MAX_ROTATED_WIDTH, fontSize));
@@ -78,6 +179,68 @@ export function fitBottomLabels(
     height: fontSize,
     reachLeft: 0,
     visible: all.filter((i) => i % step === 0),
+  };
+}
+
+/** Line height of a label split in lines, relative to the font size (the renderers' `1.2em`). */
+export const LINE_HEIGHT = 1.2;
+
+/**
+ * `wrap` mode of `fitBottomLabels`: straight in up to two lines when every label fits its band
+ * that way; otherwise rotated in up to two lines of `MAX_ROTATED_WIDTH` (words are never cut)
+ * when the band leaves room for two rotated lines; `null` to fall back to the default rules.
+ */
+function wrapBottomLabels(
+  categories: readonly string[],
+  band: number,
+  fontSize: number,
+): BottomLabelFit | null {
+  const all = categories.map((_, i) => i);
+  const straight = categories.map((c) => splitLines(c, band - 4, fontSize, 2));
+  if (straight.every((l) => l !== null)) {
+    const twoLines = straight.some((l) => l!.length > 1);
+    return {
+      rotate: 0,
+      labels: [...categories],
+      height: fontSize + (twoLines ? LINE_HEIGHT * fontSize : 0),
+      reachLeft: 0,
+      visible: all,
+      lines: straight.map((l) => (l!.length > 1 ? l! : undefined)),
+    };
+  }
+  const rotated = categories.map(
+    (c) =>
+      splitLines(c, MAX_ROTATED_WIDTH, fontSize, 2) ?? [
+        truncateLabel(c, MAX_ROTATED_WIDTH, fontSize),
+      ],
+  );
+  const lineCount = Math.max(1, ...rotated.map((l) => l.length));
+  // Two rotated lines need the room of a second line between neighbours; without it, one rotated
+  // line cut at a word boundary.
+  const spacing =
+    rotatedSpacing(fontSize) + (lineCount - 1) * ((LINE_HEIGHT * fontSize) / ANGLE_SIN);
+  if (band < spacing) {
+    if (band < rotatedSpacing(fontSize)) return null;
+    const labels = categories.map((c) => truncateAtWord(c, MAX_ROTATED_WIDTH, fontSize));
+    const longest = Math.max(0, ...labels.map((l) => measureLabel(l, fontSize)));
+    return {
+      rotate: LABEL_ANGLE,
+      labels,
+      height: longest * ANGLE_SIN + fontSize * ANGLE_COS,
+      reachLeft: measureLabel(labels[0] ?? '', fontSize) * ANGLE_COS,
+      visible: all,
+      lines: labels.map(() => undefined),
+    };
+  }
+  const longest = Math.max(0, ...rotated.flat().map((l) => measureLabel(l, fontSize)));
+  const first = Math.max(0, ...(rotated[0] ?? ['']).map((l) => measureLabel(l, fontSize)));
+  return {
+    rotate: LABEL_ANGLE,
+    labels: rotated.map((l) => l.join(' ')),
+    height: longest * ANGLE_SIN + (fontSize + (lineCount - 1) * LINE_HEIGHT * fontSize) * ANGLE_COS,
+    reachLeft: first * ANGLE_COS,
+    visible: all,
+    lines: rotated.map((l) => (l.length > 1 ? l : undefined)),
   };
 }
 

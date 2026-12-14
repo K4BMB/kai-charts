@@ -22,6 +22,9 @@ import {
 
 export type CurveType = 'linear' | 'smooth';
 
+/** Text of the end labels of a line chart. */
+export type EndLabelMode = 'value' | 'name' | 'both';
+
 export interface LineLayoutOptions {
   width: number;
   height: number;
@@ -38,8 +41,15 @@ export interface LineLayoutOptions {
   includeZero?: boolean;
   showValueAxis?: boolean;
   showCategoryAxis?: boolean;
-  /** Print the last value of each series next to its last point. */
+  /**
+   * Print a label next to the last point of each series. Labels never overlap: they are spread
+   * apart (at least `fontSize + 2` px between centres, in the order of the values, inside the
+   * plot), a guide joins a label moved more than 4 px to its point, and the ones that do not fit
+   * are left out starting from the lowest value (they stay in the tooltip and the table).
+   */
   showEndValues?: boolean;
+  /** What the end labels say: the value (default), the series name or both (`Name · 963`). */
+  endLabel?: EndLabelMode;
   pointRadius?: number;
   fontSize?: number;
   /** Goals or limits drawn across the plot; the value axis always includes them. */
@@ -107,6 +117,8 @@ export interface LineLayout {
   /** Baseline: zero when it is inside the domain, otherwise the bottom of the plot. */
   axisLine: Line;
   endLabels: ValueLabel[];
+  /** Guides from a point to its end label when the label was moved more than 4 px. */
+  endGuides: Line[];
   baselineY: number;
   referenceLines: ReferenceLineView[];
   band: LineBand | null;
@@ -168,10 +180,13 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const tickLabels = domain.ticks.map(o.axisFormat ?? format);
 
   // 2. Margins
+  const endMode = o.endLabel ?? 'value';
+  const endText = (name: string, value: string) =>
+    endMode === 'name' ? name : endMode === 'both' ? `${name} · ${value}` : value;
   const endLabelTexts = o.showEndValues
     ? series.map((s) => {
         const last = [...s.data].reverse().find(isFiniteValue);
-        return last === undefined ? '' : format(last);
+        return last === undefined ? '' : endText(s.name, format(last));
       })
     : [];
   let left = showValueAxis ? maxWidth(tickLabels, fontSize) + TICK_GAP + 2 : PAD;
@@ -363,21 +378,51 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     x2: round2(plot.x + plot.w),
     y2: baselineY,
   };
-  const endLabels: ValueLabel[] = o.showEndValues
-    ? shapes.flatMap((s) => {
-        const last = s.points[s.points.length - 1];
-        if (!last) return [];
-        return [
-          {
-            key: `e${s.seriesIndex}`,
-            x: round2(last.x + pointRadius + 4),
-            y: last.y,
-            anchor: 'start' as const,
-            text: last.valueLabel,
-          },
-        ];
-      })
-    : [];
+  const endLabels: ValueLabel[] = [];
+  const endGuides: Line[] = [];
+  if (o.showEndValues) {
+    const ends = shapes.flatMap((s) => {
+      const last = s.points[s.points.length - 1];
+      return last ? [{ s, last }] : [];
+    });
+    const gap = fontSize + 2;
+    const lo = plot.y;
+    const hi = plot.y + plot.h;
+    const capacity = Math.max(1, Math.floor((hi - lo) / gap) + 1);
+    // The highest values win when not every label fits; then top to bottom.
+    const kept = [...ends]
+      .sort((a, b) => b.last.value - a.last.value || a.s.seriesIndex - b.s.seriesIndex)
+      .slice(0, capacity)
+      .sort((a, b) => a.last.y - b.last.y || a.s.seriesIndex - b.s.seriesIndex);
+    const ys = spreadPositions(
+      kept.map((k) => k.last.y),
+      gap,
+      lo,
+      hi,
+    );
+    kept.forEach(({ s, last }, i) => {
+      const y = round2(ys[i]);
+      const x = round2(last.x + pointRadius + 4);
+      endLabels.push({
+        key: `e${s.seriesIndex}`,
+        x,
+        y,
+        anchor: 'start',
+        text: endText(s.name, last.valueLabel),
+      });
+      if (Math.abs(y - last.y) > 4) {
+        endGuides.push({
+          key: `eg${s.seriesIndex}`,
+          x1: round2(last.x + pointRadius),
+          y1: last.y,
+          x2: round2(x - 1),
+          y2: y,
+        });
+      }
+    });
+    // Series order in the DOM, as before (positions are already resolved).
+    endLabels.sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));
+  }
 
   return {
     width: o.width,
@@ -389,12 +434,47 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     categoryTicks: showCategoryAxis ? categoryTicks : [],
     axisLine,
     endLabels,
+    endGuides,
     baselineY,
     referenceLines,
     band: bandView,
     outsideIndexes,
     alerts,
   };
+}
+
+/**
+ * Spreads ascending positions so that neighbours are at least `gap` apart inside `[lo, hi]`,
+ * moving them as little as possible: overlapping labels form a cluster centred on the mean of
+ * their wished positions. The order never changes.
+ */
+export function spreadPositions(
+  desired: readonly number[],
+  gap: number,
+  lo: number,
+  hi: number,
+): number[] {
+  type Cluster = { sum: number; count: number; start: number };
+  const place = (c: Cluster) => {
+    const ideal = c.sum / c.count - ((c.count - 1) * gap) / 2;
+    c.start = Math.min(Math.max(ideal, lo), Math.max(lo, hi - (c.count - 1) * gap));
+  };
+  const clusters: Cluster[] = [];
+  for (const d of desired) {
+    const cluster: Cluster = { sum: d, count: 1, start: d };
+    place(cluster);
+    clusters.push(cluster);
+    while (clusters.length > 1) {
+      const b = clusters[clusters.length - 1];
+      const a = clusters[clusters.length - 2];
+      if (a.start + a.count * gap <= b.start + 1e-6) break;
+      a.sum += b.sum;
+      a.count += b.count;
+      place(a);
+      clusters.pop();
+    }
+  }
+  return clusters.flatMap((c) => Array.from({ length: c.count }, (_, i) => c.start + i * gap));
 }
 
 /** SVG path through the points: straight segments or a monotone cubic spline. */

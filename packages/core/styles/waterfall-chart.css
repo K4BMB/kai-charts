@@ -45,6 +45,11 @@
   transition: opacity 120ms ease;
 }
 
+/* A step of exactly 0: a thin neutral line in the total color, neither up nor down. */
+.kc-waterfall__bar--zero {
+  shape-rendering: crispEdges;
+}
+
 .kc-waterfall__bar:hover {
   opacity: 0.85;
 }

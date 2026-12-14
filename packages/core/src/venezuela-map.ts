@@ -52,6 +52,8 @@ export interface MapRegionView extends MapRegionGeometry {
   highlighted: boolean;
   /** Projected capital (state capital / municipal seat) in viewBox px, `null` when none. */
   capitalPoint: { name: string; x: number; y: number } | null;
+  /** The consumer's own object from `data`, as it came (`undefined` without data). */
+  datum?: MapDatum;
 }
 
 export interface MapMarkerView {
@@ -81,6 +83,8 @@ export interface MapModel {
   unmatched: string[];
   /** Regions with data / total regions, e.g. "12 de 26". */
   filled: number;
+  /** Regions without data (grey): `total - filled`. */
+  empty: number;
   total: number;
   /** Capital of the whole map (the state capital on a state map) in viewBox px, `null` when none. */
   capital: { name: string; x: number; y: number } | null;
@@ -262,6 +266,20 @@ export function normalizeRegionId(input: string): string | undefined {
   return resolveRegionId(VENEZUELA_MAP, input);
 }
 
+/**
+ * Text next to the grey swatch of a map legend: it counts the GREY regions (`Sin datos: 19 de 26`).
+ * `format` replaces it (`emptyLegendFormat`). Renderers hide the swatch when every region has data.
+ */
+export function mapEmptyLegendText(
+  model: Pick<MapModel, 'empty' | 'total'>,
+  emptyText = 'Sin datos',
+  format?: (empty: number, total: number) => string,
+): string {
+  return format
+    ? format(model.empty, model.total)
+    : `${emptyText}: ${model.empty} de ${model.total}`;
+}
+
 /** Joins geometry and data: value per region, opacity scale, markers, capitals and legend. */
 export function buildMapModel(
   data: readonly MapDatum[],
@@ -276,7 +294,7 @@ export function buildMapModel(
   const highlight = new Set((options.highlight ?? []).map((h) => resolve(h) ?? h));
   const project = (lat: number, lng: number) => projectPoint(geometry.projection, lat, lng);
 
-  const values = new Map<string, { value: number | null; label?: string }>();
+  const values = new Map<string, { value: number | null; label?: string; datum: MapDatum }>();
   const unmatched: string[] = [];
   for (const datum of data) {
     const id = resolve(datum.id);
@@ -284,7 +302,11 @@ export function buildMapModel(
       unmatched.push(datum.id);
       continue;
     }
-    values.set(id, { value: isFinite(datum.value) ? datum.value : null, label: datum.label });
+    values.set(id, {
+      value: isFinite(datum.value) ? datum.value : null,
+      label: datum.label,
+      datum,
+    });
   }
 
   const present = [...values.values()].map((v) => v.value).filter(isFinite);
@@ -315,6 +337,7 @@ export function buildMapModel(
       capitalPoint: region.capital
         ? { name: region.capital.name, ...project(region.capital.lat, region.capital.lng) }
         : null,
+      ...(entry ? { datum: entry.datum } : {}),
     };
   });
 
@@ -345,6 +368,7 @@ export function buildMapModel(
     },
     unmatched,
     filled: regions.filter((r) => r.hasData).length,
+    empty: regions.filter((r) => !r.hasData).length,
     total: regions.length,
     capital: geometry.capital
       ? { name: geometry.capital.name, ...project(geometry.capital.lat, geometry.capital.lng) }

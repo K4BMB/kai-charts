@@ -74,6 +74,16 @@
   white-space: nowrap;
 }
 
+/* `wrap` columns: long text in several lines; the other cells stay in one line. */
+.kc-data-table__table .kc-data-table__cell--wrap {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.kc-data-table--wrap .kc-data-table__table td {
+  vertical-align: top;
+}
+
 .kc-data-table--dense .kc-data-table__table th,
 .kc-data-table--dense .kc-data-table__table td {
   padding: 4px 8px;
