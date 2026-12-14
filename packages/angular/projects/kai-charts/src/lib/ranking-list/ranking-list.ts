@@ -9,6 +9,8 @@ import {
   output,
 } from '@angular/core';
 import {
+  BarFill,
+  BarGradient,
   RankingItem,
   RankingRowView,
   RankingSort,
@@ -48,6 +50,9 @@ import { ItemClickEvent } from '../core/events';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-ranking',
+    '[class.kc-ranking--gradient]': "barFill() === 'gradient'",
+    '[style.--kc-gradient-from-opacity]': 'gradient()?.from ?? null',
+    '[style.--kc-gradient-to-opacity]': 'gradient()?.to ?? null',
     '[attr.role]': 'showList() ? "list" : null',
     '[attr.aria-label]': 'label() || null',
   },
@@ -67,6 +72,10 @@ export class KcRankingList {
   readonly showBars = input(true, { transform: booleanAttribute });
   /** Show the rank badge. */
   readonly showRank = input(true, { transform: booleanAttribute });
+  /** `gradient`: each bar from light (its start) to its full color (its end). */
+  readonly barFill = input<BarFill>('solid');
+  /** Opacities of the gradient start and end (default `0.35` → `1`). */
+  readonly gradient = input<Pick<BarGradient, 'from' | 'to'> | undefined>(undefined);
   /** Name of the item goals (`target`) in aria labels and the mark's title. */
   readonly targetLabel = input('Meta');
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */

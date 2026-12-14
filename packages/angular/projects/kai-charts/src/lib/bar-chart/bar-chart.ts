@@ -11,6 +11,8 @@ import {
   signal,
 } from '@angular/core';
 import {
+  BarFill,
+  BarGradient,
   ReferenceLine,
   BarMarker,
   BarShape,
@@ -52,6 +54,11 @@ import { KcTooltip } from '../core/tooltip';
 /** Counter for the ids of the hatch patterns (one per chart instance). */
 let nextPatternId = 0;
 
+/** Optional numeric input: `undefined`/empty stays unset, anything else goes through Number. */
+function optionalNumber(value: unknown): number | undefined {
+  return value == null || value === '' ? undefined : numberAttribute(value);
+}
+
 @Component({
   selector: 'kc-bar-chart',
   imports: [KcChartState, KcChartTable, KcLegend, KcTooltip],
@@ -86,6 +93,27 @@ export class KcBarChart {
   readonly showCategoryAxis = input(true, { transform: booleanAttribute });
   /** Share of each category band occupied by bars, 0.1–1. Thin bars: `0.25`. */
   readonly barWidth = input(0.7, { transform: numberAttribute });
+  /** Empty share of each category band, 0–0.9; overrides `barWidth`. */
+  readonly categoryGapRatio = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Fixed thickness of each bar (each stack), px; overrides the ratios. Capped to the band. */
+  readonly barThicknessPx = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Bounds of the thickness when it comes from the ratio, px. */
+  readonly barMinThicknessPx = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  readonly barMaxThicknessPx = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Space between the bars of one group (grouped bars), px. */
+  readonly barGapPx = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
+  /** `gradient`: every bar from light to its full color (per series: `ChartSeries.fill`). */
+  readonly fill = input<BarFill>('solid');
+  /** Direction and opacities of the gradient (`along`, `0.35` → `1`). */
+  readonly gradient = input<BarGradient | undefined>(undefined);
   /** Render the data as an accessible, printable table below the chart. */
   readonly showTable = input(false, { transform: booleanAttribute });
   /** Radius of the far-end corners of each bar (away from the baseline); base and stack seams stay square. Stacked: only the outermost segment is rounded. */
@@ -118,6 +146,8 @@ export class KcBarChart {
   readonly partialLabel = input('Parcial');
   /** Unique id of the hatch pattern of this chart. */
   protected readonly patternId = `kc-partial-${++nextPatternId}`;
+  /** Prefix of the ids of this chart's gradients (`kc-grad-N-<key>`). */
+  protected readonly gradientPrefix = this.patternId.replace('kc-partial-', 'kc-grad-');
 
   /** Emitted on click, Enter or Space over a bar. */
   readonly barClick = output<ChartPointEvent>();
@@ -184,6 +214,13 @@ export class KcBarChart {
       showValues: this.showValues(),
       barRadius: this.barRadius(),
       barWidth: this.barWidth(),
+      categoryGapRatio: this.categoryGapRatio(),
+      barThicknessPx: this.barThicknessPx(),
+      barMinThicknessPx: this.barMinThicknessPx(),
+      barMaxThicknessPx: this.barMaxThicknessPx(),
+      barGapPx: this.barGapPx(),
+      fill: this.fill(),
+      gradient: this.gradient(),
       showValueAxis: this.showValueAxis(),
       showCategoryAxis: this.showCategoryAxis(),
       categories: this.categories(),

@@ -9,6 +9,8 @@ import {
   output,
 } from '@angular/core';
 import {
+  BarFill,
+  BarGradient,
   ProgressItem,
   ValueFormat,
   buildProgressRows,
@@ -45,6 +47,9 @@ import { ItemClickEvent } from '../core/events';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-progress',
+    '[class.kc-progress--gradient]': "barFill() === 'gradient'",
+    '[style.--kc-gradient-from-opacity]': 'gradient()?.from ?? null',
+    '[style.--kc-gradient-to-opacity]': 'gradient()?.to ?? null',
     '[attr.role]': 'showList() ? "list" : null',
     '[attr.aria-label]': 'label() || null',
   },
@@ -60,6 +65,10 @@ export class KcProgressList {
   });
   /** Print the formatted value at the right of each label. */
   readonly showValues = input(true, { transform: booleanAttribute });
+  /** `gradient`: each bar from light (its start) to its full color (its end). */
+  readonly barFill = input<BarFill>('solid');
+  /** Opacities of the gradient start and end (default `0.35` → `1`). */
+  readonly gradient = input<Pick<BarGradient, 'from' | 'to'> | undefined>(undefined);
   /** Name of the row goals (`target`) in aria labels and the mark's title. */
   readonly targetLabel = input('Meta');
   /** Name of the projection at the close (`projected`). */

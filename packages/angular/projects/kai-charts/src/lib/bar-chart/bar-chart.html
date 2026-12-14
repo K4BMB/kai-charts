@@ -14,21 +14,36 @@
       [attr.aria-label]="label() || null"
       (mouseleave)="hideTooltip()"
     >
-      @if (l.partialPattern; as pattern) {
+      @if (l.partialPattern || l.gradients.length) {
         <defs>
-          <pattern
-            [attr.id]="patternId"
-            patternUnits="userSpaceOnUse"
-            [attr.width]="pattern.size"
-            [attr.height]="pattern.size"
-            [attr.patternTransform]="'rotate(' + pattern.angle + ')'"
-          >
-            <rect
-              class="kc-partial-pattern__stripe"
-              [attr.width]="pattern.stripe"
+          @if (l.partialPattern; as pattern) {
+            <pattern
+              [attr.id]="patternId"
+              patternUnits="userSpaceOnUse"
+              [attr.width]="pattern.size"
               [attr.height]="pattern.size"
-            />
-          </pattern>
+              [attr.patternTransform]="'rotate(' + pattern.angle + ')'"
+            >
+              <rect
+                class="kc-partial-pattern__stripe"
+                [attr.width]="pattern.stripe"
+                [attr.height]="pattern.size"
+              />
+            </pattern>
+          }
+          @for (g of l.gradients; track g.key) {
+            <linearGradient
+              class="kc-bar-gradient"
+              [attr.id]="gradientPrefix + '-' + g.key"
+              [attr.x1]="g.x1"
+              [attr.y1]="g.y1"
+              [attr.x2]="g.x2"
+              [attr.y2]="g.y2"
+            >
+              <stop offset="0" [style.stop-color]="g.color" [attr.stop-opacity]="g.from" />
+              <stop offset="1" [style.stop-color]="g.color" [attr.stop-opacity]="g.to" />
+            </linearGradient>
+          }
         </defs>
       }
       @if (showGrid()) {
@@ -79,7 +94,9 @@
           class="kc-bar"
           [class.kc-bar--partial]="bar.partial"
           [attr.d]="bar.d"
-          [style.fill]="bar.color"
+          [style.fill]="
+            bar.gradient ? 'url(#' + gradientPrefix + '-' + bar.gradient + ')' : bar.color
+          "
           [style.stroke]="bar.partial ? bar.color : null"
           [attr.data-series]="bar.seriesIndex"
           [attr.data-category]="bar.categoryIndex"
