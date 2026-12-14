@@ -62,6 +62,7 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
     class: 'kc-chart kc-data-table',
     '[class.kc-data-table--sticky]': 'stickyHeader()',
     '[class.kc-data-table--dense]': 'dense()',
+    '[class.kc-data-table--wrap]': 'model().wrap',
   },
 })
 export class KcDataTable {

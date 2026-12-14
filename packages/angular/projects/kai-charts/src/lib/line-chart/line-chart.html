@@ -104,6 +104,15 @@
           />
         }
       }
+      @for (g of l.endGuides; track g.key) {
+        <line
+          class="kc-line__end-guide"
+          [attr.x1]="g.x1"
+          [attr.y1]="g.y1"
+          [attr.x2]="g.x2"
+          [attr.y2]="g.y2"
+        />
+      }
       @for (v of l.endLabels; track v.key) {
         <text class="kc-value" [attr.x]="v.x" [attr.y]="v.y" [attr.text-anchor]="v.anchor">
           {{ v.text }}

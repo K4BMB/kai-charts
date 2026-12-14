@@ -87,11 +87,11 @@
         <span class="kc-map__legend-min">{{ m.legend.minText }}</span>
         <span class="kc-map__legend-bar"></span>
         <span class="kc-map__legend-max">{{ m.legend.maxText }}</span>
-        <span class="kc-map__legend-empty"
-          ><i class="kc-map__legend-swatch"></i>{{ emptyLabel() }} · {{ m.filled }}/{{
-            m.total
-          }}</span
-        >
+        @if (m.empty > 0) {
+          <span class="kc-map__legend-empty"
+            ><i class="kc-map__legend-swatch"></i>{{ emptyLegendText() }}</span
+          >
+        }
       </div>
     }
     @if (showTable()) {

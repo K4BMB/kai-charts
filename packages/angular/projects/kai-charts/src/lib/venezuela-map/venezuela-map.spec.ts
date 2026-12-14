@@ -144,8 +144,8 @@ describe('KcVenezuelaMap', () => {
     zulia.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     region('VE-K').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(events).toEqual([
-      { id: 'VE-V', name: 'Zulia', value: 5260 },
-      { id: 'VE-V', name: 'Zulia', value: 5260 },
+      expect.objectContaining({ id: 'VE-V', name: 'Zulia', value: 5260 }),
+      expect.objectContaining({ id: 'VE-V', name: 'Zulia', value: 5260 }),
       { id: 'VE-K', name: 'Lara', value: null },
     ]);
   });
@@ -171,7 +171,7 @@ describe('KcVenezuelaMap', () => {
     fixture.detectChanges();
     expect(text('.kc-map__legend-min')).toBe('3.830');
     expect(text('.kc-map__legend-max')).toBe('5.260');
-    expect(text('.kc-map__legend-empty')).toBe('Sin datos · 3/26');
+    expect(text('.kc-map__legend-empty')).toBe('Sin datos: 23 de 26');
 
     fixture.componentRef.setInput('data', []);
     fixture.detectChanges();

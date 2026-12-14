@@ -21,6 +21,7 @@ import {
   ValueFormat,
   buildMapModel,
   createValueFormatter,
+  mapEmptyLegendText,
   mapTooltipPlacement,
   mapTooltipRows,
   regionAnchor,
@@ -37,6 +38,8 @@ export interface MapRegionClickEvent {
   value: number | null;
   /** INE municipality code on a state map (`2313`); `undefined` on the national map. */
   code?: string;
+  /** The consumer's own object from `data`, with its `id` (`undefined` without data). */
+  datum?: MapDatum;
 }
 
 /** What the template renders: the skeleton, an empty message or the map itself. */
@@ -89,6 +92,10 @@ export abstract class KcRegionMapBase {
   readonly valueHeader = input('Valor');
   /** Tooltip/table text for regions without data (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
+  /** Text of the grey legend swatch (default `Sin datos: 19 de 26`, the regions WITHOUT data). */
+  readonly emptyLegendFormat = input<((empty: number, total: number) => string) | undefined>(
+    undefined,
+  );
   /** Opacity of the lowest value; the highest is always 1. */
   readonly minOpacity = input(0.18, { transform: numberAttribute });
   /** Accessible name of the svg; also used as the table caption. */
@@ -156,6 +163,9 @@ export abstract class KcRegionMapBase {
   });
 
   protected readonly tableCategories = computed(() => this.model().regions.map((r) => r.name));
+  protected readonly emptyLegendText = computed(() =>
+    mapEmptyLegendText(this.model(), this.emptyLabel(), this.emptyLegendFormat()),
+  );
   protected readonly tableSeries = computed<ChartSeries[]>(() => [
     { name: this.valueHeader(), data: this.model().regions.map((r) => r.value) },
   ]);
@@ -218,6 +228,7 @@ export abstract class KcRegionMapBase {
       name: region.name,
       value: region.value,
       ...(region.code !== undefined ? { code: region.code } : {}),
+      ...(region.datum ? { datum: region.datum } : {}),
     });
   }
 

@@ -18,6 +18,7 @@ import {
   ChartPointEvent,
   ChartSeries,
   CurveType,
+  EndLabelMode,
   LinePoint,
   TooltipState,
   ValueFormat,
@@ -83,6 +84,8 @@ export class KcLineChart {
   readonly showCategoryAxis = input(true, { transform: booleanAttribute });
   /** Print the last value of each series next to its last point. */
   readonly showEndValues = input(false, { transform: booleanAttribute });
+  /** What the end labels say: `value` (default), `name` or `both` (`Name · 963`). */
+  readonly endLabel = input<EndLabelMode>('value');
   /** Radius of the points in px (they stay focusable even when tiny). */
   readonly pointRadius = input(3, { transform: numberAttribute });
   /** Render the data as an accessible, printable table below the chart. */
@@ -157,6 +160,7 @@ export class KcLineChart {
       showValueAxis: this.showValueAxis(),
       showCategoryAxis: this.showCategoryAxis(),
       showEndValues: this.showEndValues(),
+      endLabel: this.endLabel(),
       pointRadius: this.pointRadius(),
       referenceLines: this.referenceLines(),
       reference: this.reference(),

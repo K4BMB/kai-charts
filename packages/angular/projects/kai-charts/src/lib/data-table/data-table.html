@@ -29,7 +29,10 @@
             <th
               scope="col"
               [class]="'kc-align--' + header.align"
+              [class.kc-data-table__cell--wrap]="header.wrap"
               [style.width]="header.width ?? null"
+              [style.min-width]="header.minWidth ?? null"
+              [style.max-width]="header.maxWidth ?? null"
               [attr.aria-sort]="sortable() ? header.ariaSort : null"
             >
               @if (sortable()) {
@@ -65,6 +68,8 @@
                 [class]="'kc-data-table__cell kc-align--' + cell.align"
                 [class.kc-data-table__cell--negative]="cell.negative"
                 [class.kc-data-table__cell--empty]="cell.empty"
+                [class.kc-data-table__cell--wrap]="cell.wrap"
+                [style.max-width]="m.headers[$index].maxWidth ?? null"
               >
                 @if (cell.badgeColor) {
                   <span class="kc-data-table__badge" [style.--kc-badge-color]="cell.badgeColor">{{
@@ -89,6 +94,7 @@
               <td
                 [class]="'kc-data-table__cell kc-align--' + cell.align"
                 [class.kc-data-table__cell--negative]="cell.negative"
+                [class.kc-data-table__cell--wrap]="cell.wrap"
                 [attr.title]="cell.title ?? null"
               >
                 {{ cell.text }}
