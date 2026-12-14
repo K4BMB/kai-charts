@@ -1,6 +1,7 @@
 import { AxisTick, Line, Rect, ResolvedSeries, ValueLabel } from './bar-layout.js';
 import { niceDomain, scaleLinear } from './scale.js';
 import {
+  clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
   round2,
@@ -8,6 +9,16 @@ import {
   visibleTickIndexes,
 } from './text.js';
 import { ChartValue, ValueFormatter } from './types.js';
+import {
+  consecutiveRuns,
+  layoutReferenceLines,
+  referenceBandRanges,
+  referenceValues,
+  type BandRange,
+  type ReferenceBand,
+  type ReferenceLine,
+  type ReferenceLineView,
+} from './reference.js';
 
 export type CurveType = 'linear' | 'smooth';
 
@@ -31,6 +42,30 @@ export interface LineLayoutOptions {
   showEndValues?: boolean;
   pointRadius?: number;
   fontSize?: number;
+  /** Goals or limits drawn across the plot; the value axis always includes them. */
+  referenceLines?: readonly ReferenceLine[];
+  /** Series that acts as «expected» and its tolerance: a band around it. */
+  reference?: ReferenceBand | null;
+  /** N consecutive points of a series outside the band are joined by an alert segment. */
+  consecutiveAlert?: number | null;
+}
+
+/** Band around the reference series (`ranges[i]` is `null` where the reference is missing). */
+export interface LineBand {
+  seriesIndex: number;
+  color: string;
+  /** Translucent area; `null` when no stretch of two or more points has a reference. */
+  d: string | null;
+  ranges: (BandRange | null)[];
+}
+
+/** Sustained alert: `from`…`to` (category indexes) of one series, all outside the band. */
+export interface LineAlert {
+  key: string;
+  seriesIndex: number;
+  from: number;
+  to: number;
+  d: string;
 }
 
 export interface LinePoint {
@@ -45,6 +80,8 @@ export interface LinePoint {
   color: string;
   x: number;
   y: number;
+  /** Outside the reference band (never for the reference series itself). */
+  outside: boolean;
 }
 
 export interface LineSeriesShape {
@@ -71,6 +108,11 @@ export interface LineLayout {
   axisLine: Line;
   endLabels: ValueLabel[];
   baselineY: number;
+  referenceLines: ReferenceLineView[];
+  band: LineBand | null;
+  /** Category indexes where some series is outside the band, ascending. */
+  outsideIndexes: number[];
+  alerts: LineAlert[];
 }
 
 const PAD = 10;
@@ -98,6 +140,24 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       max = Math.max(max, value);
       if (!Number.isInteger(value)) integer = false;
     }
+  }
+  // The band (reference ± tolerance) and the reference lines share the value scale.
+  const refSeries = o.reference
+    ? series.find((s) =>
+        typeof o.reference!.series === 'number'
+          ? s.index === o.reference!.series
+          : s.name === o.reference!.series,
+      )
+    : undefined;
+  const ranges = refSeries ? referenceBandRanges(o.reference!, refSeries.data) : [];
+  const extra = [
+    ...referenceValues(o.referenceLines),
+    ...ranges.flatMap((r) => (r ? [r.lo, r.hi] : [])),
+  ];
+  for (const value of extra) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+    if (!Number.isInteger(value)) integer = false;
   }
   if (!Number.isFinite(min)) {
     min = 0;
@@ -156,6 +216,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
         continue;
       }
       const valueLabel = format(value);
+      const range = s === refSeries ? null : ranges[i];
       const point: LinePoint = {
         key: `${s.index}-${i}`,
         seriesIndex: s.index,
@@ -171,6 +232,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
         color: s.color,
         x: xFor(i),
         y: yFor(value),
+        outside: !!range && (value < range.lo || value > range.hi),
       };
       points.push(point);
       run.push(point);
@@ -216,7 +278,8 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   });
   const valueTicks = allValueTicks.filter((_, i) => shownTicks.has(i));
   const band = n > 1 ? step : plot.w;
-  const categoryTicks: AxisTick[] = categories.map((category, i) =>
+  const thinned = showCategoryAxis && bottomFit.visible.length < categories.length;
+  const allCategoryTicks: AxisTick[] = categories.map((category, i) =>
     bottomFit.rotate
       ? {
           key: `c${i}`,
@@ -229,13 +292,70 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
         }
       : {
           key: `c${i}`,
-          x: xFor(i),
+          x: thinned
+            ? clampLabelX(xFor(i), estimateTextWidth(category, fontSize), o.width)
+            : xFor(i),
           y: round2(plot.y + plot.h + TICK_GAP + fontSize / 2),
           anchor: 'middle',
-          label: truncateLabel(category, band - 4, fontSize),
+          label: thinned ? category : truncateLabel(category, band - 4, fontSize),
           title: category,
         },
   );
+  // A dense axis (e.g. 90 days) draws one label of every N; tooltips keep every point.
+  const shownCategories = new Set(bottomFit.visible);
+  const categoryTicks = allCategoryTicks.filter((_, i) => shownCategories.has(i));
+  // Reference lines, the band around the reference series and sustained alerts.
+  const referenceLines = layoutReferenceLines(o.referenceLines, {
+    plot,
+    horizontal: false,
+    toPx: yFor,
+    format,
+    width: o.width,
+    fontSize,
+  });
+  let bandView: LineBand | null = null;
+  if (refSeries) {
+    const runs: number[][] = [];
+    let current: number[] = [];
+    ranges.forEach((r, i) => {
+      if (r) current.push(i);
+      else if (current.length) {
+        runs.push(current);
+        current = [];
+      }
+    });
+    if (current.length) runs.push(current);
+    const d = runs
+      .filter((r) => r.length > 1)
+      .map((r) => {
+        const upper = r.map((i) => `${xFor(i)} ${yFor(ranges[i]!.hi)}`);
+        const lower = [...r].reverse().map((i) => `${xFor(i)} ${yFor(ranges[i]!.lo)}`);
+        return `M${upper.join('L')}L${lower.join('L')}Z`;
+      })
+      .join(' ');
+    bandView = { seriesIndex: refSeries.index, color: refSeries.color, d: d || null, ranges };
+  }
+  const outside = new Set<number>();
+  const alerts: LineAlert[] = [];
+  const alertAfter = o.consecutiveAlert && o.consecutiveAlert > 0 ? o.consecutiveAlert : null;
+  for (const shape of shapes) {
+    const byCategory = new Map(shape.points.map((p) => [p.categoryIndex, p]));
+    for (const p of shape.points) if (p.outside) outside.add(p.categoryIndex);
+    if (!alertAfter) continue;
+    const flags = categories.map((_, i) => byCategory.get(i)?.outside ?? false);
+    for (const [from, to] of consecutiveRuns(flags, alertAfter)) {
+      const run = shape.points.filter((p) => p.categoryIndex >= from && p.categoryIndex <= to);
+      alerts.push({
+        key: `a${shape.seriesIndex}-${from}`,
+        seriesIndex: shape.seriesIndex,
+        from,
+        to,
+        d: linePath(run, 'linear'),
+      });
+    }
+  }
+  const outsideIndexes = [...outside].sort((a, b) => a - b);
+
   const axisLine: Line = {
     key: 'axis',
     x1: plot.x,
@@ -270,6 +390,10 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     axisLine,
     endLabels,
     baselineY,
+    referenceLines,
+    band: bandView,
+    outsideIndexes,
+    alerts,
   };
 }
 

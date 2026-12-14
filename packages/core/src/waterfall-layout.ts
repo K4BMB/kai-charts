@@ -2,7 +2,7 @@ import type { TooltipRow } from './bar-chart.js';
 import { barPath, type AxisTick, type Line, type Rect, type ValueLabel } from './bar-layout.js';
 import { seriesColor } from './palette.js';
 import { niceDomain, scaleLinear } from './scale.js';
-import { estimateTextWidth, fitBottomLabels, round2, truncateLabel } from './text.js';
+import { clampLabelX, estimateTextWidth, fitBottomLabels, round2, truncateLabel } from './text.js';
 import { SIGN_COLORS, clamp } from './tone.js';
 import type { ChartValue, ValueFormatter } from './types.js';
 
@@ -22,6 +22,8 @@ export interface WaterfallLayoutOptions {
   /** Steps drawn from zero in the total color (default: first and last). */
   totalIndexes?: readonly number[];
   format: ValueFormatter;
+  /** Formatter of the value-axis ticks only (default `format`): compact amounts on the axis. */
+  axisFormat?: ValueFormatter;
   /** Value label on every bar (default `true`). */
   showValues?: boolean;
   colors?: WaterfallColors;
@@ -164,7 +166,7 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
   }
   const tickCount = clamp(Math.round(o.height / 60), 2, 8);
   const domain = niceDomain(min, max, tickCount, integer);
-  const tickLabels = domain.ticks.map(format);
+  const tickLabels = domain.ticks.map(o.axisFormat ?? format);
   let left = Math.max(...tickLabels.map((t) => estimateTextWidth(t, fontSize)), 0) + TICK_GAP + 2;
   const labelRoom = showValues ? fontSize + 4 : 0;
   const top = PAD + labelRoom;
@@ -287,7 +289,8 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
     };
   });
   const axisBottom = plot.y + plot.h + TICK_GAP + (min < 0 ? labelRoom : 0);
-  const categoryTicks: AxisTick[] = categories.map((category, i) =>
+  const thinned = bottomFit.visible.length < count;
+  const allCategoryTicks: AxisTick[] = categories.map((category, i) =>
     bottomFit.rotate
       ? {
           key: `c${i}`,
@@ -300,13 +303,21 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
         }
       : {
           key: `c${i}`,
-          x: round2(plot.x + i * band + band / 2),
+          x: thinned
+            ? clampLabelX(
+                plot.x + i * band + band / 2,
+                estimateTextWidth(category, fontSize),
+                o.width,
+              )
+            : round2(plot.x + i * band + band / 2),
           y: round2(axisBottom + fontSize / 2),
           anchor: 'middle',
-          label: truncateLabel(category, band - 4, fontSize),
+          label: thinned ? category : truncateLabel(category, band - 4, fontSize),
           title: category,
         },
   );
+  const shownCategories = new Set(bottomFit.visible);
+  const categoryTicks = allCategoryTicks.filter((_, i) => shownCategories.has(i));
   const zero = round2(toY(0));
   return {
     width: o.width,

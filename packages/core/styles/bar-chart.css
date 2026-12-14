@@ -59,3 +59,37 @@
     transition: none;
   }
 }
+
+/* Reference lines (goals, limits): dashed, labelled, never in the legend. */
+.kc-reference {
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  fill: none;
+  pointer-events: none;
+}
+
+.kc-reference__label {
+  font-size: 0.92em;
+  font-weight: 600;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Markers on the bar scale (p90 over a median bar). */
+.kc-marker {
+  pointer-events: none;
+}
+
+.kc-marker--tick {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.kc-marker--diamond {
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 1;
+}

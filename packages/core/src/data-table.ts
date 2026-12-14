@@ -55,6 +55,8 @@ export interface DataTableOptions {
   totalLabel?: string;
   /** Tooltip of a money total that mixes currencies. Default `Monedas mixtas`. */
   mixedCurrencyText?: string;
+  /** Text printed instead of the `Intl` symbol of a currency, e.g. `{ VES: 'Bs' }` (default `Bs.S`). */
+  currencyLabels?: Readonly<Record<string, string>>;
 }
 
 export interface DataTableHeaderView {
@@ -162,7 +164,9 @@ export function buildDataTableModel(
       key: id === null || id === undefined || id === '' ? String(original) : String(id),
       index: original,
       row,
-      cells: columns.map((column) => formatDataTableCell(column, row[column.key], row, locale)),
+      cells: columns.map((column) =>
+        formatDataTableCell(column, row[column.key], row, locale, options.currencyLabels),
+      ),
     };
   });
 
@@ -187,6 +191,7 @@ export function formatDataTableCell(
   value: unknown,
   row: DataTableRow,
   locale: string,
+  currencyLabels?: Readonly<Record<string, string>>,
 ): DataTableCellView {
   const type = column.type ?? 'text';
   const align = alignOf(column);
@@ -212,7 +217,13 @@ export function formatDataTableCell(
       cell.text = numberFormat(locale, column.decimals ?? 0).format(numeric!);
       break;
     case 'money':
-      cell.text = formatMoney(locale, numeric!, currencyOf(column, row), column.decimals ?? 2);
+      cell.text = formatMoney(
+        locale,
+        numeric!,
+        currencyOf(column, row),
+        column.decimals ?? 2,
+        currencyLabels,
+      );
       break;
     case 'percent':
       cell.text = percentFormat(locale, column.decimals ?? 2).format(numeric! / 100);
@@ -358,6 +369,7 @@ function buildTotals(
         sum,
         column.currency ?? [...currencies][0],
         column.decimals ?? 2,
+        options.currencyLabels,
       );
     } else if (column.type === 'percent') {
       cell.text = percentFormat(locale, column.decimals ?? 2).format(sum / 100);
@@ -416,16 +428,21 @@ function percentFormat(locale: string, decimals: number): Intl.NumberFormat {
   );
 }
 
-/** Currency format; an unknown ISO code falls back to the number followed by the code. */
+/**
+ * Currency format; `labels` replaces the `Intl` symbol (`{ VES: 'Bs' }`: `Bs 1.234,50`). An
+ * unknown ISO code falls back to the number followed by its label or code.
+ */
 function formatMoney(
   locale: string,
   value: number,
   currency: string | undefined,
   decimals: number,
+  labels?: Readonly<Record<string, string>>,
 ): string {
   if (!currency) return numberFormat(locale, decimals).format(value);
+  const label = labels?.[currency];
   try {
-    return cached(
+    const format = cached(
       `c|${locale}|${currency}|${decimals}`,
       () =>
         new Intl.NumberFormat(locale, {
@@ -434,9 +451,14 @@ function formatMoney(
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals,
         }),
-    ).format(value);
+    );
+    if (label === undefined) return format.format(value);
+    return format
+      .formatToParts(value)
+      .map((part) => (part.type === 'currency' ? label : part.value))
+      .join('');
   } catch {
-    return `${numberFormat(locale, decimals).format(value)} ${currency}`;
+    return `${numberFormat(locale, decimals).format(value)} ${label ?? currency}`;
   }
 }
 

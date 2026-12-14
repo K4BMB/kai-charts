@@ -1,5 +1,6 @@
 /** Preset periods of `kc-period-picker` / `PeriodPicker`. */
-export type PeriodPreset = 'week' | 'fortnight' | 'month' | 'quarter' | 'year' | 'custom';
+export type PeriodPreset =
+  'week' | 'fortnight' | 'month' | 'quarter' | 'year' | 'last30' | 'last90' | 'custom';
 
 /** A date range with ISO `YYYY-MM-DD` ends, both included. */
 export interface PeriodValue {
@@ -35,8 +36,18 @@ export const PERIOD_PRESET_LABELS: Readonly<Record<PeriodPreset, string>> = {
   month: 'Mes',
   quarter: 'Trimestre',
   year: 'Año',
+  last30: 'Últimos 30 días',
+  last90: 'Últimos 90 días',
   custom: 'Personalizado',
 };
+
+/** Rolling presets (not in the default chips): the N days that end today. */
+export const PERIOD_ROLLING_PRESETS: readonly PeriodPreset[] = ['last30', 'last90'];
+
+/** `last30` / `last90`: a window that always ends on the anchor day (today for the chips). */
+export function isRollingPreset(preset: PeriodPreset): boolean {
+  return preset === 'last30' || preset === 'last90';
+}
 
 /** Local `Date` of an ISO day (no UTC shift), `null` when invalid. */
 export function parseIsoDate(iso: string): Date | null {
@@ -103,6 +114,10 @@ export function periodRange(
     }
     case 'year':
       return range(new Date(y, 0, 1), new Date(y, 11, 31));
+    case 'last30':
+      return range(new Date(y, m, d - 29), new Date(y, m, d));
+    case 'last90':
+      return range(new Date(y, m, d - 89), new Date(y, m, d));
     default:
       return range(day, day);
   }
@@ -117,7 +132,7 @@ export function currentPeriod(
   return periodRange(preset === 'custom' ? 'month' : preset, today, options);
 }
 
-/** The previous (`-1`) or next (`+1`) period; `custom` moves by its own length. */
+/** The previous (`-1`) or next (`+1`) period; `custom` and rolling presets move by their length. */
 export function shiftPeriod(
   value: PeriodValue,
   preset: PeriodPreset,

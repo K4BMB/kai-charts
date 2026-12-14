@@ -43,3 +43,16 @@
   height: 10px;
   border-radius: 2px;
 }
+
+/* Swatches of bar markers: a short line (tick) or a small rhombus (diamond). */
+.kc-legend__swatch--tick {
+  height: 3px;
+  border-radius: 2px;
+}
+
+.kc-legend__swatch--diamond {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+}

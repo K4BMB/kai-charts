@@ -5,6 +5,7 @@ export { createValueFormatter } from './format.js';
 export { niceDomain, scaleLinear, tickStep, type NiceDomain } from './scale.js';
 export {
   LABEL_ANGLE,
+  clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
   round2,
@@ -14,10 +15,13 @@ export {
   type BottomLabelFit,
 } from './text.js';
 export {
+  MARKER_COLOR,
   barPath,
   computeBarLayout,
   type AxisTick,
   type BarEnd,
+  type BarMarker,
+  type BarMarkerView,
   type BarLayout,
   type BarLayoutOptions,
   type BarShape,
@@ -34,6 +38,7 @@ export {
   isLegendVisible,
   resolveSeries,
   toLegendItems,
+  toMarkerLegendItems,
   toggleHidden,
   type LegendItem,
   type TooltipRow,
@@ -43,6 +48,8 @@ export {
   computeLineLayout,
   linePath,
   type CurveType,
+  type LineAlert,
+  type LineBand,
   type LineLayout,
   type LineLayoutOptions,
   type LinePoint,
@@ -157,8 +164,10 @@ export {
 export {
   PERIOD_PRESETS,
   PERIOD_PRESET_LABELS,
+  PERIOD_ROLLING_PRESETS,
   currentPeriod,
   detectPeriodPreset,
+  isRollingPreset,
   isoWeek,
   parseIsoDate,
   periodDays,
@@ -183,3 +192,15 @@ export {
   type FunnelStep,
   type FunnelStepView,
 } from './funnel-layout.js';
+export {
+  REFERENCE_COLOR,
+  bandTooltipRow,
+  consecutiveRuns,
+  layoutReferenceLines,
+  referenceBandRanges,
+  referenceValues,
+  type BandRange,
+  type ReferenceBand,
+  type ReferenceLine,
+  type ReferenceLineView,
+} from './reference.js';

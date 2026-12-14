@@ -1,5 +1,6 @@
 import { niceDomain, scaleLinear } from './scale.js';
 import {
+  clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
   round2,
@@ -8,6 +9,12 @@ import {
   wrapLabel,
 } from './text.js';
 import { SIGN_COLORS } from './tone.js';
+import {
+  layoutReferenceLines,
+  referenceValues,
+  type ReferenceLine,
+  type ReferenceLineView,
+} from './reference.js';
 import { ChartValue, ValueFormatter } from './types.js';
 
 /** A series with its original index and resolved CSS color. */
@@ -44,7 +51,43 @@ export interface BarLayoutOptions {
   showValueAxis?: boolean;
   /** Hide category labels and shrink their margin. */
   showCategoryAxis?: boolean;
+  /** Goals or limits drawn across the plot; the value axis always includes them. */
+  referenceLines?: readonly ReferenceLine[];
+  /** Per-category marks on the value scale (e.g. a p90 over a median bar). */
+  markers?: readonly BarMarker[];
 }
+
+/** Marks aligned with the categories, on the same scale as the bars (`null` = no mark). */
+export interface BarMarker {
+  name: string;
+  data: readonly ChartValue[];
+  /** Default `--kc-marker` (the text color). */
+  color?: string;
+  /** `tick`: a line across the category; `diamond`: a small rhombus. Default `tick`. */
+  shape?: 'tick' | 'diamond';
+}
+
+export interface BarMarkerView {
+  key: string;
+  markerIndex: number;
+  categoryIndex: number;
+  name: string;
+  category: string;
+  value: number;
+  valueText: string;
+  color: string;
+  shape: 'tick' | 'diamond';
+  /** Tick: the segment across the category group; diamond: its path. */
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  d: string;
+  ariaLabel: string;
+}
+
+/** Default color of bar markers. */
+export const MARKER_COLOR = 'var(--kc-marker, var(--kc-text, currentColor))';
 
 export interface Rect {
   x: number;
@@ -113,6 +156,8 @@ export interface BarLayout {
   categoryTicks: AxisTick[];
   axisLine: Line;
   valueLabels: ValueLabel[];
+  referenceLines: ReferenceLineView[];
+  markers: BarMarkerView[];
 }
 
 const PAD = 10;
@@ -158,6 +203,16 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
       min = Math.min(min, negative);
       max = Math.max(max, positive);
     }
+  }
+  // Reference lines and markers share the scale of the bars.
+  const extra = [
+    ...referenceValues(o.referenceLines),
+    ...(o.markers ?? []).flatMap((m) => m.data.filter(isFiniteValue)),
+  ];
+  for (const value of extra) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+    if (!Number.isInteger(value)) integer = false;
   }
   const valueAxisLength = horizontal ? o.width : o.height;
   const tickCount = clamp(Math.round(valueAxisLength / (horizontal ? 110 : 60)), 2, 8);
@@ -348,7 +403,8 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   const valueTicks = allValueTicks.filter((_, i) => shownTicks.has(i));
   // Category labels move away from the baseline when negative value labels need the space.
   const categoryShift = negativeLabelRoom ? (horizontal ? valueLabelWidth + 4 : fontSize + 4) : 0;
-  const categoryTicks: AxisTick[] = categories.map((category, i) => {
+  const thinned = !horizontal && showCategoryAxis && bottomFit.visible.length < categoryCount;
+  const allCategoryTicks: AxisTick[] = categories.map((category, i) => {
     const center = round2(bandOrigin + i * band + band / 2);
     if (horizontal) {
       const lines = wrapped?.[i];
@@ -378,12 +434,62 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
         }
       : {
           key: `c${i}`,
-          x: center,
+          x: thinned ? clampLabelX(center, estimateTextWidth(category, fontSize), o.width) : center,
           y: round2(y + fontSize / 2),
           anchor: 'middle',
-          label: truncateLabel(category, band - 4, fontSize),
+          label: thinned ? category : truncateLabel(category, band - 4, fontSize),
           title: category,
         };
+  });
+  // Dense axes draw one label of every N (bottom: fitBottomLabels; left: by row height).
+  const shownCategories = new Set(
+    horizontal
+      ? visibleTickIndexes(categoryCount, band, fontSize)
+      : showCategoryAxis
+        ? bottomFit.visible
+        : categories.map((_, i) => i),
+  );
+  const categoryTicks = allCategoryTicks.filter((_, i) => shownCategories.has(i));
+  const referenceLines = layoutReferenceLines(o.referenceLines, {
+    plot,
+    horizontal,
+    toPx,
+    format,
+    width: o.width,
+    fontSize,
+  });
+  // Markers: a tick across the category group (or a rhombus) at the value of the mark.
+  const markers: BarMarkerView[] = [];
+  (o.markers ?? []).forEach((marker, mi) => {
+    const shape = marker.shape ?? 'tick';
+    const color = marker.color ?? MARKER_COLOR;
+    for (let ci = 0; ci < categoryCount; ci++) {
+      const value = marker.data[ci];
+      if (!isFiniteValue(value)) continue;
+      const center = bandOrigin + ci * band + band / 2;
+      const p = round2(toPx(value));
+      const half = Math.max(4, groupSize / 2);
+      const r = 5;
+      const [cx, cy] = horizontal ? [p, round2(center)] : [round2(center), p];
+      const valueText = format(value);
+      markers.push({
+        key: `m${mi}-${ci}`,
+        markerIndex: mi,
+        categoryIndex: ci,
+        name: marker.name,
+        category: categories[ci],
+        value,
+        valueText,
+        color,
+        shape,
+        x1: horizontal ? p : round2(center - half),
+        y1: horizontal ? round2(center - half) : p,
+        x2: horizontal ? p : round2(center + half),
+        y2: horizontal ? round2(center + half) : p,
+        d: `M${cx} ${round2(cy - r)}L${round2(cx + r)} ${cy}L${cx} ${round2(cy + r)}L${round2(cx - r)} ${cy}Z`,
+        ariaLabel: `${categories[ci]}, ${marker.name}: ${valueText}`,
+      });
+    }
   });
   const axisLine: Line = horizontal
     ? { key: 'axis', x1: round2(zero), y1: plot.y, x2: round2(zero), y2: round2(plot.y + plot.h) }
@@ -400,6 +506,8 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     categoryTicks: showCategoryAxis ? categoryTicks : [],
     axisLine,
     valueLabels,
+    referenceLines,
+    markers,
   };
 }
 

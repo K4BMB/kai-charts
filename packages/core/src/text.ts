@@ -36,28 +36,56 @@ export interface BottomLabelFit {
   height: number;
   /** How far the first label reaches left of its tick, in px (0 when not rotated). */
   reachLeft: number;
+  /** Indexes of the labels drawn: all of them, or one of every N on a dense axis. */
+  visible: number[];
 }
 
+/** Spacing two rotated labels need so their lines do not touch (≈ 24 px at 12 px). */
+const rotatedSpacing = (fontSize: number) => (fontSize * 1.15) / ANGLE_SIN;
+
 /**
- * Bottom category labels: straight when every label fits its band, otherwise all rotated by
+ * Bottom category labels: straight when every label fits its band; otherwise all rotated by
  * `LABEL_ANGLE` (and cut only past `MAX_ROTATED_WIDTH`), so "ago 2026" or "Combustible" stay
- * readable on a phone instead of becoming "ago 2…".
+ * readable on a phone instead of becoming "ago 2…". When the axis is too dense even for rotated
+ * labels (e.g. 90 days), the labels stay straight and only one of every N is drawn, so that no
+ * two labels overlap; tooltips and the mirror table keep every category.
  */
 export function fitBottomLabels(
   categories: readonly string[],
   band: number,
   fontSize = 12,
 ): BottomLabelFit {
-  const fits = categories.every((c) => estimateTextWidth(c, fontSize) <= band - 4);
-  if (fits) return { rotate: 0, labels: [...categories], height: fontSize, reachLeft: 0 };
-  const labels = categories.map((c) => truncateLabel(c, MAX_ROTATED_WIDTH, fontSize));
-  const longest = Math.max(0, ...labels.map((l) => estimateTextWidth(l, fontSize)));
+  const all = categories.map((_, i) => i);
+  const widest = Math.max(0, ...categories.map((c) => estimateTextWidth(c, fontSize)));
+  if (widest <= band - 4) {
+    return { rotate: 0, labels: [...categories], height: fontSize, reachLeft: 0, visible: all };
+  }
+  if (band >= rotatedSpacing(fontSize)) {
+    const labels = categories.map((c) => truncateLabel(c, MAX_ROTATED_WIDTH, fontSize));
+    const longest = Math.max(0, ...labels.map((l) => estimateTextWidth(l, fontSize)));
+    return {
+      rotate: LABEL_ANGLE,
+      labels,
+      height: longest * ANGLE_SIN + fontSize * ANGLE_COS,
+      reachLeft: estimateTextWidth(labels[0] ?? '', fontSize) * ANGLE_COS,
+      visible: all,
+    };
+  }
+  const step = Math.max(1, Math.ceil((widest + 8) / Math.max(band, 0.01)));
   return {
-    rotate: LABEL_ANGLE,
-    labels,
-    height: longest * ANGLE_SIN + fontSize * ANGLE_COS,
-    reachLeft: estimateTextWidth(labels[0] ?? '', fontSize) * ANGLE_COS,
+    rotate: 0,
+    labels: [...categories],
+    height: fontSize,
+    reachLeft: 0,
+    visible: all.filter((i) => i % step === 0),
   };
+}
+
+/** Keeps a straight label of `width` px centred on `x` inside `[0, total]`. */
+export function clampLabelX(x: number, width: number, total: number): number {
+  const half = width / 2;
+  if (total <= width) return round2(total / 2);
+  return round2(Math.min(Math.max(x, half + 1), total - half - 1));
 }
 
 /**

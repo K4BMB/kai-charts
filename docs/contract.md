@@ -1626,3 +1626,79 @@ Event: Angular `stepClick: ItemClickEvent<FunnelStep>` (`{ item, index }`); Reac
   (empty value = `null`), «Alineación (align)», «Conversión (showConversion)», «Tabla accesible»,
   «Cargando», «Grosor de barra» (18–48 px), «Etiqueta accesible (label)»; snippet and event
   status (`stepClick` / `onStepClick`: «Finalizadas = 58000 (paso 7)»).
+
+## Dense axes, goal lines, reference band, percentile marks, report options (v0.12)
+
+Same input names in both renderers; core computes every position, renderers only draw.
+
+### Dense category axes (core `fitBottomLabels` → `visible`)
+
+- Straight labels when the widest fits its band (`band − 4`); rotated −35° (v0.10) when the band
+  is at least `1.15 · fontSize / sin 35°` (≈ 24 px at 12 px); otherwise the axis is too dense even
+  for rotated labels: labels stay straight and only one of every
+  `N = ceil((widest + 8) / band)` is drawn (indexes `0, N, 2N…`), so no two labels overlap — 90
+  days read «1 ago · 11 ago · 21 ago…» at 1366 px and «1 ago · 19 ago · 6 sep…» at 390 px.
+- Bar (vertical), line and waterfall layouts return only the visible `categoryTicks`; tooltips,
+  aria labels and the mirror table keep every category.
+
+### Funnel: text below the bar in two lines
+
+- When the text that goes below a bar is wider than the plot, it splits into
+  `lines = [label, 'value · share']` (each cut with `…` only past the width) and the row grows by
+  `1.2 · fontSize`; the share is never lost. Renderers draw one `<tspan x dy>` per line.
+
+### Goal lines — `referenceLines` (bar and line charts)
+
+- `referenceLines?: ReferenceLine[]`, `ReferenceLine = { value: number; label: string; color? }`.
+- A dashed line `.kc-reference` across the whole plot, perpendicular to the value axis, and
+  `.kc-reference__label` «Label: value» (formatted with `valueFormat`) at the far end, above the
+  line (below it when there is no room); on a horizontal bar chart the line is vertical and its
+  label sits at the top. Default color `REFERENCE_COLOR` = `var(--kc-reference, var(--kc-danger))`;
+  the label has a `--kc-surface` halo so it reads over bars and lines in light and dark themes.
+- The value domain includes every reference value even when the data stay below it.
+- Mirror table: one column per reference line (header = label, the value on every row).
+
+### Reference band — `reference`, `highlightOutside`, `consecutiveAlert` (line chart)
+
+- `reference?: ReferenceBand | null`, `ReferenceBand = { series: number | string;
+tolerancePercent?; toleranceAbs? }`: the series (index or name) that acts as «expected» and a
+  translucent band `.kc-line__band` of ± `max(toleranceAbs, |value| · tolerancePercent / 100)`
+  around it (10 % when no tolerance is given); a `null` reference value leaves a gap.
+- `highlightOutside`: points of the other series outside the band get `.kc-point--outside`
+  (filled and larger). `consecutiveAlert: N`: runs of ≥ N consecutive outside points are joined
+  by `.kc-line__alert`.
+- Event Angular `outsideChange: number[]` / React `onOutsideChange(indexes)`: category indexes
+  where some other series is outside the band, emitted whenever the set changes.
+- Tooltip adds `Banda = lo – hi` at the category.
+
+### Percentile marks — `markers` (bar chart)
+
+- `markers?: BarMarker[]`, `BarMarker = { name; data: (number | null)[]; color?; shape?:
+'tick' | 'diamond' }`, aligned with `categories`: a mark `.kc-marker.kc-marker--tick|--diamond`
+  on the same value scale as the bars, at the centre of the category (a tick spans the group).
+- The domain includes the marks even when they exceed every bar; `null` draws nothing, `0` a mark
+  at zero. Default color `MARKER_COLOR` = `var(--kc-marker, var(--kc-text, currentColor))`.
+- The legend lists each marker with its shape (`toMarkerLegendItems`); the tooltip of a category
+  adds a row per marker («p90 = 9,8 min»); the mirror table has one column per marker.
+
+### Report options
+
+- `kc-waterfall-chart` / `WaterfallChart` gain `axisFormat` (value-axis ticks only).
+- `kc-data-table` / `DataTable` gain `currencyLabels?: Record<string, string>`: text printed
+  instead of the `Intl` symbol of a money column's currency (`{ VES: 'Bs' }` → «Bs 332,00»).
+- `PeriodPreset` gains `last30` / `last90` («Últimos 30 días» / «Últimos 90 días»), not in the
+  default chips (`PERIOD_ROLLING_PRESETS`, opt in through `presets`): they always end on `today`
+  and the arrows move them by their length (`isRollingPreset`).
+
+### Demos (both, same wording)
+
+- Showcase **Procesos** adds «Meta por jornada» (`RECORDS_PER_PERSON` + `GOAL_LINES`, bar and
+  line), «Minutos por etapa: mediana y p90» (`MINUTES_BY_STEP` + `MINUTES_P90` diamonds) and
+  «Actas por día (90 días)» (`RECORDS_90_DAYS`); the funnel step «3.ª transcripción (desempate)»
+  wraps on a phone. **Reportes** adds «Distancia GPS frente a la tabulada» (`DISTANCE_CHECK`,
+  `DISTANCE_BAND` ±10 %, `highlightOutside`, `consecutiveAlert` 3, the outside trips in the hint);
+  the report card uses rolling presets, a compact waterfall axis and `currencyLabels`.
+- Playground: bar «Meta (referenceLines)» and «Marca p90 (markers)»; line «Meta», «Banda ±10 %
+  de la 1.ª serie (reference)», «Resaltar fuera (highlightOutside)», «Alerta tras N puntos
+  (consecutiveAlert)» with the `outsideChange` status; waterfall «Eje compacto (axisFormat)»;
+  data table «Etiqueta de VES (currencyLabels)»; period «Últimos 30/90 días» among the presets.

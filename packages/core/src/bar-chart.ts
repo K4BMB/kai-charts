@@ -7,6 +7,8 @@ export interface LegendItem {
   name: string;
   color: string;
   hidden?: boolean;
+  /** Swatch of a bar marker (`tick` or `diamond`); a square otherwise. */
+  shape?: 'tick' | 'diamond';
 }
 
 export interface TooltipRow {
@@ -76,9 +78,15 @@ export function barTooltip(
   format: ValueFormatter,
 ): TooltipState {
   // The active row takes the bar color (it differs from the series color with colorBySign).
-  const rows = categoryRows(series, bar.categoryIndex, bar.seriesIndex, format).map((row) =>
-    row.active ? { ...row, color: bar.color } : row,
-  );
+  const rows = [
+    ...categoryRows(series, bar.categoryIndex, bar.seriesIndex, format).map((row) =>
+      row.active ? { ...row, color: bar.color } : row,
+    ),
+    // Markers of the category (e.g. `p90 = 9,8 min`) follow the series.
+    ...layout.markers
+      .filter((m) => m.categoryIndex === bar.categoryIndex)
+      .map((m) => ({ name: m.name, value: m.valueText, color: m.color })),
+  ];
   if (layout.horizontal) {
     const end = bar.x + bar.w;
     return {
@@ -126,4 +134,17 @@ function categoryRows(
       active: s.index === activeSeriesIndex,
     };
   });
+}
+
+/** Legend entries of bar markers (after the series); toggled by name like a series. */
+export function toMarkerLegendItems(
+  markers: readonly { name: string; color?: string; shape?: 'tick' | 'diamond' }[],
+  hiddenNames: ReadonlySet<string> = new Set(),
+): LegendItem[] {
+  return markers.map((m) => ({
+    name: m.name,
+    color: m.color ?? 'var(--kc-marker, var(--kc-text, currentColor))',
+    hidden: hiddenNames.has(m.name),
+    shape: m.shape ?? 'tick',
+  }));
 }

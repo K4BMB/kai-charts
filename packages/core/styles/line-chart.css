@@ -74,3 +74,44 @@
     transition: none;
   }
 }
+
+/* Reference lines (goals, limits): dashed, labelled, never in the legend. */
+.kc-reference {
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  fill: none;
+  pointer-events: none;
+}
+
+.kc-reference__label {
+  font-size: 0.92em;
+  font-weight: 600;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Band around the reference series, sustained alerts and points outside the band. */
+.kc-line__band {
+  fill-opacity: 0.14;
+  stroke: none;
+  pointer-events: none;
+}
+
+.kc-line__alert {
+  fill: none;
+  stroke: var(--kc-negative, var(--kc-danger, #dc2626));
+  stroke-width: 6;
+  stroke-opacity: 0.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.kc-point--outside {
+  stroke: var(--kc-negative, var(--kc-danger, #dc2626));
+  stroke-width: 2;
+}

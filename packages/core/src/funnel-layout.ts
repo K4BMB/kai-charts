@@ -54,6 +54,8 @@ export interface FunnelStepView {
   fullText: string;
   /** The text fits inside the bar; otherwise it sits below it. */
   inside: boolean;
+  /** Below the bar and too long for one line: the name, then `value · share` (never cut). */
+  lines?: string[];
   textX: number;
   textY: number;
   anchor: 'start' | 'middle';
@@ -163,11 +165,23 @@ export function computeFunnelLayout(o: FunnelLayoutOptions): FunnelLayout {
     let textY = y + h / 2;
     let rowH = h;
     if (inside && !center) textX = x + INSIDE_PAD;
+    let lines: string[] | undefined;
     if (!missing && !inside) {
       textY = y + h + 4 + fontSize / 2;
       rowH = h + fontSize + 6;
+      if (parts.length > 1 && estimateTextWidth(fullText, fontSize) > plotW) {
+        lines = [
+          truncateLabel(parts[0], plotW, fontSize),
+          truncateLabel(parts.slice(1).join(' · '), plotW, fontSize),
+        ];
+        rowH += Math.round(fontSize * 1.2);
+      }
     }
-    const text = inside ? fullText : truncateLabel(fullText, plotW, fontSize);
+    const text = inside
+      ? fullText
+      : lines
+        ? lines.join(' ')
+        : truncateLabel(fullText, plotW, fontSize);
 
     const aria = [`${step.label}: ${valueText}`];
     if (fromStartText) aria.push(`${fromStartText} del inicio`);
@@ -187,6 +201,7 @@ export function computeFunnelLayout(o: FunnelLayoutOptions): FunnelLayout {
       text,
       fullText,
       inside,
+      ...(lines ? { lines } : {}),
       textX: round2(textX),
       textY: round2(textY),
       anchor,
