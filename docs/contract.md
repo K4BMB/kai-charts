@@ -1773,3 +1773,86 @@ plot.h]`, moved as little as possible (overlapping labels form a cluster centred
   largos»; data table «Columna «Nota» larga (wrap)»; map «Leyenda con los estados con datos
   (emptyLegendFormat)» and the `datum` in the click status.
 - Demo theme: `--kc-surface: var(--card)` so sticky table headers are not white in the dark theme.
+
+## At the cut-off and against the goal: partial period, goal per item (v0.14)
+
+Only optional inputs are added. Without them every chart and list renders as in 0.13; the one
+default change is the tooltip placement near the chart edges (below).
+
+### Partial period — `partialFrom`, `partialLabel` (bar and line charts)
+
+- `partialFrom?: number | null` (default `null`): index of the first partial category (e.g. today,
+  still open); from it to the end every category is partial. `partialLabel?: string` (default
+  `Parcial`): the text of the legend item, the tooltip row and the table suffix.
+  `resolvePartialFrom` floors it, reads a negative as `0` and ignores `NaN` or an index past the
+  end.
+- Values, scales, ticks, `referenceLines` and `markers` do not change: it is presentation only.
+- Core, bars (`computeBarLayout`): `BarRect.partial` on every bar and stacked segment of a partial
+  category; `BarLayout.partialFrom`, `partialLabel` and `partialPattern` (`PARTIAL_PATTERN`,
+  `{ size: 6, stripe: 3, angle: 45 }`, or `null` when no bar is partial); the aria label ends in
+  `(Parcial)`.
+- Core, lines (`computeLineLayout`): `LinePoint.partial`; each `LineSeriesView.d` stops at the
+  last complete point and `partialD` (`string | null`) draws from it through the partial points
+  with the same curve (`lineSegments` cuts the path without changing it). A partial point after a
+  gap starts its own stretch.
+- DOM, bars: one `<defs><pattern id="kc-partial-N">` per chart (unique id: a counter in Angular,
+  `useId` in React) with a `<rect class="kc-partial-pattern__stripe">`; a partial bar is
+  `<path class="kc-bar kc-bar--partial">` (series fill, 1 px stroke in the same color) followed by
+  `<path class="kc-bar__hatch" fill="url(#kc-partial-N)">` (no pointer events).
+- DOM, lines: `<path class="kc-line kc-line--partial">` (`stroke-dasharray: 6 4`) after the solid
+  path; partial points are `<circle class="kc-point kc-point--partial">` (surface fill, series
+  stroke).
+- Legend: one more item, `info: true` (drawn, disabled, not a toggle), shape `hatch` (bars) or
+  `dashed` (lines), only when some category is partial; with it a one-series chart shows its
+  legend.
+- Tooltip: a row `Estado = <partialLabel>` (`partialTooltipRow`). Mirror table: the category reads
+  `14 dic (<partialLabel>)` (`partialCategories`).
+- Tests: (1) only the 14 dic bar is partial, its aria label and tooltip say so; (2) stacked: every
+  segment; (3) geometry, ticks and `partialFrom: null` identical to 0.13; (4) bounds of
+  `resolvePartialFrom`; (5) line: `d` ends at 13 dic and `partialD` goes 13 → 14 dic, hollow point;
+  (6) a smooth curve cut without changing it; (7) gaps; (8) legend, tooltip and table in both
+  renderers.
+
+### Tooltips near the edges (default change)
+
+- `edgeTooltipPlacement(x, width)`: `right` in the left 20 % of the chart, `left` in the right 20 %,
+  `top` elsewhere (the rule the maps already used). Vertical bars anchor the side bubble at the bar
+  edge; `categoryTooltip(…, width?)` uses it when it gets the chart width (both line renderers pass
+  it). The first and last categories — a partial «today» is usually the last — no longer push the
+  bubble out of the card at 390 px. Horizontal bars keep their rule.
+
+### Goal per item — `target`, `projected`, `targetLabel` (ranking and progress lists)
+
+- `RankingItem.target?: number`, `ProgressItem.target?: number`: a thin mark over the bar at the
+  goal. The scale includes the goals: a goal above every value measures the bars against it.
+  `targetLabel` (input, default `Meta`) names it in the aria label (`3. Jornada C: 27,2; meta 38`)
+  and in the mark's title (`Meta = 38`). The lists have no tooltip or mirror table: the title and
+  the aria label carry the text.
+- `ProgressItem.projected?: number` (progress only): the stretch from `value` to `projected` in the
+  row color at 35 % opacity, «what is expected at the close»; ignored when `≤ value`.
+  `projectedLabel` (default `Proyectado`) names it (`Jornada A: 954; meta 1.330; proyectado
+1.326`). A row with `max` keeps it, widened when the goal or the projection is above it.
+- Core: `RankingRowView.targetPercent` / `targetText`; `ProgressRowView.targetPercent`,
+  `targetText`, `projectedPercent` (end), `projectedWidth` (from `percent`) and `projectedText`.
+  The fields are absent without `target` / `projected`.
+- DOM: the track gets `kc-ranking__track--target` / `kc-progress__track--target` (visible overflow);
+  `<span class="kc-ranking__target">` / `<span class="kc-progress__target">` at `left: N%` (2 px,
+  `--kc-target`, default the text color, with a 1 px ring in the surface color so it stands out
+  against light and dark bars); `<div class="kc-progress__projected">` at `left: percent%`,
+  `width: projectedWidth%`.
+- Contrast (measured in both demos): the mark against the background 17.9:1 (light) / 14.1:1 (dark);
+  against the bar ≥ 4.2:1 (the better of core and ring).
+- Tests: (1) ranking marks at 98,96 % and aria labels with the goal; (2) a goal above every value
+  scales the bars; (3) progress goal, projection, texts; (4) projection at or below the value
+  ignored, goal above `max` widens the row; (5) without goals, identical to 0.13.
+
+### Demos (both, same wording)
+
+- Showcase block **Al corte y contra la meta**: «Hoy, al corte» (`TODAY_PARTIAL`, bars and line
+  with `partialFrom: 7`, `partialLabel: 'Parcial · corte 14:00'`), «Rendimiento por jornada contra
+  la meta» (`JOURNEY_PERFORMANCE`, `target: 38`) and «Avance de las jornadas en curso»
+  (`JOURNEY_PROGRESS` with `target` and `projected`).
+- Playground: bars and lines «Última categoría parcial (partialFrom)» + «Texto parcial
+  (partialLabel)»; ranking column «Meta (target)» and «Ejemplo: rendimiento contra la meta de 38»;
+  progress columns «Meta (target)», «Proyectado (projected)» and «Ejemplo: jornadas con meta y
+  proyección».

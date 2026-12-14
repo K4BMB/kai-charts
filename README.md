@@ -71,6 +71,10 @@ shows the national map ships none of them. Municipality polygons come from the O
 Operational Dataset for Venezuela (INE boundaries, via geoBoundaries, CC BY 3.0 IGO); names, INE
 codes and seats from GeoNames (CC BY 4.0).
 
+**At the cut-off and against the goal (v0.14).** `partialFrom` hatches today's bar and dashes the
+line up to it, so half a day does not read as a drop; ranking and progress lists take a `target`
+per item (a goal mark) and a `projected` close.
+
 **Reliable reading (v0.13).** End labels that never overlap (`endLabel="both"` replaces the
 legend), never «-0» anywhere, waterfall step names in two lines, long text columns in data tables
 (`wrap`) and map clicks that return your own datum, catalog id included.

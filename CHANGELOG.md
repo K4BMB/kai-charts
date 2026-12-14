@@ -7,6 +7,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-14
+
+### Added
+
+- **Partial period** — `partialFrom` / `partialLabel` on `kc-bar-chart` / `BarChart` and
+  `kc-line-chart` / `LineChart`: from that category on (e.g. today at 14:00) bars are hatched with
+  a thin border and the line stretch is dashed with hollow points; the legend adds «Parcial», the
+  tooltip adds `Estado = Parcial · corte 14:00` and the mirror table marks the category. Values,
+  axes, goal lines and markers do not change.
+- **Goal per item** — `target` on `RankingItem` and `ProgressItem` (a thin mark; the scale includes
+  it) and `projected` on `ProgressItem` (a lighter stretch up to the expected close);
+  `targetLabel` / `projectedLabel` inputs; the row aria label reads the goal.
+- Core: `partial.ts` (`PARTIAL_LABEL`, `PARTIAL_PATTERN`, `resolvePartialFrom`,
+  `partialLegendItem`, `partialTooltipRow`, `partialCategories`), `BarRect.partial`,
+  `BarLayout.partialPattern`, `LinePoint.partial`, `LineSeriesView.partialD`, `lineSegments`,
+  `edgeTooltipPlacement`, `LegendItem.info` and the `hatch` / `dashed` swatches, goal fields in
+  `RankingRowView` and `ProgressRowView`, `ProgressOptions`.
+- Showcase block «Al corte y contra la meta» and playground options for every new input.
+
+### Changed
+
+- **Tooltips near the edges**: on vertical bars and lines the bubble of the first and last
+  categories (the outer 20 % of the chart) opens to the side, like the maps', so it stays inside
+  the card on a phone. The rest open on top as before.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added
