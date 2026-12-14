@@ -606,6 +606,71 @@
       />
     </section>
   </section>
+
+  <section class="block">
+    <h2 class="block__title">Al corte y contra la meta</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Hoy, al corte</h2>
+        <p class="hint">
+          Los datos se cortan el 14 dic a las 14:00: ese día va con trama en las barras y punteado,
+          con el punto hueco, en la línea (<code>partialFrom</code>). La leyenda, el tooltip y la
+          tabla dicen «Parcial · corte 14:00», así medio día no parece una caída.
+        </p>
+        <kc-bar-chart
+          [categories]="todayPartial.categories"
+          [series]="empty() ? noData : todayPartial.series"
+          [partialFrom]="todayPartialFrom"
+          [partialLabel]="todayPartialLabel"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          height="220"
+          label="Trámites por día"
+          categoryHeader="Día"
+          (barClick)="onPointClick($event)"
+        />
+        <kc-line-chart
+          [categories]="todayPartial.categories"
+          [series]="empty() ? noData : todayPartial.series"
+          [partialFrom]="todayPartialFrom"
+          [partialLabel]="todayPartialLabel"
+          [loading]="loading()"
+          height="200"
+          label="Trámites por día (línea)"
+          categoryHeader="Día"
+          (pointClick)="onPointClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Rendimiento por jornada contra la meta</h2>
+        <p class="hint">
+          Trámites por estación y día con su meta de 38 (<code>target</code>): la marca deja ver de
+          un vistazo quién la pasa y quién queda lejos, sin leer fila por fila.
+        </p>
+        <kc-ranking-list
+          [items]="empty() ? [] : journeyPerformance"
+          [valueFormat]="oneDecimal"
+          sort="none"
+          [loading]="loading()"
+          label="Trámites por estación y día"
+          (itemClick)="onRankingClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Avance de las jornadas en curso</h2>
+        <p class="hint">
+          Lo hecho (barra), la proyección al cierre (tramo claro, <code>projected</code>) y la meta
+          (marca, <code>target</code>): «¿llegamos?» se responde sin leer el texto.
+        </p>
+        <kc-progress-list
+          [items]="empty() ? [] : journeyProgress"
+          [loading]="loading()"
+          label="Avance de las jornadas"
+          (itemClick)="onDensityClick($event)"
+        />
+      </section>
+    </div>
+  </section>
 </main>
 
 <footer class="status" aria-live="polite">

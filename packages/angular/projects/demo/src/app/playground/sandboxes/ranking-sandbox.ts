@@ -6,7 +6,7 @@ import {
   RankingItem,
   RankingSort,
 } from 'kai-charts';
-import { CITIZENS_BY_STATE } from '../../sample-data';
+import { CITIZENS_BY_STATE, JOURNEY_PERFORMANCE } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue, setOptionalNumber } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
@@ -25,6 +25,7 @@ const COLUMNS: readonly RowsColumn[] = [
   { key: 'label', header: 'Etiqueta', type: 'text' },
   { key: 'sublabel', header: 'Subetiqueta', type: 'text' },
   { key: 'value', header: 'Valor', type: 'number', random: { min: 0, max: 6000 } },
+  { key: 'target', header: 'Meta (target)', type: 'number', random: { min: 0, max: 6000 } },
   // Every bar uses the first palette color unless the row sets its own.
   { key: 'color', header: 'Color', type: 'color', fallbackColor: () => KC_DEFAULT_PALETTE[0] },
 ];
@@ -44,9 +45,25 @@ export class RankingSandbox {
       label: item.label,
       sublabel: item.sublabel ?? '',
       value: item.value,
+      target: null,
       color: item.color ?? '',
     })),
   );
+
+  /** Loads the goal example: procedures per service point and day against a goal of 38. */
+  protected loadJourneys(): void {
+    this.rows.set(
+      JOURNEY_PERFORMANCE.map((item) => ({
+        label: item.label,
+        sublabel: item.sublabel ?? '',
+        value: item.value,
+        target: item.target ?? null,
+        color: '',
+      })),
+    );
+    this.sort.set('none');
+    this.label.set('Trámites por estación y día');
+  }
 
   // Options
   protected readonly limit = signal<number | undefined>(undefined);
@@ -67,6 +84,7 @@ export class RankingSandbox {
       label: cellString(r['label']) || 'Fila',
       sublabel: cellString(r['sublabel']) || undefined,
       value: cellNumber(r['value']) ?? 0,
+      target: cellNumber(r['target']) ?? undefined,
       color: cellString(r['color']) || undefined,
     })),
   );

@@ -1,12 +1,19 @@
 import { useMemo, useState } from 'react';
 import { ProgressList, type ProgressItem, type Tone } from 'kai-charts-react';
-import { DENSITY } from '../../sample-data';
+import { DENSITY, JOURNEY_PROGRESS } from '../../sample-data';
 import { Check, LocaleFormatFields, NumberField, TextField } from '../fields';
 import { RowsEditor, type RowsColumn } from '../rows-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import { constLine, formatProps, jsx, resolveFormat, snippet, type FormatKey } from '../shared';
 
-type ProgressRow = { label: string; value: number | null; tone: string; caption: string };
+type ProgressRow = {
+  label: string;
+  value: number | null;
+  target: number | null;
+  projected: number | null;
+  tone: string;
+  caption: string;
+};
 
 const TONES = [
   { value: 'neutral', label: 'neutral' },
@@ -24,6 +31,18 @@ const COLUMNS: RowsColumn<ProgressRow>[] = [
     type: 'number',
     random: () => Math.round(Math.random() * 250) / 10,
   },
+  {
+    key: 'target',
+    label: 'Meta (target)',
+    type: 'number',
+    random: () => Math.round(Math.random() * 250) / 10,
+  },
+  {
+    key: 'projected',
+    label: 'Proyectado (projected)',
+    type: 'number',
+    random: () => Math.round(Math.random() * 250) / 10,
+  },
   { key: 'tone', label: 'Tono', type: 'select', options: TONES },
   { key: 'caption', label: 'Nota', type: 'text' },
 ];
@@ -31,6 +50,8 @@ const COLUMNS: RowsColumn<ProgressRow>[] = [
 const INITIAL_ROWS: ProgressRow[] = DENSITY.map((item) => ({
   label: item.label,
   value: item.value,
+  target: null,
+  projected: null,
   tone: item.tone ?? 'neutral',
   caption: item.caption ?? '',
 }));
@@ -38,6 +59,8 @@ const INITIAL_ROWS: ProgressRow[] = DENSITY.map((item) => ({
 const newRow = (rows: readonly ProgressRow[]): ProgressRow => ({
   label: `Región ${rows.length + 1}`,
   value: Math.round(Math.random() * 250) / 10,
+  target: null,
+  projected: null,
   tone: 'neutral',
   caption: '',
 });
@@ -47,6 +70,8 @@ const toItems = (rows: readonly ProgressRow[]): ProgressItem[] =>
   rows.map((row) => ({
     label: row.label || 'Fila',
     value: row.value ?? 0,
+    target: row.target ?? undefined,
+    projected: row.projected ?? undefined,
     tone: row.tone === 'neutral' ? undefined : (row.tone as Tone),
     caption: row.caption || undefined,
   }));
@@ -61,6 +86,20 @@ export function ProgressSandbox() {
   const [format, setFormat] = useState<FormatKey>('number');
   const [loading, setLoading] = useState(false);
   const [empty, setEmpty] = useState(false);
+  /** Loads the goal example: journeys in progress with their goal and projection. */
+  const loadJourneys = () => {
+    setRows(
+      JOURNEY_PROGRESS.map((item) => ({
+        label: item.label,
+        value: item.value,
+        target: item.target ?? null,
+        projected: item.projected ?? null,
+        tone: item.tone ?? 'neutral',
+        caption: item.caption ?? '',
+      })),
+    );
+    setLabel('Avance de las jornadas');
+  };
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const items = useMemo(() => toItems(rows), [rows]);
@@ -100,6 +139,9 @@ export function ProgressSandbox() {
       }
       options={
         <>
+          <button type="button" className="secondary" onClick={loadJourneys}>
+            Ejemplo: jornadas con meta y proyección
+          </button>
           <NumberField label="Máximo (max)" value={max} placeholder="auto" onChange={setMax} />
           <Check label="Valores" checked={showValues} onChange={setShowValues} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />

@@ -65,6 +65,11 @@ import {
   DICTIONARY_COLUMNS,
   DICTIONARY_ROWS,
   END_VALUES,
+  JOURNEY_PERFORMANCE,
+  JOURNEY_PROGRESS,
+  TODAY_PARTIAL,
+  TODAY_PARTIAL_FROM,
+  TODAY_PARTIAL_LABEL,
   RECORDS_90_DAYS,
   RECORDS_PER_PERSON,
   MONTHLY_VARIATION,
@@ -161,6 +166,12 @@ export class Showcase {
   protected readonly catalogStates = CATALOG_STATES;
   protected readonly dictionaryColumns = DICTIONARY_COLUMNS;
   protected readonly dictionaryRows = DICTIONARY_ROWS;
+  protected readonly todayPartial = TODAY_PARTIAL;
+  protected readonly todayPartialFrom = TODAY_PARTIAL_FROM;
+  protected readonly todayPartialLabel = TODAY_PARTIAL_LABEL;
+  protected readonly journeyPerformance = JOURNEY_PERFORMANCE;
+  protected readonly journeyProgress = JOURNEY_PROGRESS;
+  protected readonly oneDecimal: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
   /** What the last click on the catalog map returned in `datum`. */
   protected readonly catalogClick = signal('ninguno');
   protected readonly distance = DISTANCE_CHECK;

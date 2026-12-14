@@ -57,6 +57,11 @@ import {
   DICTIONARY_COLUMNS,
   DICTIONARY_ROWS,
   END_VALUES,
+  JOURNEY_PERFORMANCE,
+  JOURNEY_PROGRESS,
+  TODAY_PARTIAL,
+  TODAY_PARTIAL_FROM,
+  TODAY_PARTIAL_LABEL,
   RECORDS_90_DAYS,
   RECORDS_PER_PERSON,
   MONTHLY_VARIATION,
@@ -176,6 +181,9 @@ const MINUTES: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
 /** Minutes with one decimal (median and p90 of the work time per step). */
 const MINUTES_NUMBER = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
 const minutesFormat = (value: number) => `${MINUTES_NUMBER.format(value)} min`;
+/** One decimal for procedures per service point and day (38,4). */
+const ONE_DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
+
 /** Report: rolling presets, a compact axis for the waterfall and «Bs» for bolívares. */
 const REPORT_PRESETS: PeriodPreset[] = [
   'week',
@@ -879,6 +887,69 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
               caption="Diccionario de indicadores"
             />
           </section>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Al corte y contra la meta</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Hoy, al corte</h2>
+              <p className="hint">
+                Los datos se cortan el 14 dic a las 14:00: ese día va con trama en las barras y
+                punteado, con el punto hueco, en la línea (<code>partialFrom</code>). La leyenda, el
+                tooltip y la tabla dicen «Parcial · corte 14:00», así medio día no parece una caída.
+              </p>
+              <BarChart
+                {...common}
+                categories={TODAY_PARTIAL.categories}
+                series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                partialFrom={TODAY_PARTIAL_FROM}
+                partialLabel={TODAY_PARTIAL_LABEL}
+                height={220}
+                label="Trámites por día"
+                categoryHeader="Día"
+              />
+              <LineChart
+                loading={loading}
+                onPointClick={onBarClick}
+                categories={TODAY_PARTIAL.categories}
+                series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                partialFrom={TODAY_PARTIAL_FROM}
+                partialLabel={TODAY_PARTIAL_LABEL}
+                height={200}
+                label="Trámites por día (línea)"
+                categoryHeader="Día"
+              />
+            </section>
+            <section className="card">
+              <h2>Rendimiento por jornada contra la meta</h2>
+              <p className="hint">
+                Trámites por estación y día con su meta de 38 (<code>target</code>): la marca deja
+                ver de un vistazo quién la pasa y quién queda lejos, sin leer fila por fila.
+              </p>
+              <RankingList
+                items={empty ? [] : JOURNEY_PERFORMANCE}
+                valueFormat={ONE_DECIMAL}
+                sort="none"
+                loading={loading}
+                label="Trámites por estación y día"
+                onItemClick={onCitizensClick}
+              />
+            </section>
+            <section className="card">
+              <h2>Avance de las jornadas en curso</h2>
+              <p className="hint">
+                Lo hecho (barra), la proyección al cierre (tramo claro, <code>projected</code>) y la
+                meta (marca, <code>target</code>): «¿llegamos?» se responde sin leer el texto.
+              </p>
+              <ProgressList
+                items={empty ? [] : JOURNEY_PROGRESS}
+                loading={loading}
+                label="Avance de las jornadas"
+                onItemClick={onDensityClick}
+              />
+            </section>
+          </div>
         </section>
       </main>
 

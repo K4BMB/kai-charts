@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { RankingList, type RankingItem, type RankingSort } from 'kai-charts-react';
-import { CITIZENS_BY_STATE } from '../../sample-data';
+import { CITIZENS_BY_STATE, JOURNEY_PERFORMANCE } from '../../sample-data';
 import { Check, LocaleFormatFields, NumberField, SelectField, TextField } from '../fields';
 import { RowsEditor, type RowsColumn } from '../rows-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
@@ -20,6 +20,7 @@ type RankingRow = {
   label: string;
   sublabel: string;
   value: number | null;
+  target: number | null;
   color: string;
 };
 
@@ -33,6 +34,7 @@ const COLUMNS: RowsColumn<RankingRow>[] = [
   { key: 'label', label: 'Etiqueta', type: 'text' },
   { key: 'sublabel', label: 'Subetiqueta', type: 'text' },
   { key: 'value', label: 'Valor', type: 'number', random: () => randomInt(500, 6000) },
+  { key: 'target', label: 'Meta (target)', type: 'number', random: () => randomInt(500, 6000) },
   { key: 'color', label: 'Color', type: 'color', fallback: () => defaultColor(0) },
 ];
 
@@ -41,6 +43,7 @@ const INITIAL_ROWS: RankingRow[] = CITIZENS_BY_STATE.map((item) => ({
   label: item.label,
   sublabel: item.sublabel ?? '',
   value: item.value,
+  target: null,
   color: item.color ?? '',
 }));
 
@@ -48,6 +51,7 @@ const newRow = (rows: readonly RankingRow[]): RankingRow => ({
   label: `Estado ${rows.length + 1}`,
   sublabel: '',
   value: randomInt(500, 6000),
+  target: null,
   color: '',
 });
 
@@ -57,6 +61,7 @@ const toItems = (rows: readonly RankingRow[]): RankingItem[] =>
     label: row.label || 'Fila',
     sublabel: row.sublabel || undefined,
     value: row.value ?? 0,
+    target: row.target ?? undefined,
     color: row.color || undefined,
   }));
 
@@ -72,6 +77,20 @@ export function RankingSandbox() {
   const [format, setFormat] = useState<FormatKey>('number');
   const [loading, setLoading] = useState(false);
   const [empty, setEmpty] = useState(false);
+  /** Loads the goal example: procedures per service point and day against a goal of 38. */
+  const loadJourneys = () => {
+    setRows(
+      JOURNEY_PERFORMANCE.map((item) => ({
+        label: item.label,
+        sublabel: item.sublabel ?? '',
+        value: item.value,
+        target: item.target ?? null,
+        color: '',
+      })),
+    );
+    setSort('none');
+    setLabel('Trámites por estación y día');
+  };
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const items = useMemo(() => toItems(rows), [rows]);
@@ -113,6 +132,9 @@ export function RankingSandbox() {
       }
       options={
         <>
+          <button type="button" className="secondary" onClick={loadJourneys}>
+            Ejemplo: rendimiento contra la meta de 38
+          </button>
           <NumberField
             label="Límite (limit)"
             value={limit}

@@ -61,6 +61,12 @@ export class LineSandbox {
   protected readonly band = signal(false);
   protected readonly highlightOutside = signal(false);
   protected readonly consecutiveAlert = signal<number | null>(null);
+  /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
+  protected readonly partialLast = signal(false);
+  protected readonly partialLabel = signal('Parcial · corte 14:00');
+  protected readonly partialFrom = computed(() =>
+    this.partialLast() && this.categories().length ? this.categories().length - 1 : null,
+  );
   protected readonly referenceLines = computed<ReferenceLine[]>(() => {
     const goal = this.goal();
     return goal === null || !Number.isFinite(goal) ? [] : [{ value: goal, label: 'Meta' }];
@@ -113,6 +119,10 @@ export class LineSandbox {
     if (this.showEndValues()) attrs.push('showEndValues');
     if (this.showEndValues() && this.endLabel() !== 'value') {
       attrs.push(attr('endLabel', this.endLabel()));
+    }
+    if (this.partialFrom() !== null) {
+      attrs.push(bind('partialFrom', String(this.partialFrom())));
+      if (this.partialLabel() !== 'Parcial') attrs.push(attr('partialLabel', this.partialLabel()));
     }
     if (!this.showGrid()) attrs.push(bind('showGrid', false));
     if (!this.showValueAxis()) attrs.push(bind('showValueAxis', false));

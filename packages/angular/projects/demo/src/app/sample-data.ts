@@ -672,3 +672,50 @@ export const DICTIONARY_ROWS: DataTableRow[] = [
   source,
   refresh,
 }));
+
+// ── At the cut-off and against the goal (v0.14): partial period, goal per item ──
+
+/** Registered per day; data cut on 14 dic at 14:00, so the last day is partial (fictitious). */
+export const TODAY_PARTIAL: BarSample = {
+  categories: ['7 dic', '8 dic', '9 dic', '10 dic', '11 dic', '12 dic', '13 dic', '14 dic'],
+  series: [{ name: 'Registrados', data: [120, 180, 175, 190, 760, 1120, 1210, 930] }],
+};
+export const TODAY_PARTIAL_FROM = 7;
+export const TODAY_PARTIAL_LABEL = 'Parcial · corte 14:00';
+
+/** Procedures per service point and day against a goal of 38 (fictitious). */
+export const JOURNEY_PERFORMANCE: RankingItem[] = [
+  { label: 'Jornada A', sublabel: '6 estaciones', value: 38.4, target: 38 },
+  { label: 'Jornada B', sublabel: '4 estaciones', value: 33.2, target: 38 },
+  { label: 'Jornada C', sublabel: '2 estaciones', value: 27.2, target: 38 },
+];
+
+/** Journeys in progress: done so far, the goal and the projection at the close (fictitious). */
+export const JOURNEY_PROGRESS: ProgressItem[] = [
+  {
+    label: 'Jornada A',
+    value: 954,
+    max: 1330,
+    target: 1330,
+    projected: 1326,
+    tone: 'success',
+    caption: 'Día 5 de 7 · cerraría con 1.326',
+  },
+  {
+    label: 'Jornada B',
+    value: 610,
+    max: 1100,
+    target: 1100,
+    projected: 880,
+    tone: 'warning',
+    caption: 'Día 4 de 7 · cerraría con 880',
+  },
+  {
+    label: 'Jornada C',
+    value: 1180,
+    max: 1400,
+    target: 1100,
+    tone: 'success',
+    caption: 'Culminada · meta superada',
+  },
+];

@@ -62,6 +62,9 @@ export function BarSandbox() {
   const [colorBySign, setColorBySign] = useState(false);
   const [goal, setGoal] = useState<number | null>(null);
   const [p90, setP90] = useState(false);
+  /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
+  const [partialLast, setPartialLast] = useState(false);
+  const [partialLabel, setPartialLabel] = useState('Parcial · corte 14:00');
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
   const [label, setLabel] = useState('Trámites por día de jornada');
   const [locale, setLocale] = useState('es-VE');
@@ -69,6 +72,7 @@ export function BarSandbox() {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const { categories, chartSeries } = matrix;
+  const partialFrom = partialLast && categories.length ? categories.length - 1 : null;
   const referenceLines = useMemo<ReferenceLine[]>(
     () => (goal === null ? [] : [{ value: goal, label: 'Meta' }]),
     [goal],
@@ -96,6 +100,10 @@ export function BarSandbox() {
     if (colorBySign) props.push('colorBySign');
     if (referenceLines.length) props.push(`referenceLines={${literal(referenceLines)}}`);
     if (markers.length) props.push(`markers={${literal(markers)}}`);
+    if (partialFrom !== null) {
+      props.push(`partialFrom={${partialFrom}}`);
+      if (partialLabel !== 'Parcial') props.push(`partialLabel="${partialLabel}"`);
+    }
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
@@ -122,6 +130,8 @@ export function BarSandbox() {
     colorBySign,
     referenceLines,
     markers,
+    partialFrom,
+    partialLabel,
     showCategoryAxis,
     label,
     locale,
@@ -168,6 +178,18 @@ export function BarSandbox() {
             placeholder="Sin meta"
           />
           <Check label="Marca p90 (markers)" checked={p90} onChange={setP90} />
+          <Check
+            label="Última categoría parcial (partialFrom)"
+            checked={partialLast}
+            onChange={setPartialLast}
+          />
+          {partialLast && (
+            <TextField
+              label="Texto parcial (partialLabel)"
+              value={partialLabel}
+              onChange={setPartialLabel}
+            />
+          )}
           <Check
             label="Eje de categorías"
             checked={showCategoryAxis}
@@ -228,6 +250,8 @@ export function BarSandbox() {
           colorBySign={colorBySign}
           referenceLines={referenceLines}
           markers={markers}
+          partialFrom={partialFrom}
+          partialLabel={partialLabel}
           axisFormat={compactAxis ? COMPACT : undefined}
           showCategoryAxis={showCategoryAxis}
           loading={loading}

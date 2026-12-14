@@ -23,7 +23,7 @@ describe('App', () => {
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the seven blocks', async () => {
+  it('renders every showcase chart inside the eight blocks', async () => {
     await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
     const fixture = TestBed.createComponent(Showcase);
     await fixture.whenStable();
@@ -39,6 +39,7 @@ describe('Showcase', () => {
       'Procesos',
       'Reportes',
       'Lectura confiable',
+      'Al corte y contra la meta',
     ]);
     expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(6);
@@ -52,24 +53,33 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(10);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(11);
+    // «Hoy, al corte»: only the bar of 14 dic is hatched, its line stretch dashed and hollow.
+    expect(compiled.querySelectorAll('path.kc-bar--partial')).toHaveLength(1);
+    expect(compiled.querySelectorAll('path.kc-bar__hatch')).toHaveLength(1);
+    expect(compiled.querySelectorAll('path.kc-line--partial')).toHaveLength(1);
+    expect(compiled.querySelectorAll('circle.kc-point--partial')).toHaveLength(1);
+    // Goals: 3 ranking marks, 3 progress marks and 2 projected stretches (C has none).
+    expect(compiled.querySelectorAll('.kc-ranking__target')).toHaveLength(3);
+    expect(compiled.querySelectorAll('.kc-progress__target')).toHaveLength(3);
+    expect(compiled.querySelectorAll('.kc-progress__projected')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-funnel-chart rect.kc-funnel__bar')).toHaveLength(7);
     expect(compiled.querySelectorAll('.phone-frame kc-bar-chart')).toHaveLength(2);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
-    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(6);
     // 2 lines in «Ciudadanos atendidos», 1 in the goal card, 1 in the 90 days, 2 in the GPS card,
-    // 3 in the end-labels card
-    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(9);
+    // 3 in the end-labels card, 1 + its dashed stretch in «Hoy, al corte»
+    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(11);
     expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-line-chart .kc-line__band')).toHaveLength(1);
     expect(
       compiled.querySelectorAll('kc-line-chart .kc-point--outside').length,
     ).toBeGreaterThanOrEqual(4);
     expect(compiled.querySelectorAll('kc-line-chart path.kc-area')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-progress-list')).toHaveLength(1);
-    expect(compiled.querySelectorAll('li.kc-progress__item')).toHaveLength(5);
-    expect(compiled.querySelectorAll('kc-ranking-list')).toHaveLength(2);
-    expect(compiled.querySelectorAll('li.kc-ranking__item')).toHaveLength(10);
+    expect(compiled.querySelectorAll('kc-progress-list')).toHaveLength(2);
+    expect(compiled.querySelectorAll('li.kc-progress__item')).toHaveLength(8);
+    expect(compiled.querySelectorAll('kc-ranking-list')).toHaveLength(3);
+    expect(compiled.querySelectorAll('li.kc-ranking__item')).toHaveLength(13);
     expect(compiled.querySelectorAll('kc-ring-chart')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ring-chart circle.kc-ring__arc')).toHaveLength(3);
     expect(compiled.querySelector('kc-ring-chart .kc-trend')?.textContent?.trim()).toBe('+3,8%');
@@ -185,9 +195,9 @@ describe('Showcase', () => {
 
     empty.click();
     await fixture.whenStable();
-    expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(2);
+    expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(3);
@@ -202,10 +212,10 @@ describe('Showcase', () => {
     loading.click();
     await fixture.whenStable();
     expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(6);
-    expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(2);
+    expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(2);
+    expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(1);

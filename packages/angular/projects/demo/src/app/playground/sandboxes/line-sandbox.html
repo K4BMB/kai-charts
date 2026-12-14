@@ -51,6 +51,20 @@
           </select>
         </label>
         <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="partialLast()"
+            (change)="partialLast.set(!partialLast())"
+          />
+          Última categoría parcial (partialFrom)</label
+        >
+        @if (partialLast()) {
+          <label class="field">
+            Texto parcial (partialLabel)
+            <input type="text" [value]="partialLabel()" (input)="partialLabel.set(text($event))" />
+          </label>
+        }
+        <label class="check"
           ><input type="checkbox" [checked]="showGrid()" (change)="showGrid.set(!showGrid())" />
           Grilla</label
         >
@@ -171,6 +185,8 @@
         [locale]="locale()"
         [valueFormat]="valueFormat()"
         [referenceLines]="referenceLines()"
+        [partialFrom]="partialFrom()"
+        [partialLabel]="partialLabel()"
         [reference]="reference()"
         [highlightOutside]="highlightOutside()"
         [consecutiveAlert]="consecutiveAlert()"

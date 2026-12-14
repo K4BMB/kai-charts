@@ -54,6 +54,12 @@ export class BarSandbox {
   /** Goal line value (`null` = none) and p90 marks over the bars. */
   protected readonly goal = signal<number | null>(null);
   protected readonly p90 = signal(false);
+  /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
+  protected readonly partialLast = signal(false);
+  protected readonly partialLabel = signal('Parcial · corte 14:00');
+  protected readonly partialFrom = computed(() =>
+    this.partialLast() && this.categories().length ? this.categories().length - 1 : null,
+  );
   protected readonly referenceLines = computed<ReferenceLine[]>(() => {
     const goal = this.goal();
     return goal === null || !Number.isFinite(goal) ? [] : [{ value: goal, label: 'Meta' }];
@@ -117,6 +123,10 @@ export class BarSandbox {
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
     if (this.barWidth() !== 0.7) attrs.push(attr('barWidth', String(this.barWidth())));
     if (this.colorBySign()) attrs.push('colorBySign');
+    if (this.partialFrom() !== null) {
+      attrs.push(bind('partialFrom', String(this.partialFrom())));
+      if (this.partialLabel() !== 'Parcial') attrs.push(attr('partialLabel', this.partialLabel()));
+    }
     if (this.referenceLines().length)
       attrs.push(bind('referenceLines', tsLiteral(this.referenceLines())));
     if (this.markers().length) attrs.push(bind('markers', tsLiteral(this.markers())));

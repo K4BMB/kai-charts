@@ -68,12 +68,16 @@ export function LineSandbox() {
   const [band, setBand] = useState(false);
   const [highlightOutside, setHighlightOutside] = useState(false);
   const [consecutiveAlert, setConsecutiveAlert] = useState<number | null>(null);
+  /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
+  const [partialLast, setPartialLast] = useState(false);
+  const [partialLabel, setPartialLabel] = useState('Parcial · corte 14:00');
   const [label, setLabel] = useState('Ciudadanos atendidos por jornada');
   const [locale, setLocale] = useState('es-VE');
   const [format, setFormat] = useState<FormatKey>('number');
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const { categories, chartSeries } = matrix;
+  const partialFrom = partialLast && categories.length ? categories.length - 1 : null;
   const referenceLines = useMemo<ReferenceLine[]>(
     () => (goal === null ? [] : [{ value: goal, label: 'Meta' }]),
     [goal],
@@ -91,6 +95,10 @@ export function LineSandbox() {
     if (!includeZero) props.push('includeZero={false}');
     if (showEndValues) props.push('showEndValues');
     if (showEndValues && endLabel !== 'value') props.push(`endLabel="${endLabel}"`);
+    if (partialFrom !== null) {
+      props.push(`partialFrom={${partialFrom}}`);
+      if (partialLabel !== 'Parcial') props.push(`partialLabel="${partialLabel}"`);
+    }
     if (!showGrid) props.push('showGrid={false}');
     if (!showValueAxis) props.push('showValueAxis={false}');
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
@@ -119,6 +127,8 @@ export function LineSandbox() {
     includeZero,
     showEndValues,
     endLabel,
+    partialFrom,
+    partialLabel,
     showGrid,
     showValueAxis,
     showCategoryAxis,
@@ -168,6 +178,18 @@ export function LineSandbox() {
             options={END_LABELS}
             onChange={setEndLabel}
           />
+          <Check
+            label="Última categoría parcial (partialFrom)"
+            checked={partialLast}
+            onChange={setPartialLast}
+          />
+          {partialLast && (
+            <TextField
+              label="Texto parcial (partialLabel)"
+              value={partialLabel}
+              onChange={setPartialLabel}
+            />
+          )}
           <Check label="Grilla" checked={showGrid} onChange={setShowGrid} />
           <Check label="Eje de valores" checked={showValueAxis} onChange={setShowValueAxis} />
           <Check
@@ -250,6 +272,8 @@ export function LineSandbox() {
           locale={locale}
           valueFormat={resolveFormat(format)}
           referenceLines={referenceLines}
+          partialFrom={partialFrom}
+          partialLabel={partialLabel}
           reference={reference}
           highlightOutside={highlightOutside}
           consecutiveAlert={consecutiveAlert}

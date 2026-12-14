@@ -79,6 +79,20 @@
         <label class="check"
           ><input
             type="checkbox"
+            [checked]="partialLast()"
+            (change)="partialLast.set(!partialLast())"
+          />
+          Última categoría parcial (partialFrom)</label
+        >
+        @if (partialLast()) {
+          <label class="field">
+            Texto parcial (partialLabel)
+            <input type="text" [value]="partialLabel()" (input)="partialLabel.set(text($event))" />
+          </label>
+        }
+        <label class="check"
+          ><input
+            type="checkbox"
             [checked]="showCategoryAxis()"
             (change)="showCategoryAxis.set(!showCategoryAxis())"
           />
@@ -158,6 +172,8 @@
         [colorBySign]="colorBySign()"
         [referenceLines]="referenceLines()"
         [markers]="markers()"
+        [partialFrom]="partialFrom()"
+        [partialLabel]="partialLabel()"
         [axisFormat]="compactAxis() ? compactFormat : undefined"
         [showTable]="showTable()"
         [showLegend]="legendValue()"

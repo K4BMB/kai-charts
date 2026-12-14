@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { ItemClickEvent, KcProgressList, ProgressItem, Tone } from 'kai-charts';
-import { DENSITY } from '../../sample-data';
+import { DENSITY, JOURNEY_PROGRESS } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue, setOptionalNumber } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
@@ -20,6 +20,18 @@ const TONES: readonly Tone[] = ['neutral', 'success', 'warning', 'danger', 'info
 const COLUMNS: readonly RowsColumn[] = [
   { key: 'label', header: 'Etiqueta', type: 'text' },
   { key: 'value', header: 'Valor', type: 'number', random: { min: 0, max: 25, decimals: 1 } },
+  {
+    key: 'target',
+    header: 'Meta (target)',
+    type: 'number',
+    random: { min: 0, max: 25, decimals: 1 },
+  },
+  {
+    key: 'projected',
+    header: 'Proyectado (projected)',
+    type: 'number',
+    random: { min: 0, max: 25, decimals: 1 },
+  },
   {
     key: 'tone',
     header: 'Tono',
@@ -42,10 +54,27 @@ export class ProgressSandbox {
     DENSITY.map((d) => ({
       label: d.label,
       value: d.value,
+      target: null,
+      projected: null,
       tone: d.tone ?? 'neutral',
       caption: d.caption ?? '',
     })),
   );
+
+  /** Loads the goal example: journeys in progress with their goal and projection. */
+  protected loadJourneys(): void {
+    this.rows.set(
+      JOURNEY_PROGRESS.map((item) => ({
+        label: item.label,
+        value: item.value,
+        target: item.target ?? null,
+        projected: item.projected ?? null,
+        tone: item.tone ?? 'neutral',
+        caption: item.caption ?? '',
+      })),
+    );
+    this.label.set('Avance de las jornadas');
+  }
 
   // Options
   protected readonly max = signal<number | undefined>(undefined);
@@ -64,6 +93,8 @@ export class ProgressSandbox {
       return {
         label: cellString(r['label']) || 'Fila',
         value: cellNumber(r['value']) ?? 0,
+        target: cellNumber(r['target']) ?? undefined,
+        projected: cellNumber(r['projected']) ?? undefined,
         tone: tone === 'neutral' ? undefined : tone,
         caption: cellString(r['caption']) || undefined,
       };
