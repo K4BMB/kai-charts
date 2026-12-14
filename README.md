@@ -71,6 +71,11 @@ shows the national map ships none of them. Municipality polygons come from the O
 Operational Dataset for Venezuela (INE boundaries, via geoBoundaries, CC BY 3.0 IGO); names, INE
 codes and seats from GeoNames (CC BY 4.0).
 
+**Goals, bands and percentiles (v0.12).** `referenceLines` draws a labelled goal on bar and line
+charts, `reference` wraps a line in a ± tolerance band and flags the points outside it (with
+sustained alerts), and `markers` puts a p90 mark over a median bar. Dense axes (90 days) draw one
+label of every N, and the funnel never cuts its share on a phone.
+
 **Axes for small screens (v0.10).** Category labels that do not fit rotate −35° (bars, lines,
 waterfall) and long names of horizontal bars wrap into two lines, so a 390 px phone reads «ago
 2026» and «Sala Resolutoria» whole. `axisFormat` formats only the value axis (compact amounts),

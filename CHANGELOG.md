@@ -7,6 +7,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-14
+
+### Added
+
+- **Goal lines** — `referenceLines` on `kc-bar-chart` / `BarChart` and `kc-line-chart` /
+  `LineChart`: a dashed, labelled line across the plot («Meta: 120»); the value axis includes it
+  and the mirror table lists it.
+- **Reference band** on `kc-line-chart` / `LineChart`: `reference` (a series ± tolerance as a
+  translucent band), `highlightOutside`, `consecutiveAlert` and the `outsideChange` /
+  `onOutsideChange` event with the categories outside.
+- **Percentile marks** — `markers` on `kc-bar-chart` / `BarChart` (e.g. p90 over a median bar),
+  `tick` or `diamond`, on the bar scale, in the legend, the tooltip and the mirror table.
+- `axisFormat` on `kc-waterfall-chart` / `WaterfallChart`.
+- `currencyLabels` on `kc-data-table` / `DataTable` (`{ VES: 'Bs' }`).
+- Period presets `last30` / `last90` («Últimos 30/90 días»), opt-in through `presets`.
+- Showcase cards «Meta por jornada», «Minutos por etapa: mediana y p90», «Actas por día (90
+  días)» and «Distancia GPS frente a la tabulada»; playground options for every new input.
+
+### Changed
+
+- Dense category axes draw one label of every N (no overlap) when even rotated labels would not
+  fit, e.g. 90 days; tooltips and tables keep every category.
+- The funnel splits a text that does not fit below its bar into two lines (`label` /
+  `value · share`) instead of cutting the share.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added
