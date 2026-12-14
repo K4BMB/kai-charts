@@ -20,11 +20,14 @@ export {
   type BottomLabelOptions,
 } from './text.js';
 export {
+  GRADIENT_FROM,
+  GRADIENT_TO,
   MARKER_COLOR,
   barPath,
   computeBarLayout,
   type AxisTick,
   type BarEnd,
+  type BarGradientDef,
   type BarMarker,
   type BarMarkerView,
   type BarLayout,

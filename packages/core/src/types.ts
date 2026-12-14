@@ -9,6 +9,23 @@ export interface ChartSeries {
   data: readonly ChartValue[];
   /** Any CSS color. Defaults to the `--kc-color-N` token for the series index. */
   color?: string;
+  /** Bars only: `gradient` draws this series from light to full color (overrides the chart). */
+  fill?: BarFill;
+  /** Bars only: the gradient of this series (merged over the chart `gradient`). */
+  gradient?: BarGradient;
+}
+
+/** Bar fill: one solid color (default) or a gradient of the bar color. */
+export type BarFill = 'solid' | 'gradient';
+
+/** A gradient of the bar color: from a light start (`from` opacity) to its end (`to`). */
+export interface BarGradient {
+  /** `along` (default): from the base of the bar to its end; `across`: from side to side. */
+  direction?: 'along' | 'across';
+  /** Opacity at the start, 0–1 (default `0.35`). */
+  from?: number;
+  /** Opacity at the end, 0–1 (default `1`). */
+  to?: number;
 }
 
 /** Formats a numeric value for axes, labels, tooltips and tables. */

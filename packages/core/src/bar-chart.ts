@@ -48,7 +48,14 @@ export function resolveSeries(
   hiddenNames: ReadonlySet<string> = new Set(),
 ): ResolvedSeries[] {
   return series
-    .map((s, index) => ({ index, name: s.name, color: seriesColor(index, s.color), data: s.data }))
+    .map((s, index) => ({
+      index,
+      name: s.name,
+      color: seriesColor(index, s.color),
+      data: s.data,
+      ...(s.fill ? { fill: s.fill } : {}),
+      ...(s.gradient ? { gradient: s.gradient } : {}),
+    }))
     .filter((s) => !hiddenNames.has(s.name));
 }
 

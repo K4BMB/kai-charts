@@ -115,6 +115,23 @@
   border-radius: var(--kc-radius, 6px);
 }
 
+/* `barFill: 'gradient'`: each bar from light (its start) to its full color (its end). */
+.kc-ranking--gradient .kc-ranking__bar {
+  background: linear-gradient(
+    to right,
+    color-mix(
+      in srgb,
+      var(--kc-row-color, currentColor) calc(var(--kc-gradient-from-opacity, 0.35) * 100%),
+      transparent
+    ),
+    color-mix(
+      in srgb,
+      var(--kc-row-color, currentColor) calc(var(--kc-gradient-to-opacity, 1) * 100%),
+      transparent
+    )
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kc-ranking__bar {
     transition: none;

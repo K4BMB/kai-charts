@@ -21,7 +21,7 @@ import {
   type ReferenceLine,
   type ReferenceLineView,
 } from './reference.js';
-import { ChartValue, ValueFormatter } from './types.js';
+import { BarFill, BarGradient, ChartValue, ValueFormatter } from './types.js';
 
 /** A series with its original index and resolved CSS color. */
 export interface ResolvedSeries {
@@ -29,6 +29,9 @@ export interface ResolvedSeries {
   name: string;
   color: string;
   data: readonly ChartValue[];
+  /** Bars only: fill and gradient of this series (`ChartSeries.fill` / `gradient`). */
+  fill?: BarFill;
+  gradient?: BarGradient;
 }
 
 export interface BarLayoutOptions {
@@ -53,6 +56,26 @@ export interface BarLayoutOptions {
   fontSize?: number;
   /** Share of each category band occupied by bars, 0.1–1 (default 0.7). Thin bars: 0.25. */
   barWidth?: number;
+  /**
+   * Empty share of each category band, 0–0.9: the complement of `barWidth`, which it overrides
+   * (`categoryGapRatio: 0.55` = `barWidth: 0.45`).
+   */
+  categoryGapRatio?: number;
+  /**
+   * Fixed thickness of each bar in px (of each stack when stacked); overrides `barWidth` and
+   * `categoryGapRatio`. Capped so a group never overflows its category band.
+   */
+  barThicknessPx?: number;
+  /** Lower bound of the thickness when it comes from the ratio, px (never wider than the band). */
+  barMinThicknessPx?: number;
+  /** Upper bound of the thickness when it comes from the ratio, px. */
+  barMaxThicknessPx?: number;
+  /** Space between the bars of one group (grouped bars), px. Default 20 % of a slot, ≤ 2 px. */
+  barGapPx?: number;
+  /** `gradient`: every bar from light to its full color; per series with `ChartSeries.fill`. */
+  fill?: BarFill;
+  /** Direction and opacities of the gradient (`along`, `0.35` → `1`). */
+  gradient?: BarGradient;
   /** Hide ticks of the value axis and shrink its margin (grid lines are still computed). */
   showValueAxis?: boolean;
   /** Hide category labels and shrink their margin. */
@@ -150,6 +173,23 @@ export interface BarShape extends Rect {
   d: string;
   /** In a partial category (`partialFrom`): drawn hatched with a thin border. */
   partial: boolean;
+  /** Key of its gradient in `BarLayout.gradients` (absent for solid bars). */
+  gradient?: string;
+}
+
+/**
+ * A `<linearGradient>` to define once per chart (ids: chart prefix + `key`). Coordinates are
+ * fractions of each bar's box (`objectBoundingBox`), from the start (`from` opacity) to the end.
+ */
+export interface BarGradientDef {
+  key: string;
+  color: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  from: number;
+  to: number;
 }
 
 export interface ValueLabel {
@@ -178,6 +218,8 @@ export interface BarLayout {
   partialLabel: string;
   /** Hatch to define once in `<defs>` when some bar is partial, `null` otherwise. */
   partialPattern: PartialPattern | null;
+  /** Gradients to define once in `<defs>` (empty with solid bars). */
+  gradients: BarGradientDef[];
 }
 
 const PAD = 10;
@@ -196,7 +238,13 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   const seriesCount = series.length;
   const showValueAxis = o.showValueAxis ?? true;
   const showCategoryAxis = o.showCategoryAxis ?? true;
-  const bandFill = clamp(o.barWidth ?? BAND_FILL, 0.1, 1);
+  const bandFill = clamp(
+    o.categoryGapRatio != null && Number.isFinite(o.categoryGapRatio)
+      ? 1 - clamp(o.categoryGapRatio, 0, 0.9)
+      : (o.barWidth ?? BAND_FILL),
+    0.1,
+    1,
+  );
   const partialFrom = resolvePartialFrom(o.partialFrom, categoryCount);
   const partialLabel = o.partialLabel ?? PARTIAL_LABEL;
 
@@ -296,10 +344,13 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   const zero = toPx(0);
   const bandOrigin = horizontal ? plot.y : plot.x;
   const band = (horizontal ? plot.h : plot.w) / Math.max(1, categoryCount);
-  const groupSize = band * bandFill;
-  const slot = stacked ? groupSize : groupSize / Math.max(1, seriesCount);
-  const gap = stacked || seriesCount === 1 ? 0 : Math.min(2, slot * 0.2);
-  const thickness = Math.max(1, slot - gap);
+  const { groupSize, slot, lead, thickness } = barGeometry(
+    band,
+    bandFill,
+    stacked ? 1 : seriesCount,
+    o,
+  );
+  const gradients = new Map<string, BarGradientDef>();
 
   // 4. Bars and value labels.
   const bars: BarShape[] = [];
@@ -335,7 +386,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
       }
       const p0 = toPx(from);
       const p1 = toPx(to);
-      const along = stacked ? groupStart : groupStart + si * slot + gap / 2;
+      const along = stacked ? groupStart : groupStart + si * slot + lead;
       const start = Math.min(p0, p1);
       const length = Math.abs(p1 - p0);
       const rect: Rect = horizontal
@@ -346,6 +397,12 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
       const partial = partialFrom !== null && ci >= partialFrom;
       const label =
         seriesCount > 1 ? `${category}, ${s.name}: ${valueLabel}` : `${category}: ${valueLabel}`;
+      const color = o.colorBySign
+        ? value < 0
+          ? SIGN_COLORS.negative
+          : SIGN_COLORS.positive
+        : s.color;
+      const gradient = barGradient(s, o, value < 0, horizontal, color, gradients);
       bars.push({
         key,
         seriesIndex: s.index,
@@ -356,10 +413,11 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
         valueLabel,
         ariaLabel: partial ? `${label} (${partialLabel})` : label,
         partial,
-        color: o.colorBySign ? (value < 0 ? SIGN_COLORS.negative : SIGN_COLORS.positive) : s.color,
+        color,
         radius: 0,
         d: '',
         ...rect,
+        ...(gradient ? { gradient } : {}),
       });
       if (o.showValues && !stacked) {
         valueLabels.push(
@@ -536,8 +594,98 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     partialFrom,
     partialLabel,
     partialPattern: bars.some((b) => b.partial) ? PARTIAL_PATTERN : null,
+    gradients: [...gradients.values()],
   };
 }
+
+/**
+ * Thickness of the bars, distance between the starts of two bars of a group (`slot`), offset of
+ * the first one (`lead`) and size of the group, centred in its band. Without the px options the
+ * 0.14 geometry is kept expression by expression so nothing moves.
+ */
+function barGeometry(
+  band: number,
+  bandFill: number,
+  n: number,
+  o: BarLayoutOptions,
+): { groupSize: number; slot: number; lead: number; thickness: number } {
+  const fixed = positive(o.barThicknessPx);
+  const gapPx = o.barGapPx != null && Number.isFinite(o.barGapPx) ? Math.max(0, o.barGapPx) : null;
+  const min = positive(o.barMinThicknessPx);
+  const max = positive(o.barMaxThicknessPx);
+  if (fixed === null && gapPx === null && min === null && max === null) {
+    const groupSize = band * bandFill;
+    const slot = groupSize / Math.max(1, n);
+    const gap = n <= 1 ? 0 : Math.min(2, slot * 0.2);
+    return { groupSize, slot, lead: gap / 2, thickness: Math.max(1, slot - gap) };
+  }
+  const count = Math.max(1, n);
+  const gap = n <= 1 ? 0 : (gapPx ?? Math.min(2, ((band * bandFill) / count) * 0.2));
+  let thickness = fixed ?? (band * bandFill - (count - 1) * gap) / count;
+  if (fixed === null) thickness = clamp(thickness, min ?? 1, max ?? Infinity);
+  // Never wider than the band: the group would cover its neighbours.
+  thickness = Math.max(1, Math.min(thickness, (band - (count - 1) * gap) / count));
+  return {
+    groupSize: count * thickness + (count - 1) * gap,
+    slot: thickness + gap,
+    lead: 0,
+    thickness,
+  };
+}
+
+/** A finite number above 0, or `null`. */
+function positive(value: number | undefined): number | null {
+  return value != null && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Key of the gradient of a bar (registering its definition), or `undefined` for a solid bar.
+ * `along` runs from the base of the bar to its end, so negative bars get their own mirror.
+ */
+function barGradient(
+  s: ResolvedSeries,
+  o: BarLayoutOptions,
+  negative: boolean,
+  horizontal: boolean,
+  color: string,
+  defs: Map<string, BarGradientDef>,
+): string | undefined {
+  if ((s.fill ?? o.fill ?? 'solid') !== 'gradient') return undefined;
+  const g = { ...o.gradient, ...s.gradient };
+  const across = g.direction === 'across';
+  // Colored by sign, both signs of a series need their own color even across the bar.
+  const tone = o.colorBySign ? (negative ? '-neg' : '-pos') : '';
+  const key = `${s.index}-${across ? 'x' : negative ? 'n' : 'p'}${tone}`;
+  if (!defs.has(key)) {
+    // Fractions of the bar box: x1/y1 = start (light), x2/y2 = end (full color).
+    const [x1, y1, x2, y2] = across
+      ? horizontal
+        ? [0, 0, 0, 1]
+        : [0, 0, 1, 0]
+      : horizontal
+        ? negative
+          ? [1, 0, 0, 0]
+          : [0, 0, 1, 0]
+        : negative
+          ? [0, 0, 0, 1]
+          : [0, 1, 0, 0];
+    defs.set(key, {
+      key,
+      color,
+      x1,
+      y1,
+      x2,
+      y2,
+      from: clamp(g.from ?? GRADIENT_FROM, 0, 1),
+      to: clamp(g.to ?? GRADIENT_TO, 0, 1),
+    });
+  }
+  return key;
+}
+
+/** Default opacities of a bar gradient (light start, full end). */
+export const GRADIENT_FROM = 0.35;
+export const GRADIENT_TO = 1;
 
 /** Which end of a bar is away from the baseline. */
 export type BarEnd = 'top' | 'bottom' | 'left' | 'right';
