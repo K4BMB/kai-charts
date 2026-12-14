@@ -61,6 +61,13 @@ export class MapSandbox {
   protected readonly color = signal('');
   protected readonly highlight = signal('');
   protected readonly showLegend = signal(true);
+  /** Grey swatch text through `emptyLegendFormat` («7 con datos de 26»). */
+  protected readonly countFilled = signal(false);
+  protected readonly emptyLegendFormat = computed(() =>
+    this.countFilled()
+      ? (empty: number, total: number) => `${total - empty} con datos de ${total}`
+      : undefined,
+  );
   protected readonly showLabels = signal(false);
   protected readonly showCapitals = signal(true);
   protected readonly minOpacity = signal(0.18);
@@ -121,7 +128,9 @@ export class MapSandbox {
   protected onRegionClick(event: MapRegionClickEvent): void {
     this.lastEvent.set({
       name: 'regionClick',
-      summary: `${event.name} = ${event.value ?? '—'}`,
+      summary: `${event.name} = ${event.value ?? '—'} · datum: ${
+        event.datum ? JSON.stringify(event.datum) : 'undefined'
+      }`,
     });
   }
 
@@ -143,6 +152,7 @@ export class MapSandbox {
         ),
       );
     if (!this.showLegend()) attrs.push(bind('showLegend', false));
+    if (this.countFilled()) attrs.push(bind('emptyLegendFormat', 'filledText'));
     if (this.showLabels()) attrs.push('showLabels');
     if (!this.showCapitals()) attrs.push(bind('showCapitals', false));
     if (this.minOpacity() !== 0.18) attrs.push(attr('minOpacity', String(this.minOpacity())));
@@ -161,6 +171,12 @@ export class MapSandbox {
     ];
     if (this.mapMarkers().length > 0) {
       parts.push('', tsConst('markers', 'MapMarker', this.mapMarkers()));
+    }
+    if (this.countFilled()) {
+      parts.push(
+        '',
+        'const filledText = (empty: number, total: number) => `${total - empty} con datos de ${total}`;',
+      );
     }
     return parts.join('\n');
   }

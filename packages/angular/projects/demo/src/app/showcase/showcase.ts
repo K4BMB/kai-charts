@@ -58,6 +58,13 @@ import {
   GOAL_LINES,
   MINUTES_BY_STEP,
   MINUTES_P90,
+  BALANCE_DATA,
+  BALANCE_STEPS,
+  BALANCE_TOTALS,
+  CATALOG_STATES,
+  DICTIONARY_COLUMNS,
+  DICTIONARY_ROWS,
+  END_VALUES,
   RECORDS_90_DAYS,
   RECORDS_PER_PERSON,
   MONTHLY_VARIATION,
@@ -147,6 +154,15 @@ export class Showcase {
   protected readonly recordsPerPerson = RECORDS_PER_PERSON;
   protected readonly goalLines = GOAL_LINES;
   protected readonly records90 = RECORDS_90_DAYS;
+  protected readonly endValues = END_VALUES;
+  protected readonly balanceSteps = BALANCE_STEPS;
+  protected readonly balanceData = BALANCE_DATA;
+  protected readonly balanceTotals = BALANCE_TOTALS;
+  protected readonly catalogStates = CATALOG_STATES;
+  protected readonly dictionaryColumns = DICTIONARY_COLUMNS;
+  protected readonly dictionaryRows = DICTIONARY_ROWS;
+  /** What the last click on the catalog map returned in `datum`. */
+  protected readonly catalogClick = signal('ninguno');
   protected readonly distance = DISTANCE_CHECK;
   protected readonly distanceBand = DISTANCE_BAND;
   /** Trips outside the band, from `outsideChange`. */
@@ -342,6 +358,16 @@ export class Showcase {
       series: 'Viaje',
       value: String(item['id']),
     });
+  }
+
+  /** `regionClick` brings the consumer's own object (`datum`), catalog id included. */
+  protected onCatalogClick(event: MapRegionClickEvent): void {
+    this.catalogClick.set(
+      event.datum
+        ? `datum.id = «${event.datum.id}» · ${event.datum.value}`
+        : `${event.name}, sin dato (datum = undefined)`,
+    );
+    this.lastClick.set({ category: event.name, series: 'Catálogo', value: event.value ?? 0 });
   }
 
   protected onOutsideChange(indexes: number[]): void {

@@ -42,6 +42,14 @@
           />
           Valores finales</label
         >
+        <label class="field">
+          Texto final (endLabel)
+          <select [value]="endLabel()" (change)="endLabel.set($any(text($event)))">
+            <option value="value">Valor</option>
+            <option value="name">Nombre de la serie</option>
+            <option value="both">Nombre · valor</option>
+          </select>
+        </label>
         <label class="check"
           ><input type="checkbox" [checked]="showGrid()" (change)="showGrid.set(!showGrid())" />
           Grilla</label
@@ -150,6 +158,7 @@
         [area]="area()"
         [includeZero]="includeZero()"
         [showEndValues]="showEndValues()"
+        [endLabel]="endLabel()"
         [showGrid]="showGrid()"
         [showValueAxis]="showValueAxis()"
         [showCategoryAxis]="showCategoryAxis()"

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { WaterfallChart, type WaterfallColors, type WaterfallStepEvent } from 'kai-charts-react';
-import { WATERFALL_PENDING } from '../../sample-data';
+import { BALANCE_DATA, BALANCE_STEPS, WATERFALL_PENDING } from '../../sample-data';
 import { Check, ColorField, RangeField, SelectField, TextField } from '../fields';
 import { RowsEditor, type RowsColumn } from '../rows-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
@@ -53,6 +53,12 @@ export function WaterfallSandbox() {
   const [rows, setRows] = useState<StepRow[]>(INITIAL_ROWS);
   const [totalIndexesText, setTotalIndexesText] = useState('');
   const [currency, setCurrency] = useState<CurrencyKey>('USD');
+  /** Loads the balance example: long step names and a step that arrives as `-0`. */
+  const loadBalance = () => {
+    setRows(BALANCE_STEPS.map((step, i) => ({ step, value: BALANCE_DATA[i] ?? null })));
+    setTotalIndexesText('0,4');
+    setCurrency('none');
+  };
   const [showValues, setShowValues] = useState(true);
   /** Compact value axis (`axisFormat`), keeping the currency symbol. */
   const [compactAxis, setCompactAxis] = useState(false);
@@ -143,6 +149,9 @@ export function WaterfallSandbox() {
       }
       options={
         <>
+          <button type="button" className="secondary" onClick={loadBalance}>
+            Ejemplo: cuadre con un paso en 0 y nombres largos
+          </button>
           <TextField
             label="Totales (totalIndexes)"
             value={totalIndexesText}

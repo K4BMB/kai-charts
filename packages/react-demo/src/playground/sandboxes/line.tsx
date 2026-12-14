@@ -3,6 +3,7 @@ import {
   LineChart,
   type ChartPointEvent,
   type CurveType,
+  type EndLabelMode,
   type ReferenceBand,
   type ReferenceLine,
 } from 'kai-charts-react';
@@ -29,6 +30,11 @@ import {
   type LegendMode,
 } from '../shared';
 
+const END_LABELS = [
+  { value: 'value', label: 'Valor' },
+  { value: 'name', label: 'Nombre de la serie' },
+  { value: 'both', label: 'Nombre · valor' },
+] as const;
 const CURVES = [
   { value: 'smooth', label: 'Suave (monótona)' },
   { value: 'linear', label: 'Recta' },
@@ -47,6 +53,8 @@ export function LineSandbox() {
   const [area, setArea] = useState(false);
   const [includeZero, setIncludeZero] = useState(true);
   const [showEndValues, setShowEndValues] = useState(false);
+  /** What the end labels say (`endLabel`). */
+  const [endLabel, setEndLabel] = useState<EndLabelMode>('value');
   const [showGrid, setShowGrid] = useState(true);
   const [showValueAxis, setShowValueAxis] = useState(true);
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
@@ -82,6 +90,7 @@ export function LineSandbox() {
     if (area) props.push('area');
     if (!includeZero) props.push('includeZero={false}');
     if (showEndValues) props.push('showEndValues');
+    if (showEndValues && endLabel !== 'value') props.push(`endLabel="${endLabel}"`);
     if (!showGrid) props.push('showGrid={false}');
     if (!showValueAxis) props.push('showValueAxis={false}');
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
@@ -109,6 +118,7 @@ export function LineSandbox() {
     area,
     includeZero,
     showEndValues,
+    endLabel,
     showGrid,
     showValueAxis,
     showCategoryAxis,
@@ -152,6 +162,12 @@ export function LineSandbox() {
           <Check label="Área" checked={area} onChange={setArea} />
           <Check label="Incluir cero" checked={includeZero} onChange={setIncludeZero} />
           <Check label="Valores finales" checked={showEndValues} onChange={setShowEndValues} />
+          <SelectField
+            label="Texto final (endLabel)"
+            value={endLabel}
+            options={END_LABELS}
+            onChange={setEndLabel}
+          />
           <Check label="Grilla" checked={showGrid} onChange={setShowGrid} />
           <Check label="Eje de valores" checked={showValueAxis} onChange={setShowValueAxis} />
           <Check
@@ -221,6 +237,7 @@ export function LineSandbox() {
           area={area}
           includeZero={includeZero}
           showEndValues={showEndValues}
+          endLabel={endLabel}
           showGrid={showGrid}
           showValueAxis={showValueAxis}
           showCategoryAxis={showCategoryAxis}

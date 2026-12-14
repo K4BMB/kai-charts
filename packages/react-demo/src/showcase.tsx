@@ -50,6 +50,13 @@ import {
   GOAL_LINES,
   MINUTES_BY_STEP,
   MINUTES_P90,
+  BALANCE_DATA,
+  BALANCE_STEPS,
+  BALANCE_TOTALS,
+  CATALOG_STATES,
+  DICTIONARY_COLUMNS,
+  DICTIONARY_ROWS,
+  END_VALUES,
   RECORDS_90_DAYS,
   RECORDS_PER_PERSON,
   MONTHLY_VARIATION,
@@ -192,6 +199,8 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
   /** Trips outside the band, from `onOutsideChange`. */
   const [outsideTrips, setOutsideTrips] = useState<string[]>([]);
+  /** What the last click on the catalog map returned in `datum`. */
+  const [catalogClick, setCatalogClick] = useState('ninguno');
   // The map starts EMPTY (all grey) and fills in state by state while the simulation runs.
   const [mapData, setMapData] = useState<MapDatum[]>([]);
   const [simulating, setSimulating] = useState(false);
@@ -258,6 +267,15 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const onPeriodChange = ({ from, to }: PeriodChange) => setReportPeriod({ from, to });
   const onTripClick = (row: DataTableRow) =>
     setLastEvent({ label: String(row['route']), source: 'Viaje', value: String(row['id']) });
+  /** `onRegionClick` brings the consumer's own object (`datum`), catalog id included. */
+  const onCatalogClick = (e: MapRegionClickEvent) => {
+    setCatalogClick(
+      e.datum
+        ? `datum.id = «${e.datum.id}» · ${e.datum.value}`
+        : `${e.name}, sin dato (datum = undefined)`,
+    );
+    setLastEvent({ label: e.name, source: 'Catálogo', value: e.value ?? '—' });
+  };
   const onOutsideChange = (indexes: number[]) =>
     setOutsideTrips(indexes.map((i) => DISTANCE_CHECK.categories[i]));
   const onFunnelClick = (step: FunnelStep) =>
@@ -774,6 +792,91 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
               label="Distancia por viaje"
               categoryHeader="Viaje"
               onOutsideChange={onOutsideChange}
+            />
+          </section>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Lectura confiable</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Valores finales que no se pisan</h2>
+              <p className="hint">
+                Tres series que cierran cerca (963, 926 y 811): las etiquetas finales se separan sin
+                cambiar de orden, con una guía si se alejan más de 4 px de su punto, y{' '}
+                <code>endLabel="both"</code> escribe la serie y el valor, así la tarjeta no necesita
+                leyenda.
+              </p>
+              <LineChart
+                loading={loading}
+                showTable={showTable}
+                onPointClick={onBarClick}
+                categories={END_VALUES.categories}
+                series={empty ? NO_DATA : END_VALUES.series}
+                showEndValues
+                endLabel="both"
+                showLegend={false}
+                height={300}
+                label="Trámites por día"
+                categoryHeader="Día"
+              />
+            </section>
+            <section className="card">
+              <h2>Cuadre: de lo registrado a lo que cuenta</h2>
+              <p className="hint">
+                Un paso que resta 0 (llega como <code>-0</code>) se dibuja neutro y dice «0», nunca
+                «-0». Los nombres largos se parten en dos líneas y, en un teléfono, giran sin cortar
+                palabras.
+              </p>
+              <WaterfallChart
+                categories={BALANCE_STEPS}
+                data={empty ? [] : BALANCE_DATA}
+                totalIndexes={BALANCE_TOTALS}
+                loading={loading}
+                showTable={showTable}
+                height={280}
+                label="Cuadre de trámites"
+                onStepClick={onStepClick}
+              />
+              <div className="phone-frame">
+                <WaterfallChart
+                  categories={BALANCE_STEPS}
+                  data={empty ? [] : BALANCE_DATA}
+                  totalIndexes={BALANCE_TOTALS}
+                  loading={loading}
+                  height={300}
+                  label="Cuadre de trámites (teléfono)"
+                  onStepClick={onStepClick}
+                />
+              </div>
+            </section>
+            <section className="card">
+              <h2>Clic con tu propio dato</h2>
+              <p className="hint">
+                Los estados llegan con los nombres de un catálogo («EDO. ZULIA»): el clic devuelve
+                ese mismo objeto en <code>datum</code> y la leyenda cuenta los estados grises.
+                Último clic: <strong>{catalogClick}</strong>.
+              </p>
+              <VenezuelaMap
+                data={empty ? [] : CATALOG_STATES}
+                loading={loading}
+                showTable={showTable}
+                label="Trámites por estado (catálogo)"
+                onRegionClick={onCatalogClick}
+              />
+            </section>
+          </div>
+          <section className="card">
+            <h2>Diccionario de indicadores</h2>
+            <p className="hint">
+              La columna «Qué cuenta» lleva <code>wrap</code>: el texto ocupa varias líneas y la
+              tabla no se sale de la tarjeta; las demás columnas siguen en una línea.
+            </p>
+            <DataTable
+              columns={DICTIONARY_COLUMNS}
+              rows={empty ? [] : DICTIONARY_ROWS}
+              loading={loading}
+              caption="Diccionario de indicadores"
             />
           </section>
         </section>

@@ -521,6 +521,91 @@
       />
     </section>
   </section>
+
+  <section class="block">
+    <h2 class="block__title">Lectura confiable</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Valores finales que no se pisan</h2>
+        <p class="hint">
+          Tres series que cierran cerca (963, 926 y 811): las etiquetas finales se separan sin
+          cambiar de orden, con una guía si se alejan más de 4 px de su punto, y
+          <code>endLabel="both"</code> escribe la serie y el valor, así la tarjeta no necesita
+          leyenda.
+        </p>
+        <kc-line-chart
+          [categories]="endValues.categories"
+          [series]="empty() ? noData : endValues.series"
+          showEndValues
+          endLabel="both"
+          [showLegend]="false"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          height="300"
+          label="Trámites por día"
+          categoryHeader="Día"
+          (pointClick)="onPointClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Cuadre: de lo registrado a lo que cuenta</h2>
+        <p class="hint">
+          Un paso que resta 0 (llega como <code>-0</code>) se dibuja neutro y dice «0», nunca «-0».
+          Los nombres largos se parten en dos líneas y, en un teléfono, giran sin cortar palabras.
+        </p>
+        <kc-waterfall-chart
+          [categories]="balanceSteps"
+          [data]="empty() ? [] : balanceData"
+          [totalIndexes]="balanceTotals"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          height="280"
+          label="Cuadre de trámites"
+          (stepClick)="onStepClick($event)"
+        />
+        <div class="phone-frame">
+          <kc-waterfall-chart
+            [categories]="balanceSteps"
+            [data]="empty() ? [] : balanceData"
+            [totalIndexes]="balanceTotals"
+            [loading]="loading()"
+            height="300"
+            label="Cuadre de trámites (teléfono)"
+            (stepClick)="onStepClick($event)"
+          />
+        </div>
+      </section>
+      <section class="card">
+        <h2>Clic con tu propio dato</h2>
+        <p class="hint">
+          Los estados llegan con los nombres de un catálogo («EDO. ZULIA»): el clic devuelve ese
+          mismo objeto en <code>datum</code> y la leyenda cuenta los estados grises. Último clic:
+          <strong>{{ catalogClick() }}</strong
+          >.
+        </p>
+        <kc-venezuela-map
+          [data]="empty() ? [] : catalogStates"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          label="Trámites por estado (catálogo)"
+          (regionClick)="onCatalogClick($event)"
+        />
+      </section>
+    </div>
+    <section class="card">
+      <h2>Diccionario de indicadores</h2>
+      <p class="hint">
+        La columna «Qué cuenta» lleva <code>wrap</code>: el texto ocupa varias líneas y la tabla no
+        se sale de la tarjeta; las demás columnas siguen en una línea.
+      </p>
+      <kc-data-table
+        [columns]="dictionaryColumns"
+        [rows]="empty() ? [] : dictionaryRows"
+        [loading]="loading()"
+        caption="Diccionario de indicadores"
+      />
+    </section>
+  </section>
 </main>
 
 <footer class="status" aria-live="polite">

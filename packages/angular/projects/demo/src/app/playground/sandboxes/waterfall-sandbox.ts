@@ -5,7 +5,7 @@ import {
   WaterfallColors,
   WaterfallStepEvent,
 } from 'kai-charts';
-import { WATERFALL_PENDING } from '../../sample-data';
+import { BALANCE_DATA, BALANCE_STEPS, WATERFALL_PENDING } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
@@ -55,6 +55,13 @@ export class WaterfallSandbox {
 
   // Options
   protected readonly totalIndexesText = signal('');
+
+  /** Loads the balance example: long step names and a step that arrives as `-0`. */
+  protected loadBalance(): void {
+    this.rows.set(BALANCE_STEPS.map((step, i) => ({ step, value: BALANCE_DATA[i] ?? null })));
+    this.totalIndexesText.set('0,4');
+    this.currency.set('none');
+  }
   protected readonly currency = signal<CurrencyKey>('USD');
   protected readonly showValues = signal(true);
   /** Compact value axis (`axisFormat`), keeping the currency symbol. */

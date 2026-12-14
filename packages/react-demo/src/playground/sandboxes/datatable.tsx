@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { DataTable, type DataTableRow, type DataTableSortChangeEvent } from 'kai-charts-react';
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableRow,
+  type DataTableSortChangeEvent,
+} from 'kai-charts-react';
 import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
 import { Check, RangeField, SelectField, TextField } from '../fields';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
@@ -22,6 +27,15 @@ const TOTALS = [
 /** Rows printed in the snippet; the rest are summarised in a comment. */
 const SNIPPET_ROWS = 3;
 
+/** A long free-text column (`wrap`): notes of 80–140 characters per trip. */
+const NOTE_COLUMN: DataTableColumn = { key: 'note', header: 'Nota', wrap: true, minWidth: '22ch' };
+const TRIP_NOTES = [
+  'El conductor reportó retraso en la entrega por una vía cerrada; el cliente aceptó recibir al día siguiente.',
+  'Carga revisada en el punto de control sin novedades; el combustible se pagó con la tarjeta de la flota.',
+  'Se cambió una llanta en ruta y el tiempo de viaje subió dos horas; queda pendiente el reembolso del repuesto.',
+  'Viaje sin incidencias.',
+];
+
 /**
  * Sandbox of `DataTable`: the 36 demo trips (slider to cut them), typed columns with per-row
  * currency, paging, sort, totals and CSV export; `onRowClick`, `onSortChange` and `onPageChange`.
@@ -41,7 +55,18 @@ export function DataTableSandbox() {
   const currencyLabels = useMemo(() => (vesLabel ? { VES: vesLabel } : undefined), [vesLabel]);
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
-  const rows = useMemo(() => REPORT_ROWS.slice(0, count), [count]);
+  /** Adds the long «Nota» column with `wrap: true`. */
+  const [wrapNotes, setWrapNotes] = useState(false);
+  const columns = useMemo<DataTableColumn[]>(
+    () => (wrapNotes ? [...REPORT_COLUMNS, NOTE_COLUMN] : REPORT_COLUMNS),
+    [wrapNotes],
+  );
+  const rows = useMemo(() => {
+    const cut = REPORT_ROWS.slice(0, count);
+    return wrapNotes
+      ? cut.map((row, i) => ({ ...row, note: TRIP_NOTES[i % TRIP_NOTES.length] }))
+      : cut;
+  }, [count, wrapNotes]);
   const size = pageSize === 'none' ? null : Number(pageSize);
 
   const code = useMemo(() => {
@@ -63,8 +88,20 @@ export function DataTableSandbox() {
     const rowsConst =
       constLine('rows', rows.slice(0, SNIPPET_ROWS)) +
       (rest > 0 ? `\n// … y ${rest} filas más con la misma forma` : '');
-    return snippet([constLine('columns', REPORT_COLUMNS), rowsConst], jsx('DataTable', props));
-  }, [rows, size, sortable, stickyHeader, dense, totals, exportable, caption, loading, vesLabel]);
+    return snippet([constLine('columns', columns), rowsConst], jsx('DataTable', props));
+  }, [
+    columns,
+    rows,
+    size,
+    sortable,
+    stickyHeader,
+    dense,
+    totals,
+    exportable,
+    caption,
+    loading,
+    vesLabel,
+  ]);
 
   const onRowClick = (row: DataTableRow, index: number) =>
     setLastEvent({
@@ -126,6 +163,7 @@ export function DataTableSandbox() {
           <Check label="Compacta" checked={dense} onChange={setDense} />
           <Check label="Exportar CSV" checked={exportable} onChange={setExportable} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
+          <Check label="Columna «Nota» larga (wrap)" checked={wrapNotes} onChange={setWrapNotes} />
           <TextField
             label="Etiqueta de VES (currencyLabels)"
             value={vesLabel}
@@ -138,7 +176,7 @@ export function DataTableSandbox() {
       code={code}
       chart={
         <DataTable
-          columns={REPORT_COLUMNS}
+          columns={columns}
           rows={rows}
           pageSize={size}
           sortable={sortable}

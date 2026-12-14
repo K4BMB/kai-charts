@@ -10,6 +10,8 @@
   --card: #ffffff;
   --muted: #64748b;
   --border: #e2e8f0;
+  /* Surface behind sticky table headers, point outlines and label halos: the card of each theme. */
+  --kc-surface: var(--card);
 }
 
 [data-theme='dark'] {

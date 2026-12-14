@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { DataTableRow, DataTableSortChangeEvent, ItemClickEvent, KcDataTable } from 'kai-charts';
+import {
+  DataTableColumn,
+  DataTableRow,
+  DataTableSortChangeEvent,
+  ItemClickEvent,
+  KcDataTable,
+} from 'kai-charts';
 import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
@@ -10,6 +16,15 @@ type PageSizeKey = '5' | '10' | '25' | 'none';
 
 /** Rows printed in the snippet; the rest are summarised in a comment. */
 const SNIPPET_ROWS = 3;
+
+/** A long free-text column (`wrap`): notes of 80–140 characters per trip. */
+const NOTE_COLUMN: DataTableColumn = { key: 'note', header: 'Nota', wrap: true, minWidth: '22ch' };
+const TRIP_NOTES = [
+  'El conductor reportó retraso en la entrega por una vía cerrada; el cliente aceptó recibir al día siguiente.',
+  'Carga revisada en el punto de control sin novedades; el combustible se pagó con la tarjeta de la flota.',
+  'Se cambió una llanta en ruta y el tiempo de viaje subió dos horas; queda pendiente el reembolso del repuesto.',
+  'Viaje sin incidencias.',
+];
 
 /**
  * Sandbox of `kc-data-table`: the 36 demo trips (slider to cut them), typed columns with
@@ -23,7 +38,11 @@ const SNIPPET_ROWS = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DataTableSandbox {
-  protected readonly columns = REPORT_COLUMNS;
+  /** Adds the long «Nota» column with `wrap: true`. */
+  protected readonly wrapNotes = signal(false);
+  protected readonly columns = computed<DataTableColumn[]>(() =>
+    this.wrapNotes() ? [...REPORT_COLUMNS, NOTE_COLUMN] : REPORT_COLUMNS,
+  );
   protected readonly total = REPORT_ROWS.length;
 
   // Options
@@ -44,7 +63,12 @@ export class DataTableSandbox {
 
   protected readonly lastEvent = signal<SandboxEvent | null>(null);
 
-  protected readonly rows = computed(() => REPORT_ROWS.slice(0, this.count()));
+  protected readonly rows = computed(() => {
+    const rows = REPORT_ROWS.slice(0, this.count());
+    return this.wrapNotes()
+      ? rows.map((row, i) => ({ ...row, note: TRIP_NOTES[i % TRIP_NOTES.length] }))
+      : rows;
+  });
   protected readonly size = computed(() =>
     this.pageSize() === 'none' ? null : Number(this.pageSize()),
   );
@@ -90,7 +114,7 @@ export class DataTableSandbox {
     return [
       element('kc-data-table', attrs),
       '',
-      tsConst('columns', 'DataTableColumn', this.columns),
+      tsConst('columns', 'DataTableColumn', this.columns()),
       '',
       tsConst('rows', 'DataTableRow', rows.slice(0, SNIPPET_ROWS)),
       ...(rest > 0 ? [`// … y ${rest} filas más con la misma forma`] : []),

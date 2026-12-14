@@ -77,6 +77,9 @@ const toMarkers = (rows: readonly MarkerRow[]): MapMarker[] =>
       value: row.value ?? undefined,
     }));
 
+/** Grey swatch text counting the states WITH data (`emptyLegendFormat`). */
+const filledText = (empty: number, total: number) => `${total - empty} con datos de ${total}`;
+
 export function MapSandbox() {
   const [states, setStates] = useState<StateRow[]>(INITIAL_STATES);
   const [markerRows, setMarkerRows] = useState<MarkerRow[]>(INITIAL_MARKERS);
@@ -84,6 +87,8 @@ export function MapSandbox() {
   const [color, setColor] = useState('');
   const [highlightText, setHighlightText] = useState('');
   const [showLegend, setShowLegend] = useState(true);
+  /** Grey swatch text through `emptyLegendFormat` («7 con datos de 26»). */
+  const [countFilled, setCountFilled] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
   const [showCapitals, setShowCapitals] = useState(true);
   const [minOpacity, setMinOpacity] = useState(0.18);
@@ -117,6 +122,9 @@ export function MapSandbox() {
     if (highlight.length === 1) props.push(`highlight="${highlight[0]}"`);
     if (highlight.length > 1) props.push(`highlight={${literal(highlight)}}`);
     if (!showLegend) props.push('showLegend={false}');
+    if (countFilled) {
+      props.push('emptyLegendFormat={(empty, total) => `${total - empty} con datos de ${total}`}');
+    }
     if (showLabels) props.push('showLabels');
     if (!showCapitals) props.push('showCapitals={false}');
     if (minOpacity !== 0.18) props.push(`minOpacity={${minOpacity}}`);
@@ -133,6 +141,7 @@ export function MapSandbox() {
     color,
     highlight,
     showLegend,
+    countFilled,
     showLabels,
     showCapitals,
     minOpacity,
@@ -149,7 +158,8 @@ export function MapSandbox() {
       name: 'onRegionClick',
       summary: (
         <>
-          <strong>{e.name}</strong> = {e.value ?? '—'}
+          <strong>{e.name}</strong> = {e.value ?? '—'} · datum:{' '}
+          {e.datum ? JSON.stringify(e.datum) : 'undefined'}
         </>
       ),
     });
@@ -190,6 +200,11 @@ export function MapSandbox() {
             onChange={setHighlightText}
           />
           <Check label="Leyenda" checked={showLegend} onChange={setShowLegend} />
+          <Check
+            label="Leyenda con los estados con datos (emptyLegendFormat)"
+            checked={countFilled}
+            onChange={setCountFilled}
+          />
           <Check label="Nombres" checked={showLabels} onChange={setShowLabels} />
           <Check label="Capitales" checked={showCapitals} onChange={setShowCapitals} />
           <Check label="Tabla espejo" checked={showTable} onChange={setShowTable} />
@@ -220,6 +235,7 @@ export function MapSandbox() {
           color={color || undefined}
           highlight={highlight}
           showLegend={showLegend}
+          emptyLegendFormat={countFilled ? filledText : undefined}
           showLabels={showLabels}
           showCapitals={showCapitals}
           minOpacity={minOpacity}

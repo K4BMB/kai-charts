@@ -61,6 +61,14 @@
         <label class="check"
           ><input
             type="checkbox"
+            [checked]="countFilled()"
+            (change)="countFilled.set(!countFilled())"
+          />
+          Leyenda con los estados con datos (emptyLegendFormat)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
             [checked]="showLabels()"
             (change)="showLabels.set(!showLabels())"
           />
@@ -119,6 +127,7 @@
         [color]="color() || defaultColor"
         [highlight]="highlightIds()"
         [showLegend]="showLegend()"
+        [emptyLegendFormat]="emptyLegendFormat()"
         [showLabels]="showLabels()"
         [showCapitals]="showCapitals()"
         [minOpacity]="minOpacity()"

@@ -68,6 +68,10 @@
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
+        <label class="check"
+          ><input type="checkbox" [checked]="wrapNotes()" (change)="wrapNotes.set(!wrapNotes())" />
+          Columna «Nota» larga (wrap)</label
+        >
         <label class="field">
           Etiqueta de VES (currencyLabels)
           <input
@@ -93,7 +97,7 @@
   <div class="stage">
     <div class="card">
       <kc-data-table
-        [columns]="columns"
+        [columns]="columns()"
         [rows]="rows()"
         [pageSize]="size()"
         [sortable]="sortable()"

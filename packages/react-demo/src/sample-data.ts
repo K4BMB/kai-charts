@@ -533,3 +533,138 @@ export const DISTANCE_CHECK: BarSample = {
   ],
 };
 export const DISTANCE_BAND: ReferenceBand = { series: 0, tolerancePercent: 10 };
+
+// ── Reliable reading (v0.13): end labels, -0, wrapped table text, the map datum ──
+
+/** Three series that close near each other (963, 926, 811): end labels that never overlap. */
+export const END_VALUES: BarSample = {
+  categories: ['7 dic', '8 dic', '9 dic', '10 dic', '11 dic', '12 dic', '13 dic', '14 dic'],
+  series: [
+    { name: 'Registrados', data: [120, 180, 175, 190, 760, 1120, 1210, 963] },
+    { name: 'Llegados', data: [110, 170, 160, 185, 700, 1050, 1160, 926] },
+    { name: 'Incorporados', data: [100, 150, 150, 170, 640, 980, 1090, 811] },
+  ],
+};
+
+/** From what was registered to what counts (fictitious). The third step arrives as `-0`. */
+export const BALANCE_STEPS = [
+  'Registrados en la estación',
+  'Aún en su cola',
+  'Faltan según su cierre',
+  'En revisión en la sede',
+  'Incorporados',
+];
+const missing = 0;
+export const BALANCE_DATA: (number | null)[] = [4672, -156, -missing, -18, 4498];
+export const BALANCE_TOTALS = [0, 4];
+
+/** Seven states in the format of an official catalog (fictitious values). */
+export const CATALOG_STATES: MapDatum[] = [
+  { id: 'EDO. ZULIA', value: 954 },
+  { id: 'EDO. MIRANDA', value: 812 },
+  { id: 'EDO. LARA', value: 640 },
+  { id: 'EDO. CARABOBO', value: 590 },
+  { id: 'EDO. TACHIRA', value: 410 },
+  { id: 'EDO. BOLIVAR', value: 380 },
+  { id: 'EDO. ANZOATEGUI', value: 300 },
+];
+
+/** Indicator dictionary: «Qué cuenta» holds 80–140 characters and wraps. */
+export const DICTIONARY_COLUMNS: DataTableColumn[] = [
+  { key: 'name', header: 'Indicador', minWidth: '13ch' },
+  { key: 'what', header: 'Qué cuenta', wrap: true, minWidth: '22ch' },
+  { key: 'date', header: 'Fecha que usa' },
+  { key: 'source', header: 'De dónde sale' },
+  {
+    key: 'refresh',
+    header: 'Se actualiza',
+    type: 'badge',
+    badgeColors: { 'Cada hora': 'info', 'Al cierre': 'success', Diario: 'neutral' },
+  },
+];
+export const DICTIONARY_ROWS: DataTableRow[] = [
+  [
+    'Registrados',
+    'Trámites que las estaciones guardaron en el período, aunque todavía no hayan llegado a la sede ni se hayan revisado.',
+    'Registro',
+    'Cierre de cada estación',
+    'Cada hora',
+  ],
+  [
+    'Llegados',
+    'Trámites que ya se recibieron en la sede desde las estaciones; los que siguen en la cola de envío no se cuentan aquí.',
+    'Recepción',
+    'Sede',
+    'Cada hora',
+  ],
+  [
+    'Incorporados',
+    'Trámites revisados y aceptados en la base nacional: es la cifra oficial que se publica en los reportes del período.',
+    'Incorporación',
+    'Base nacional',
+    'Diario',
+  ],
+  [
+    'En revisión',
+    'Trámites recibidos que esperan una verificación manual por datos incompletos, duplicados o huellas que no coinciden.',
+    'Recepción',
+    'Sede',
+    'Cada hora',
+  ],
+  [
+    'En cola',
+    'Trámites guardados en una estación que aún no se envían, por falta de conexión o porque la jornada sigue abierta.',
+    'Registro',
+    'Cierre de cada estación',
+    'Al cierre',
+  ],
+  [
+    'Faltantes',
+    'Diferencia entre lo que la estación declara en su cierre diario y lo que la sede recibió de verdad ese mismo día.',
+    'Cierre',
+    'Cierre de cada estación',
+    'Al cierre',
+  ],
+  [
+    'Devueltos',
+    'Trámites devueltos a la estación para corregir un dato; vuelven a contar cuando se reenvían y se aceptan.',
+    'Devolución',
+    'Sede',
+    'Cada hora',
+  ],
+  [
+    'Tiempo de llegada',
+    'Horas entre el registro en la estación y la recepción en la sede; se informa la mediana y el percentil 90 del período.',
+    'Registro y recepción',
+    'Sede',
+    'Diario',
+  ],
+  [
+    'Estaciones activas',
+    'Estaciones que registraron al menos un trámite en el día; una estación instalada pero sin actividad no se cuenta.',
+    'Registro',
+    'Cierre de cada estación',
+    'Diario',
+  ],
+  [
+    'Cumplimiento',
+    'Trámites registrados divididos entre la meta del día, que depende de cuántas estaciones trabajan en cada jornada.',
+    'Registro',
+    'Plan de jornadas',
+    'Cada hora',
+  ],
+  [
+    'Jornadas en curso',
+    'Jornadas cuya fecha de inicio ya pasó y cuya fecha de fin todavía no llega, sin importar cuántos trámites llevan.',
+    'Inicio y fin',
+    'Plan de jornadas',
+    'Diario',
+  ],
+].map(([name, what, date, source, refresh], i) => ({
+  id: i + 1,
+  name,
+  what,
+  date,
+  source,
+  refresh,
+}));

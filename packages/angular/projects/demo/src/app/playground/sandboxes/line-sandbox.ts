@@ -3,6 +3,7 @@ import {
   ChartPointEvent,
   ChartSeries,
   CurveType,
+  EndLabelMode,
   KcLineChart,
   ReferenceBand,
   ReferenceLine,
@@ -47,6 +48,8 @@ export class LineSandbox {
   protected readonly area = signal(false);
   protected readonly includeZero = signal(true);
   protected readonly showEndValues = signal(false);
+  /** What the end labels say (`endLabel`). */
+  protected readonly endLabel = signal<EndLabelMode>('value');
   protected readonly showGrid = signal(true);
   protected readonly showValueAxis = signal(true);
   protected readonly showCategoryAxis = signal(true);
@@ -108,6 +111,9 @@ export class LineSandbox {
     if (this.area()) attrs.push('area');
     if (!this.includeZero()) attrs.push(bind('includeZero', false));
     if (this.showEndValues()) attrs.push('showEndValues');
+    if (this.showEndValues() && this.endLabel() !== 'value') {
+      attrs.push(attr('endLabel', this.endLabel()));
+    }
     if (!this.showGrid()) attrs.push(bind('showGrid', false));
     if (!this.showValueAxis()) attrs.push(bind('showValueAxis', false));
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
