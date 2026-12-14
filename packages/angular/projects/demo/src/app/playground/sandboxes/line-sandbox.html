@@ -70,6 +70,37 @@
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
+        <label class="field">
+          Meta (referenceLines)
+          <input
+            type="number"
+            placeholder="Sin meta"
+            [value]="goal() ?? ''"
+            (input)="goal.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="band()" (change)="band.set(!band())" /> Banda ±10 % de
+          la 1.ª serie (reference)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="highlightOutside()"
+            (change)="highlightOutside.set(!highlightOutside())"
+          />
+          Resaltar fuera (highlightOutside)</label
+        >
+        <label class="field">
+          Alerta tras N puntos (consecutiveAlert)
+          <input
+            type="number"
+            min="2"
+            placeholder="Sin alerta"
+            [value]="consecutiveAlert() ?? ''"
+            (input)="consecutiveAlert.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
         <label class="check"
           ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin
           datos</label
@@ -130,7 +161,12 @@
         [label]="label()"
         [locale]="locale()"
         [valueFormat]="valueFormat()"
+        [referenceLines]="referenceLines()"
+        [reference]="reference()"
+        [highlightOutside]="highlightOutside()"
+        [consecutiveAlert]="consecutiveAlert()"
         (pointClick)="onPointClick($event)"
+        (outsideChange)="onOutsideChange($event)"
       />
     </div>
     <p class="status" aria-live="polite" appStatus [event]="lastEvent()">

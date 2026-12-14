@@ -34,6 +34,14 @@
           Valores</label
         >
         <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="compactAxis()"
+            (change)="compactAxis.set(!compactAxis())"
+          />
+          Eje compacto (axisFormat)</label
+        >
+        <label class="check"
           ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
           Tabla accesible</label
         >
@@ -83,6 +91,7 @@
         [totalIndexes]="totalIndexes()"
         [currency]="currencyCode()"
         [showValues]="showValues()"
+        [axisFormat]="axisFormat()"
         [showTable]="showTable()"
         [height]="height()"
         [colors]="customColors()"

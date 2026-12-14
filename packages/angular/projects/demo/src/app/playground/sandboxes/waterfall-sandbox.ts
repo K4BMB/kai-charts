@@ -57,6 +57,8 @@ export class WaterfallSandbox {
   protected readonly totalIndexesText = signal('');
   protected readonly currency = signal<CurrencyKey>('USD');
   protected readonly showValues = signal(true);
+  /** Compact value axis (`axisFormat`), keeping the currency symbol. */
+  protected readonly compactAxis = signal(false);
   protected readonly showTable = signal(false);
   protected readonly height = signal(280);
   protected readonly colors = signal<WaterfallColors>({});
@@ -90,6 +92,15 @@ export class WaterfallSandbox {
   protected readonly customColors = computed(() =>
     Object.keys(this.colors()).length ? this.colors() : undefined,
   );
+  protected readonly axisFormat = computed<Intl.NumberFormatOptions | undefined>(() => {
+    if (!this.compactAxis()) return undefined;
+    const currency = this.currencyCode();
+    return {
+      ...(currency ? { style: 'currency' as const, currency } : {}),
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    };
+  });
   protected readonly code = computed(() => this.buildSnippet());
 
   protected text(event: Event): string {
@@ -115,6 +126,7 @@ export class WaterfallSandbox {
     if (indexes) attrs.push(bind('totalIndexes', tsLiteral(indexes)));
     if (this.currencyCode()) attrs.push(attr('currency', this.currencyCode()!));
     if (!this.showValues()) attrs.push(bind('showValues', false));
+    if (this.axisFormat()) attrs.push(bind('axisFormat', tsLiteral(this.axisFormat())));
     if (this.showTable()) attrs.push(bind('showTable', true));
     if (this.height() !== 280) attrs.push(attr('height', String(this.height())));
     if (this.customColors()) attrs.push(bind('colors', tsLiteral(this.customColors())));

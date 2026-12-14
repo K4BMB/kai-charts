@@ -54,6 +54,8 @@ export function WaterfallSandbox() {
   const [totalIndexesText, setTotalIndexesText] = useState('');
   const [currency, setCurrency] = useState<CurrencyKey>('USD');
   const [showValues, setShowValues] = useState(true);
+  /** Compact value axis (`axisFormat`), keeping the currency symbol. */
+  const [compactAxis, setCompactAxis] = useState(false);
   const [showTable, setShowTable] = useState(false);
   const [height, setHeight] = useState(280);
   const [up, setUp] = useState('');
@@ -74,12 +76,24 @@ export function WaterfallSandbox() {
     return Object.keys(custom).length ? custom : undefined;
   }, [up, down, total]);
   const currencyCode = currency === 'none' ? null : currency;
+  const axisFormat = useMemo<Intl.NumberFormatOptions | undefined>(
+    () =>
+      compactAxis
+        ? {
+            ...(currencyCode ? { style: 'currency' as const, currency: currencyCode } : {}),
+            notation: 'compact',
+            maximumFractionDigits: 1,
+          }
+        : undefined,
+    [compactAxis, currencyCode],
+  );
 
   const code = useMemo(() => {
     const props = ['categories={categories}', 'data={data}'];
     if (totalIndexes) props.push(`totalIndexes={${literal(totalIndexes)}}`);
     if (currencyCode) props.push(`currency="${currencyCode}"`);
     if (!showValues) props.push('showValues={false}');
+    if (axisFormat) props.push(`axisFormat={${literal(axisFormat)}}`);
     if (showTable) props.push('showTable');
     if (height !== 280) props.push(`height={${height}}`);
     if (colors) props.push(`colors={${literal(colors)}}`);
@@ -96,6 +110,7 @@ export function WaterfallSandbox() {
     totalIndexes,
     currencyCode,
     showValues,
+    axisFormat,
     showTable,
     height,
     colors,
@@ -141,6 +156,11 @@ export function WaterfallSandbox() {
             onChange={setCurrency}
           />
           <Check label="Valores" checked={showValues} onChange={setShowValues} />
+          <Check
+            label="Eje compacto (axisFormat)"
+            checked={compactAxis}
+            onChange={setCompactAxis}
+          />
           <Check label="Tabla accesible" checked={showTable} onChange={setShowTable} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <RangeField
@@ -171,6 +191,7 @@ export function WaterfallSandbox() {
           totalIndexes={totalIndexes}
           currency={currencyCode}
           showValues={showValues}
+          axisFormat={axisFormat}
           showTable={showTable}
           height={height}
           colors={colors}

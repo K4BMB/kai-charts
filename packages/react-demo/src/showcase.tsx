@@ -20,6 +20,7 @@ import {
   type ChartPointEvent,
   type DataTableRow,
   type FunnelStep,
+  type PeriodPreset,
   type MapDatum,
   type MapRegionClickEvent,
   type MonthChangeEvent,
@@ -44,7 +45,13 @@ import {
   DENSITY,
   KPIS,
   LINE_SAMPLE,
+  DISTANCE_BAND,
+  DISTANCE_CHECK,
+  GOAL_LINES,
   MINUTES_BY_STEP,
+  MINUTES_P90,
+  RECORDS_90_DAYS,
+  RECORDS_PER_PERSON,
   MONTHLY_VARIATION,
   NO_DATA,
   PROCESS_STEPS,
@@ -159,8 +166,32 @@ function useStateArrival(stateId: string) {
 /** Minutes with one decimal (median work time per step). */
 const MINUTES: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
 
+/** Minutes with one decimal (median and p90 of the work time per step). */
+const MINUTES_NUMBER = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
+const minutesFormat = (value: number) => `${MINUTES_NUMBER.format(value)} min`;
+/** Report: rolling presets, a compact axis for the waterfall and «Bs» for bolívares. */
+const REPORT_PRESETS: PeriodPreset[] = [
+  'week',
+  'fortnight',
+  'month',
+  'last30',
+  'last90',
+  'quarter',
+  'year',
+  'custom',
+];
+const COMPACT_USD: Intl.NumberFormatOptions = {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+};
+const CURRENCY_LABELS: Record<string, string> = { VES: 'Bs' };
+
 export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
+  /** Trips outside the band, from `onOutsideChange`. */
+  const [outsideTrips, setOutsideTrips] = useState<string[]>([]);
   // The map starts EMPTY (all grey) and fills in state by state while the simulation runs.
   const [mapData, setMapData] = useState<MapDatum[]>([]);
   const [simulating, setSimulating] = useState(false);
@@ -227,6 +258,8 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const onPeriodChange = ({ from, to }: PeriodChange) => setReportPeriod({ from, to });
   const onTripClick = (row: DataTableRow) =>
     setLastEvent({ label: String(row['route']), source: 'Viaje', value: String(row['id']) });
+  const onOutsideChange = (indexes: number[]) =>
+    setOutsideTrips(indexes.map((i) => DISTANCE_CHECK.categories[i]));
   const onFunnelClick = (step: FunnelStep) =>
     setLastEvent({ label: step.label, source: 'Etapas', value: step.value ?? 'sin dato' });
   const onStepClick = (step: WaterfallStepEvent) =>
@@ -611,6 +644,70 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 />
               </div>
             </section>
+            <section className="card">
+              <h2>Meta por jornada</h2>
+              <p className="hint">
+                Línea de meta (<code>referenceLines</code>) en barras y en líneas: punteada, con su
+                etiqueta, y el eje la incluye aunque los datos queden por debajo.
+              </p>
+              <BarChart
+                {...common}
+                categories={RECORDS_PER_PERSON.categories}
+                series={empty ? NO_DATA : RECORDS_PER_PERSON.series}
+                referenceLines={GOAL_LINES}
+                showLegend={false}
+                height={220}
+                label="Actas por persona y jornada"
+                categoryHeader="Día"
+              />
+              <LineChart
+                loading={loading}
+                onPointClick={onBarClick}
+                categories={RECORDS_PER_PERSON.categories}
+                series={empty ? NO_DATA : RECORDS_PER_PERSON.series}
+                referenceLines={GOAL_LINES}
+                showLegend={false}
+                height={200}
+                label="Actas por persona y jornada (línea)"
+                categoryHeader="Día"
+              />
+            </section>
+            <section className="card">
+              <h2>Minutos por etapa: mediana y p90</h2>
+              <p className="hint">
+                La barra llega a la mediana y el rombo marca el p90 (<code>markers</code>) en la
+                misma escala; la leyenda, el tooltip y la tabla incluyen el p90.
+              </p>
+              <BarChart
+                {...common}
+                orientation="horizontal"
+                categories={MINUTES_BY_STEP.categories}
+                series={empty ? NO_DATA : MINUTES_BY_STEP.series}
+                markers={MINUTES_P90}
+                valueFormat={minutesFormat}
+                height={300}
+                label="Minutos de trabajo por etapa"
+                categoryHeader="Etapa"
+              />
+            </section>
+            <section className="card">
+              <h2>Actas por día (90 días)</h2>
+              <p className="hint">
+                Con muchas categorías el eje escribe solo las etiquetas que caben, una de cada N,
+                sin solaparse; el tooltip conserva la fecha de cada punto.
+              </p>
+              <LineChart
+                loading={loading}
+                showTable={showTable}
+                onPointClick={onBarClick}
+                categories={RECORDS_90_DAYS.categories}
+                series={empty ? NO_DATA : RECORDS_90_DAYS.series}
+                showLegend={false}
+                height={240}
+                label="Actas por día"
+                categoryHeader="Día"
+              />
+            </section>
           </div>
         </section>
 
@@ -620,12 +717,14 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             <h2>Reporte de operaciones</h2>
             <p className="hint">
               Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los
-              ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—»
+              ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—». Con
+              «Últimos 30/90 días», eje compacto en la cascada y «Bs» para el bolívar
             </p>
             <div className="report">
               <PeriodPicker
                 value={reportPeriod}
                 today={DEMO_TODAY}
+                presets={REPORT_PRESETS}
                 onValueChange={onPeriodChange}
               />
               <div>
@@ -636,6 +735,7 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                   loading={loading}
                   showTable={showTable}
                   currency="USD"
+                  axisFormat={COMPACT_USD}
                   height={260}
                   label="Resultado del período"
                   onStepClick={onStepClick}
@@ -647,10 +747,34 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 loading={loading}
                 pageSize={10}
                 exportFileName="viajes"
+                currencyLabels={CURRENCY_LABELS}
                 caption="Viajes del período"
                 onRowClick={onTripClick}
               />
             </div>
+          </section>
+          <section className="card">
+            <h2>Distancia GPS frente a la tabulada</h2>
+            <p className="hint">
+              Banda de ±10 % alrededor de la distancia tabulada (<code>reference</code>); los viajes
+              fuera se resaltan (<code>highlightOutside</code>) y tres seguidos forman una alerta (
+              <code>consecutiveAlert</code>). Fuera de banda: {outsideTrips.join(', ') || 'ninguno'}
+              .
+            </p>
+            <LineChart
+              loading={loading}
+              showTable={showTable}
+              onPointClick={onBarClick}
+              categories={DISTANCE_CHECK.categories}
+              series={empty ? NO_DATA : DISTANCE_CHECK.series}
+              reference={DISTANCE_BAND}
+              highlightOutside
+              consecutiveAlert={3}
+              height={260}
+              label="Distancia por viaje"
+              categoryHeader="Viaje"
+              onOutsideChange={onOutsideChange}
+            />
           </section>
         </section>
       </main>

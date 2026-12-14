@@ -31,6 +31,7 @@ import {
   MapRegionClickEvent,
   MonthChangeEvent,
   PeriodChange,
+  PeriodPreset,
   PeriodValue,
   ProgressItem,
   RankingItem,
@@ -52,7 +53,13 @@ import {
   DENSITY,
   KPIS,
   LINE_SAMPLE,
+  DISTANCE_BAND,
+  DISTANCE_CHECK,
+  GOAL_LINES,
   MINUTES_BY_STEP,
+  MINUTES_P90,
+  RECORDS_90_DAYS,
+  RECORDS_PER_PERSON,
   MONTHLY_VARIATION,
   NO_DATA,
   PROCESS_STEPS,
@@ -82,6 +89,9 @@ interface LastClick {
 const ARRIVAL_INTERVAL = 400;
 /** Delay before the simulation starts by itself after the page shows up, in ms. */
 const ARRIVAL_DELAY = 800;
+
+/** Minutes with one decimal (median and p90 of the work time per step). */
+const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
 
 @Component({
   selector: 'app-showcase',
@@ -132,6 +142,33 @@ export class Showcase {
   protected readonly noSteps: FunnelStep[] = [];
   protected readonly recordsByMonth = RECORDS_BY_MONTH;
   protected readonly minutesByStep = MINUTES_BY_STEP;
+  protected readonly minutesP90 = MINUTES_P90;
+  protected readonly minutesFormat = (value: number) => `${MINUTES.format(value)} min`;
+  protected readonly recordsPerPerson = RECORDS_PER_PERSON;
+  protected readonly goalLines = GOAL_LINES;
+  protected readonly records90 = RECORDS_90_DAYS;
+  protected readonly distance = DISTANCE_CHECK;
+  protected readonly distanceBand = DISTANCE_BAND;
+  /** Trips outside the band, from `outsideChange`. */
+  protected readonly outsideTrips = signal<string[]>([]);
+  /** Report: rolling presets, a compact axis for the waterfall and «Bs» for bolívares. */
+  protected readonly reportPresets: PeriodPreset[] = [
+    'week',
+    'fortnight',
+    'month',
+    'last30',
+    'last90',
+    'quarter',
+    'year',
+    'custom',
+  ];
+  protected readonly compactUsd: Intl.NumberFormatOptions = {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  };
+  protected readonly currencyLabels: Record<string, string> = { VES: 'Bs' };
   protected readonly minutes: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
   protected readonly noData = NO_DATA;
   protected readonly percent: Intl.NumberFormatOptions = {
@@ -305,6 +342,10 @@ export class Showcase {
       series: 'Viaje',
       value: String(item['id']),
     });
+  }
+
+  protected onOutsideChange(indexes: number[]): void {
+    this.outsideTrips.set(indexes.map((i) => DISTANCE_CHECK.categories[i]));
   }
 
   protected onFunnelClick({ item }: ItemClickEvent<FunnelStep>): void {

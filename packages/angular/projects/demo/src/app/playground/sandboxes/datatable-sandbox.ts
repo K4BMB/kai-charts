@@ -4,7 +4,7 @@ import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
-import { attr, bind, element, tsConst } from '../editors/snippet';
+import { attr, bind, element, tsConst, tsLiteral } from '../editors/snippet';
 
 type PageSizeKey = '5' | '10' | '25' | 'none';
 
@@ -36,6 +36,11 @@ export class DataTableSandbox {
   protected readonly exportable = signal(true);
   protected readonly caption = signal('Viajes del período');
   protected readonly loading = signal(false);
+  /** Text printed instead of «Bs.S» for bolívares (`currencyLabels`); empty = the default. */
+  protected readonly vesLabel = signal('');
+  protected readonly currencyLabels = computed(() =>
+    this.vesLabel() ? { VES: this.vesLabel() } : undefined,
+  );
 
   protected readonly lastEvent = signal<SandboxEvent | null>(null);
 
@@ -73,6 +78,7 @@ export class DataTableSandbox {
     if (this.totals() === 'none') attrs.push(bind('totals', 'null'));
     if (this.exportable()) attrs.push(attr('exportFileName', 'viajes'));
     if (this.caption()) attrs.push(attr('caption', this.caption()));
+    if (this.vesLabel()) attrs.push(bind('currencyLabels', tsLiteral({ VES: this.vesLabel() })));
     if (this.loading()) attrs.push(bind('loading', true));
     attrs.push(
       '(rowClick)="onRowClick($event)"',

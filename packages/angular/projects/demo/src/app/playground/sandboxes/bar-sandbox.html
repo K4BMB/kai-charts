@@ -63,6 +63,19 @@
           />
           Color por signo</label
         >
+        <label class="field">
+          Meta (referenceLines)
+          <input
+            type="number"
+            placeholder="Sin meta"
+            [value]="goal() ?? ''"
+            (input)="goal.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="p90()" (change)="p90.set(!p90())" /> Marca p90
+          (markers)</label
+        >
         <label class="check"
           ><input
             type="checkbox"
@@ -143,6 +156,8 @@
         [showCategoryAxis]="showCategoryAxis()"
         [barWidth]="barWidth()"
         [colorBySign]="colorBySign()"
+        [referenceLines]="referenceLines()"
+        [markers]="markers()"
         [axisFormat]="compactAxis() ? compactFormat : undefined"
         [showTable]="showTable()"
         [showLegend]="legendValue()"

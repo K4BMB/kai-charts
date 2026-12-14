@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react';
-import { LineChart, type ChartPointEvent, type CurveType } from 'kai-charts-react';
+import {
+  LineChart,
+  type ChartPointEvent,
+  type CurveType,
+  type ReferenceBand,
+  type ReferenceLine,
+} from 'kai-charts-react';
 import { LINE_SAMPLE, NO_DATA } from '../../sample-data';
-import { Check, LocaleFormatFields, RangeField, SelectField, TextField } from '../fields';
+import {
+  Check,
+  LocaleFormatFields,
+  NumberField,
+  RangeField,
+  SelectField,
+  TextField,
+} from '../fields';
 import { MatrixEditor, useMatrixData } from '../matrix-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -9,6 +22,7 @@ import {
   formatProps,
   jsx,
   legendValue,
+  literal,
   resolveFormat,
   snippet,
   type FormatKey,
@@ -42,12 +56,25 @@ export function LineSandbox() {
   const [legend, setLegend] = useState<LegendMode>('auto');
   const [height, setHeight] = useState(280);
   const [pointRadius, setPointRadius] = useState(3);
+  const [goal, setGoal] = useState<number | null>(null);
+  const [band, setBand] = useState(false);
+  const [highlightOutside, setHighlightOutside] = useState(false);
+  const [consecutiveAlert, setConsecutiveAlert] = useState<number | null>(null);
   const [label, setLabel] = useState('Ciudadanos atendidos por jornada');
   const [locale, setLocale] = useState('es-VE');
   const [format, setFormat] = useState<FormatKey>('number');
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const { categories, chartSeries } = matrix;
+  const referenceLines = useMemo<ReferenceLine[]>(
+    () => (goal === null ? [] : [{ value: goal, label: 'Meta' }]),
+    [goal],
+  );
+  /** Band of ±10 % around the first series. */
+  const reference = useMemo<ReferenceBand | null>(
+    () => (band ? { series: 0, tolerancePercent: 10 } : null),
+    [band],
+  );
 
   const code = useMemo(() => {
     const props = ['categories={categories}', 'series={series}'];
@@ -65,7 +92,12 @@ export function LineSandbox() {
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
     if (loading) props.push('loading');
+    if (referenceLines.length) props.push(`referenceLines={${literal(referenceLines)}}`);
+    if (reference) props.push(`reference={${literal(reference)}}`);
+    if (highlightOutside) props.push('highlightOutside');
+    if (consecutiveAlert !== null) props.push(`consecutiveAlert={${consecutiveAlert}}`);
     props.push('onPointClick={onPointClick}');
+    if (reference) props.push('onOutsideChange={onOutsideChange}');
     return snippet(
       [constLine('categories', categories), constLine('series', chartSeries)],
       jsx('LineChart', props),
@@ -84,11 +116,21 @@ export function LineSandbox() {
     legend,
     height,
     pointRadius,
+    referenceLines,
+    reference,
+    highlightOutside,
+    consecutiveAlert,
     label,
     locale,
     format,
     loading,
   ]);
+
+  const onOutsideChange = (indexes: number[]) =>
+    setLastEvent({
+      name: 'onOutsideChange',
+      summary: <>{indexes.map((i) => categories[i]).join(', ') || 'ninguno'}</>,
+    });
 
   const onPointClick = (e: ChartPointEvent) =>
     setLastEvent({
@@ -120,6 +162,30 @@ export function LineSandbox() {
           <Check label="Tabla espejo" checked={showTable} onChange={setShowTable} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Sin datos" checked={empty} onChange={setEmpty} />
+          <NumberField
+            label="Meta (referenceLines)"
+            value={goal}
+            onChange={setGoal}
+            placeholder="Sin meta"
+          />
+          <Check
+            label="Banda ±10 % de la 1.ª serie (reference)"
+            checked={band}
+            onChange={setBand}
+          />
+          <Check
+            label="Resaltar fuera (highlightOutside)"
+            checked={highlightOutside}
+            onChange={setHighlightOutside}
+          />
+          <NumberField
+            label="Alerta tras N puntos (consecutiveAlert)"
+            value={consecutiveAlert}
+            onChange={setConsecutiveAlert}
+            placeholder="Sin alerta"
+            min={2}
+            step={1}
+          />
           <RangeField
             label="Alto"
             value={height}
@@ -166,7 +232,12 @@ export function LineSandbox() {
           label={label}
           locale={locale}
           valueFormat={resolveFormat(format)}
+          referenceLines={referenceLines}
+          reference={reference}
+          highlightOutside={highlightOutside}
+          consecutiveAlert={consecutiveAlert}
           onPointClick={onPointClick}
+          onOutsideChange={onOutsideChange}
         />
       }
       lastEvent={lastEvent}

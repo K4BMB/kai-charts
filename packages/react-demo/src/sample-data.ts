@@ -1,5 +1,6 @@
 import { VENEZUELA_STATES, isoWeek, parseIsoDate, periodDays, toIsoDate } from 'kai-charts-react';
 import type {
+  BarMarker,
   CalendarEvent,
   CalendarKind,
   ChartSeries,
@@ -10,6 +11,8 @@ import type {
   PeriodValue,
   ProgressItem,
   RankingItem,
+  ReferenceBand,
+  ReferenceLine,
   RingItem,
   TableColumn,
   TableRow,
@@ -448,7 +451,7 @@ export const PROCESS_STEPS: FunnelStep[] = [
   { label: 'Verificación', value: 99_500 },
   { label: '1.ª transcripción', value: 95_000 },
   { label: '2.ª transcripción', value: 94_800 },
-  { label: '3.ª transcripción', value: 70_000 },
+  { label: '3.ª transcripción (desempate)', value: 70_000 },
   { label: 'Sala Resolutoria', value: 46_000 },
   { label: 'Finalizadas', value: 58_000 },
 ];
@@ -468,5 +471,65 @@ export const MINUTES_BY_STEP: BarSample = {
     '3.ª transcripción',
     'Sala Resolutoria',
   ],
-  series: [{ name: 'Mediana (min)', data: [0.8, 3.4, 3.4, 3.5, 2.7] }],
+  series: [{ name: 'Mediana', data: [0.8, 3.4, 3.4, 3.5, 2.7] }],
 };
+
+/** Records per person and day against a goal of 120 (fictitious): goal lines on bars and lines. */
+export const RECORDS_PER_PERSON: BarSample = {
+  categories: ['lun', 'mar', 'mié', 'jue', 'vie'],
+  series: [{ name: 'Actas por persona', data: [95, 130, 110, 80, 125] }],
+};
+export const GOAL_LINES: ReferenceLine[] = [{ value: 120, label: 'Meta' }];
+
+/** p90 of the minutes per step (fictitious), drawn as a mark over the median bar. */
+export const MINUTES_P90: BarMarker[] = [
+  { name: 'p90', data: [2.1, 8.0, 7.9, 9.2, 12.5], shape: 'diamond' },
+];
+
+/** 90 days of records (1 ago – 29 oct 2026, fictitious): a dense category axis. */
+export const RECORDS_90_DAYS: BarSample = (() => {
+  const months: [string, number][] = [
+    ['ago', 31],
+    ['sep', 30],
+    ['oct', 29],
+  ];
+  const categories: string[] = [];
+  const data: number[] = [];
+  let i = 0;
+  for (const [month, days] of months) {
+    for (let d = 1; d <= days; d++, i++) {
+      categories.push(`${d} ${month}`);
+      // 1 ago 2026 is a Saturday: weekends dip.
+      const weekend = (i + 5) % 7 >= 5;
+      const base = 300 + 120 * Math.sin(i / 9);
+      data.push(Math.round(weekend ? base * 0.35 : base + ((i * 37) % 60)));
+    }
+  }
+  return { categories, series: [{ name: 'Actas', data }] };
+})();
+
+/**
+ * GPS distance against the tabulated one per trip (fictitious): a ±10 % band around the
+ * tabulated series; V-07 … V-09 are outside three trips in a row (a sustained alert).
+ */
+export const DISTANCE_CHECK: BarSample = {
+  categories: [
+    'V-01',
+    'V-02',
+    'V-03',
+    'V-04',
+    'V-05',
+    'V-06',
+    'V-07',
+    'V-08',
+    'V-09',
+    'V-10',
+    'V-11',
+    'V-12',
+  ],
+  series: [
+    { name: 'Tabulado (km)', data: [420, 380, 510, 460, 390, 600, 450, 480, 520, 430, 470, 500] },
+    { name: 'GPS (km)', data: [431, 372, 590, 470, 395, 610, 520, 545, 590, 436, 468, null] },
+  ],
+};
+export const DISTANCE_BAND: ReferenceBand = { series: 0, tolerancePercent: 10 };

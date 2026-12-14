@@ -4,6 +4,7 @@ import {
   KcPeriodPicker,
   PERIOD_PRESETS,
   PERIOD_PRESET_LABELS,
+  PERIOD_ROLLING_PRESETS,
   PeriodChange,
   PeriodPreset,
   PeriodValue,
@@ -14,6 +15,15 @@ import { inputNumber, inputValue } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
 import { DEFAULT_LOCALE, LOCALES } from '../editors/formats';
 import { attr, bind, element, tsLiteral } from '../editors/snippet';
+
+/** Every preset the picker knows: the default chips plus the rolling ones (off by default). */
+const ALL_PRESETS: PeriodPreset[] = [
+  ...PERIOD_PRESETS.filter((p) => p !== 'custom'),
+  ...PERIOD_ROLLING_PRESETS,
+  'custom',
+];
+const isDefaultPresets = (presets: readonly PeriodPreset[]) =>
+  presets.length === PERIOD_PRESETS.length && presets.every((p) => PERIOD_PRESETS.includes(p));
 
 /**
  * Sandbox of `kc-period-picker`: which presets show, the longest custom range, the first day of
@@ -28,7 +38,7 @@ import { attr, bind, element, tsLiteral } from '../editors/snippet';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeriodSandbox {
-  protected readonly allPresets = PERIOD_PRESETS.map((preset) => ({
+  protected readonly allPresets = ALL_PRESETS.map((preset) => ({
     preset,
     label: PERIOD_PRESET_LABELS[preset],
   }));
@@ -49,7 +59,7 @@ export class PeriodSandbox {
   protected readonly lastEvent = signal<SandboxEvent | null>(null);
 
   protected readonly presets = computed(() =>
-    PERIOD_PRESETS.filter((preset) => this.enabled().has(preset)),
+    ALL_PRESETS.filter((preset) => this.enabled().has(preset)),
   );
   protected readonly fortnightStartDays = computed<[number, number]>(() => [
     this.fortnightStart(),
@@ -101,8 +111,7 @@ export class PeriodSandbox {
 
   private buildSnippet(): string {
     const attrs = ['[value]="period"'];
-    if (this.presets().length !== PERIOD_PRESETS.length)
-      attrs.push(bind('presets', tsLiteral(this.presets())));
+    if (!isDefaultPresets(this.presets())) attrs.push(bind('presets', tsLiteral(this.presets())));
     if (this.maxRangeDays() !== 366)
       attrs.push(
         this.maxRangeDays() === null

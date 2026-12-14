@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react';
-import { BarChart, type ChartPointEvent, type Orientation } from 'kai-charts-react';
+import {
+  BarChart,
+  type BarMarker,
+  type ChartPointEvent,
+  type Orientation,
+  type ReferenceLine,
+} from 'kai-charts-react';
 import { NO_DATA, PROCEDURES_BY_DAY } from '../../sample-data';
-import { Check, LocaleFormatFields, RangeField, SelectField, TextField } from '../fields';
+import {
+  Check,
+  LocaleFormatFields,
+  NumberField,
+  RangeField,
+  SelectField,
+  TextField,
+} from '../fields';
 import { MatrixEditor, useMatrixData } from '../matrix-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -13,6 +26,7 @@ import {
   snippet,
   type FormatKey,
   type LegendMode,
+  literal,
 } from '../shared';
 
 const ORIENTATIONS = [
@@ -46,6 +60,8 @@ export function BarSandbox() {
   const [showValueAxis, setShowValueAxis] = useState(true);
   const [compactAxis, setCompactAxis] = useState(false);
   const [colorBySign, setColorBySign] = useState(false);
+  const [goal, setGoal] = useState<number | null>(null);
+  const [p90, setP90] = useState(false);
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
   const [label, setLabel] = useState('Trámites por día de jornada');
   const [locale, setLocale] = useState('es-VE');
@@ -53,6 +69,16 @@ export function BarSandbox() {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const { categories, chartSeries } = matrix;
+  const referenceLines = useMemo<ReferenceLine[]>(
+    () => (goal === null ? [] : [{ value: goal, label: 'Meta' }]),
+    [goal],
+  );
+  /** p90 marks: 1.6 × the first series, rounded (a demo of `markers`). */
+  const markers = useMemo<BarMarker[]>(() => {
+    const first = chartSeries[0];
+    if (!p90 || !first) return [];
+    return [{ name: 'p90', data: first.data.map((v) => (v == null ? null : Math.round(v * 1.6))) }];
+  }, [p90, chartSeries]);
 
   const code = useMemo(() => {
     const props = ['categories={categories}', 'series={series}'];
@@ -68,6 +94,8 @@ export function BarSandbox() {
     if (!showValueAxis) props.push('showValueAxis={false}');
     if (compactAxis) props.push("axisFormat={{ notation: 'compact' }}");
     if (colorBySign) props.push('colorBySign');
+    if (referenceLines.length) props.push(`referenceLines={${literal(referenceLines)}}`);
+    if (markers.length) props.push(`markers={${literal(markers)}}`);
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
@@ -92,6 +120,8 @@ export function BarSandbox() {
     showValueAxis,
     compactAxis,
     colorBySign,
+    referenceLines,
+    markers,
     showCategoryAxis,
     label,
     locale,
@@ -131,6 +161,13 @@ export function BarSandbox() {
             onChange={setCompactAxis}
           />
           <Check label="Color por signo" checked={colorBySign} onChange={setColorBySign} />
+          <NumberField
+            label="Meta (referenceLines)"
+            value={goal}
+            onChange={setGoal}
+            placeholder="Sin meta"
+          />
+          <Check label="Marca p90 (markers)" checked={p90} onChange={setP90} />
           <Check
             label="Eje de categorías"
             checked={showCategoryAxis}
@@ -189,6 +226,8 @@ export function BarSandbox() {
           barWidth={barWidth}
           showValueAxis={showValueAxis}
           colorBySign={colorBySign}
+          referenceLines={referenceLines}
+          markers={markers}
           axisFormat={compactAxis ? COMPACT : undefined}
           showCategoryAxis={showCategoryAxis}
           loading={loading}

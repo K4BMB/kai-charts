@@ -3,7 +3,7 @@ import { DataTable, type DataTableRow, type DataTableSortChangeEvent } from 'kai
 import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
 import { Check, RangeField, SelectField, TextField } from '../fields';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
-import { constLine, jsx, snippet } from '../shared';
+import { constLine, jsx, literal, snippet } from '../shared';
 
 type PageSizeKey = '5' | '10' | '25' | 'none';
 type TotalsKey = 'auto' | 'none';
@@ -36,6 +36,9 @@ export function DataTableSandbox() {
   const [exportable, setExportable] = useState(true);
   const [caption, setCaption] = useState('Viajes del período');
   const [loading, setLoading] = useState(false);
+  /** Text printed instead of «Bs.S» for bolívares (`currencyLabels`); empty = the default. */
+  const [vesLabel, setVesLabel] = useState('');
+  const currencyLabels = useMemo(() => (vesLabel ? { VES: vesLabel } : undefined), [vesLabel]);
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const rows = useMemo(() => REPORT_ROWS.slice(0, count), [count]);
@@ -49,6 +52,7 @@ export function DataTableSandbox() {
     if (totals === 'none') props.push('totals={null}');
     if (exportable) props.push('exportFileName="viajes"');
     if (caption) props.push(`caption="${caption}"`);
+    if (vesLabel) props.push(`currencyLabels={${literal({ VES: vesLabel })}}`);
     if (loading) props.push('loading');
     props.push(
       'onRowClick={onRowClick}',
@@ -60,7 +64,7 @@ export function DataTableSandbox() {
       constLine('rows', rows.slice(0, SNIPPET_ROWS)) +
       (rest > 0 ? `\n// … y ${rest} filas más con la misma forma` : '');
     return snippet([constLine('columns', REPORT_COLUMNS), rowsConst], jsx('DataTable', props));
-  }, [rows, size, sortable, stickyHeader, dense, totals, exportable, caption, loading]);
+  }, [rows, size, sortable, stickyHeader, dense, totals, exportable, caption, loading, vesLabel]);
 
   const onRowClick = (row: DataTableRow, index: number) =>
     setLastEvent({
@@ -122,6 +126,12 @@ export function DataTableSandbox() {
           <Check label="Compacta" checked={dense} onChange={setDense} />
           <Check label="Exportar CSV" checked={exportable} onChange={setExportable} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
+          <TextField
+            label="Etiqueta de VES (currencyLabels)"
+            value={vesLabel}
+            onChange={setVesLabel}
+            placeholder="Bs.S"
+          />
           <TextField label="Título visible (caption)" value={caption} onChange={setCaption} wide />
         </>
       }
@@ -137,6 +147,7 @@ export function DataTableSandbox() {
           totals={totals === 'none' ? null : 'auto'}
           exportFileName={exportable ? 'viajes' : null}
           caption={caption}
+          currencyLabels={currencyLabels}
           loading={loading}
           label="Viajes"
           onRowClick={onRowClick}

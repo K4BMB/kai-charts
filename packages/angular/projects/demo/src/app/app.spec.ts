@@ -49,12 +49,18 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-venezuela-map .kc-map__capital')).toHaveLength(24);
     expect(compiled.querySelectorAll('kc-venezuela-map .kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(8);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(10);
     expect(compiled.querySelectorAll('kc-funnel-chart rect.kc-funnel__bar')).toHaveLength(7);
     expect(compiled.querySelectorAll('.phone-frame kc-bar-chart')).toHaveLength(2);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
-    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(2);
+    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(4);
+    // 2 lines in «Ciudadanos atendidos», 1 in the goal card, 1 in the 90 days, 2 in the GPS card
+    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(6);
+    expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(2);
+    expect(compiled.querySelectorAll('kc-line-chart .kc-line__band')).toHaveLength(1);
+    expect(
+      compiled.querySelectorAll('kc-line-chart .kc-point--outside').length,
+    ).toBeGreaterThanOrEqual(4);
     expect(compiled.querySelectorAll('kc-line-chart path.kc-area')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-progress-list')).toHaveLength(1);
     expect(compiled.querySelectorAll('li.kc-progress__item')).toHaveLength(5);
@@ -157,7 +163,7 @@ describe('Showcase', () => {
     await fixture.whenStable();
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(1);
@@ -175,7 +181,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(1);

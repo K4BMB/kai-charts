@@ -3,6 +3,7 @@ import {
   BarChart,
   PERIOD_PRESETS,
   PERIOD_PRESET_LABELS,
+  PERIOD_ROLLING_PRESETS,
   PeriodPicker,
   type PeriodChange,
   type PeriodPreset,
@@ -25,6 +26,15 @@ const fortnightDay = (value: number | null, fallback: number) =>
 
 const KM = new Intl.NumberFormat('es-VE');
 
+/** Every preset the picker knows: the default chips plus the rolling ones (off by default). */
+const ALL_PRESETS: PeriodPreset[] = [
+  ...PERIOD_PRESETS.filter((p) => p !== 'custom'),
+  ...PERIOD_ROLLING_PRESETS,
+  'custom',
+];
+const isDefaultPresets = (presets: readonly PeriodPreset[]) =>
+  presets.length === PERIOD_PRESETS.length && presets.every((p) => PERIOD_PRESETS.includes(p));
+
 /**
  * Sandbox of `PeriodPicker`: which presets show, the longest range, the first day of the week
  * and of each fortnight, locale; a bar chart of what the period filters (km of the demo trips),
@@ -42,7 +52,7 @@ export function PeriodSandbox() {
   const [locale, setLocale] = useState(DEFAULT_LOCALE);
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
-  const presets = useMemo(() => PERIOD_PRESETS.filter((p) => enabled.has(p)), [enabled]);
+  const presets = useMemo(() => ALL_PRESETS.filter((p) => enabled.has(p)), [enabled]);
   const fortnightStartDays = useMemo<[number, number]>(
     () => [fortnightStart, fortnightMiddle],
     [fortnightStart, fortnightMiddle],
@@ -61,7 +71,7 @@ export function PeriodSandbox() {
 
   const code = useMemo(() => {
     const props = ['value={period}'];
-    if (presets.length !== PERIOD_PRESETS.length) props.push(`presets={${literal(presets)}}`);
+    if (!isDefaultPresets(presets)) props.push(`presets={${literal(presets)}}`);
     if (limit !== 366) props.push(`maxRangeDays={${limit ?? 'null'}}`);
     if (weekStartsOn !== '1') props.push(`weekStartsOn={${weekStartsOn}}`);
     if (fortnightStart !== 1 || fortnightMiddle !== 16)
@@ -113,7 +123,7 @@ export function PeriodSandbox() {
       }
       options={
         <>
-          {PERIOD_PRESETS.map((p) => (
+          {ALL_PRESETS.map((p) => (
             <Check
               key={p}
               label={PERIOD_PRESET_LABELS[p]}

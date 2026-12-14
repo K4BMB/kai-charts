@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { ChartPointEvent, ChartSeries, CurveType, KcLineChart } from 'kai-charts';
+import {
+  ChartPointEvent,
+  ChartSeries,
+  CurveType,
+  KcLineChart,
+  ReferenceBand,
+  ReferenceLine,
+} from 'kai-charts';
 import { LINE_SAMPLE } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
@@ -46,6 +53,18 @@ export class LineSandbox {
   protected readonly legend = signal<LegendMode>('auto');
   protected readonly height = signal(280);
   protected readonly pointRadius = signal(3);
+  /** Goal line, band around the first series, outside points and sustained alerts. */
+  protected readonly goal = signal<number | null>(null);
+  protected readonly band = signal(false);
+  protected readonly highlightOutside = signal(false);
+  protected readonly consecutiveAlert = signal<number | null>(null);
+  protected readonly referenceLines = computed<ReferenceLine[]>(() => {
+    const goal = this.goal();
+    return goal === null || !Number.isFinite(goal) ? [] : [{ value: goal, label: 'Meta' }];
+  });
+  protected readonly reference = computed<ReferenceBand | null>(() =>
+    this.band() ? { series: 0, tolerancePercent: 10 } : null,
+  );
   protected readonly showTable = signal(false);
   protected readonly loading = signal(false);
   protected readonly empty = signal(false);
@@ -71,6 +90,11 @@ export class LineSandbox {
     return inputValue(event);
   }
 
+  protected onOutsideChange(indexes: number[]): void {
+    const names = indexes.map((i) => this.categories()[i]);
+    this.lastEvent.set({ name: 'outsideChange', summary: names.join(', ') || 'ninguno' });
+  }
+
   protected onPointClick(event: ChartPointEvent): void {
     this.lastEvent.set({
       name: 'pointClick',
@@ -91,6 +115,13 @@ export class LineSandbox {
     if (this.height() !== 280) attrs.push(attr('height', String(this.height())));
     if (this.pointRadius() !== 3) attrs.push(attr('pointRadius', String(this.pointRadius())));
     if (this.showTable()) attrs.push('showTable');
+    if (this.referenceLines().length)
+      attrs.push(bind('referenceLines', tsLiteral(this.referenceLines())));
+    if (this.reference()) attrs.push(bind('reference', tsLiteral(this.reference())));
+    if (this.highlightOutside()) attrs.push('highlightOutside');
+    if (this.consecutiveAlert() !== null)
+      attrs.push(bind('consecutiveAlert', String(this.consecutiveAlert())));
+    if (this.reference()) attrs.push('(outsideChange)="onOutsideChange($event)"');
     if (this.label()) attrs.push(attr('label', this.label()));
     if (this.locale() !== DEFAULT_LOCALE) attrs.push(attr('locale', this.locale()));
     if (this.format() !== 'number')

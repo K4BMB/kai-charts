@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { ChartPointEvent, ChartSeries, KcBarChart, Orientation } from 'kai-charts';
+import {
+  BarMarker,
+  ChartPointEvent,
+  ChartSeries,
+  KcBarChart,
+  Orientation,
+  ReferenceLine,
+} from 'kai-charts';
 import { PROCEDURES_BY_DAY } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
@@ -44,6 +51,19 @@ export class BarSandbox {
   protected readonly showCategoryAxis = signal(true);
   protected readonly barWidth = signal(0.7);
   protected readonly colorBySign = signal(false);
+  /** Goal line value (`null` = none) and p90 marks over the bars. */
+  protected readonly goal = signal<number | null>(null);
+  protected readonly p90 = signal(false);
+  protected readonly referenceLines = computed<ReferenceLine[]>(() => {
+    const goal = this.goal();
+    return goal === null || !Number.isFinite(goal) ? [] : [{ value: goal, label: 'Meta' }];
+  });
+  /** p90 marks: 1.6 × the first series, rounded (a demo of `markers`). */
+  protected readonly markers = computed<BarMarker[]>(() => {
+    const first = this.chartSeries()[0];
+    if (!this.p90() || !first) return [];
+    return [{ name: 'p90', data: first.data.map((v) => (v == null ? null : Math.round(v * 1.6))) }];
+  });
   protected readonly compactAxis = signal(false);
   /** Compact value axis (`1,2 mil`) while bars and tooltips keep the full format. */
   protected readonly compactFormat: Intl.NumberFormatOptions = {
@@ -97,6 +117,9 @@ export class BarSandbox {
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
     if (this.barWidth() !== 0.7) attrs.push(attr('barWidth', String(this.barWidth())));
     if (this.colorBySign()) attrs.push('colorBySign');
+    if (this.referenceLines().length)
+      attrs.push(bind('referenceLines', tsLiteral(this.referenceLines())));
+    if (this.markers().length) attrs.push(bind('markers', tsLiteral(this.markers())));
     if (this.compactAxis()) attrs.push(`[axisFormat]="{ notation: 'compact' }"`);
     if (this.showTable()) attrs.push('showTable');
     if (this.legend() !== 'auto') attrs.push(bind('showLegend', this.legend()));

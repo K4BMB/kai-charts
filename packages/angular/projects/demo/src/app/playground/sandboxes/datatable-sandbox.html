@@ -68,6 +68,15 @@
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
+        <label class="field">
+          Etiqueta de VES (currencyLabels)
+          <input
+            type="text"
+            placeholder="Bs.S"
+            [value]="vesLabel()"
+            (input)="vesLabel.set(text($event))"
+          />
+        </label>
         <label class="field wide">
           Título visible (caption)
           <input type="text" [value]="caption()" (input)="caption.set(text($event))" />
@@ -93,6 +102,7 @@
         [totals]="totals() === 'none' ? null : 'auto'"
         [exportFileName]="exportable() ? 'viajes' : null"
         [caption]="caption()"
+        [currencyLabels]="currencyLabels()"
         [loading]="loading()"
         label="Viajes"
         (rowClick)="onRowClick($event)"

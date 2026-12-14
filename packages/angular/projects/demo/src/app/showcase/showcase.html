@@ -384,6 +384,74 @@
           />
         </div>
       </section>
+      <section class="card">
+        <h2>Meta por jornada</h2>
+        <p class="hint">
+          Línea de meta (<code>referenceLines</code>) en barras y en líneas: punteada, con su
+          etiqueta, y el eje la incluye aunque los datos queden por debajo.
+        </p>
+        <kc-bar-chart
+          [categories]="recordsPerPerson.categories"
+          [series]="empty() ? noData : recordsPerPerson.series"
+          [referenceLines]="goalLines"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          [showLegend]="false"
+          height="220"
+          label="Actas por persona y jornada"
+          categoryHeader="Día"
+          (barClick)="onPointClick($event)"
+        />
+        <kc-line-chart
+          [categories]="recordsPerPerson.categories"
+          [series]="empty() ? noData : recordsPerPerson.series"
+          [referenceLines]="goalLines"
+          [loading]="loading()"
+          [showLegend]="false"
+          height="200"
+          label="Actas por persona y jornada (línea)"
+          categoryHeader="Día"
+          (pointClick)="onPointClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Minutos por etapa: mediana y p90</h2>
+        <p class="hint">
+          La barra llega a la mediana y el rombo marca el p90 (<code>markers</code>) en la misma
+          escala; la leyenda, el tooltip y la tabla incluyen el p90.
+        </p>
+        <kc-bar-chart
+          orientation="horizontal"
+          [categories]="minutesByStep.categories"
+          [series]="empty() ? noData : minutesByStep.series"
+          [markers]="minutesP90"
+          [valueFormat]="minutesFormat"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          height="300"
+          label="Minutos de trabajo por etapa"
+          categoryHeader="Etapa"
+          (barClick)="onPointClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Actas por día (90 días)</h2>
+        <p class="hint">
+          Con muchas categorías el eje escribe solo las etiquetas que caben, una de cada N, sin
+          solaparse; el tooltip conserva la fecha de cada punto.
+        </p>
+        <kc-line-chart
+          [categories]="records90.categories"
+          [series]="empty() ? noData : records90.series"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          [showLegend]="false"
+          height="240"
+          label="Actas por día"
+          categoryHeader="Día"
+          (pointClick)="onPointClick($event)"
+        />
+      </section>
     </div>
   </section>
 
@@ -393,12 +461,14 @@
       <h2>Reporte de operaciones</h2>
       <p class="hint">
         Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los ingresos
-        pendientes salen «sin dato» y el total de una moneda mezclada sale «—»
+        pendientes salen «sin dato» y el total de una moneda mezclada sale «—». Con «Últimos 30/90
+        días», eje compacto en la cascada y «Bs» para el bolívar
       </p>
       <div class="report">
         <kc-period-picker
           [value]="reportPeriod()"
           [today]="demoToday"
+          [presets]="reportPresets"
           (valueChange)="onPeriodChange($event)"
         />
         <div>
@@ -409,6 +479,7 @@
             [loading]="loading()"
             [showTable]="showTable()"
             currency="USD"
+            [axisFormat]="compactUsd"
             height="260"
             label="Resultado del período"
             (stepClick)="onStepClick($event)"
@@ -420,10 +491,34 @@
           [loading]="loading()"
           pageSize="10"
           exportFileName="viajes"
+          [currencyLabels]="currencyLabels"
           caption="Viajes del período"
           (rowClick)="onTripClick($event)"
         />
       </div>
+    </section>
+    <section class="card">
+      <h2>Distancia GPS frente a la tabulada</h2>
+      <p class="hint">
+        Banda de ±10 % alrededor de la distancia tabulada (<code>reference</code>); los viajes fuera
+        se resaltan (<code>highlightOutside</code>) y tres seguidos forman una alerta
+        (<code>consecutiveAlert</code>). Fuera de banda:
+        {{ outsideTrips().join(', ') || 'ninguno' }}.
+      </p>
+      <kc-line-chart
+        [categories]="distance.categories"
+        [series]="empty() ? noData : distance.series"
+        [reference]="distanceBand"
+        highlightOutside
+        [consecutiveAlert]="3"
+        [loading]="loading()"
+        [showTable]="showTable()"
+        height="260"
+        label="Distancia por viaje"
+        categoryHeader="Viaje"
+        (pointClick)="onPointClick($event)"
+        (outsideChange)="onOutsideChange($event)"
+      />
     </section>
   </section>
 </main>
