@@ -45,6 +45,8 @@ export interface DataTableProps {
   exportLabel?: string;
   /** First cell of the totals row when that column is not totalled. */
   totalLabel?: string;
+  /** Text printed instead of the `Intl` symbol of a currency, e.g. `{ VES: 'Bs' }`. */
+  currencyLabels?: Readonly<Record<string, string>>;
   /** Row field used as React key and `data-key` (falls back to the row index). */
   rowKey?: string;
   /** Visible `<caption>` of the table. */
@@ -119,6 +121,7 @@ export function DataTable({
   exportFileName = null,
   exportLabel = 'Exportar CSV',
   totalLabel = 'Total',
+  currencyLabels,
   rowKey = 'id',
   caption = '',
   label = '',
@@ -145,8 +148,20 @@ export function DataTable({
         totals,
         rowKey,
         totalLabel,
+        currencyLabels,
       }),
-    [columns, rows, resolvedLocale, sort, page, pageSize, totals, rowKey, totalLabel],
+    [
+      columns,
+      rows,
+      resolvedLocale,
+      sort,
+      page,
+      pageSize,
+      totals,
+      rowKey,
+      totalLabel,
+      currencyLabels,
+    ],
   );
 
   // Fewer rows keep the page when it still exists; otherwise go back to the last one (the

@@ -25,7 +25,11 @@ export function Legend({ items, interactive = true, onToggle }: LegendProps) {
             onClick={() => onToggle?.(index)}
           >
             <span
-              className="kc-legend__swatch"
+              className={
+                item.shape
+                  ? `kc-legend__swatch kc-legend__swatch--${item.shape}`
+                  : 'kc-legend__swatch'
+              }
               style={{ background: item.color }}
               aria-hidden="true"
             />

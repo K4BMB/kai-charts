@@ -14,11 +14,14 @@ import {
   isLegendVisible,
   resolveSeries,
   toLegendItems,
+  toMarkerLegendItems,
   toggleHidden,
+  type BarMarker,
   type BarShape,
   type ChartPointEvent,
   type ChartSeries,
   type Orientation,
+  type ReferenceLine,
   type TooltipState,
   type ValueFormat,
 } from 'kai-charts-core';
@@ -27,6 +30,7 @@ import { ChartTable } from './chart-table';
 import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig } from './config';
 import { Legend } from './legend';
+import { ReferenceLines } from './reference-lines';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 
@@ -71,6 +75,10 @@ export interface BarChartProps {
   axisFormat?: ValueFormat;
   /** Color each bar by the sign of its value (`--kc-positive` / `--kc-negative`). */
   colorBySign?: boolean;
+  /** Goals or limits drawn across the plot (dashed, labelled); the value axis includes them. */
+  referenceLines?: readonly ReferenceLine[];
+  /** Per-category marks on the bar scale (e.g. p90 over a median bar); listed in the legend. */
+  markers?: readonly BarMarker[];
   /** Called on click, Enter or Space over a bar. */
   onBarClick?: (event: ChartPointEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-bar-chart`). */
@@ -87,6 +95,9 @@ export interface BarChartProps {
  * <BarChart categories={categories} series={series} label="Trámites por tipo" />
  * ```
  */
+const NO_REFERENCES: readonly ReferenceLine[] = [];
+const NO_MARKERS: readonly BarMarker[] = [];
+
 export function BarChart({
   categories,
   series,
@@ -109,6 +120,8 @@ export function BarChart({
   valueFormat,
   axisFormat,
   colorBySign = false,
+  referenceLines = NO_REFERENCES,
+  markers = NO_MARKERS,
   onBarClick,
   className,
   style,
@@ -130,7 +143,23 @@ export function BarChart({
     [resolvedLocale, axisFormat],
   );
   const visibleSeries = useMemo(() => resolveSeries(series, hiddenSeries), [series, hiddenSeries]);
-  const legendItems = useMemo(() => toLegendItems(series, hiddenSeries), [series, hiddenSeries]);
+  const legendItems = useMemo(
+    () => [...toLegendItems(series, hiddenSeries), ...toMarkerLegendItems(markers, hiddenSeries)],
+    [series, markers, hiddenSeries],
+  );
+  const visibleMarkers = useMemo(
+    () => markers.filter((marker) => !hiddenSeries.has(marker.name)),
+    [markers, hiddenSeries],
+  );
+  /** Mirror table: the series, one column per marker and one per reference line. */
+  const tableSeries = useMemo<ChartSeries[]>(
+    () => [
+      ...series,
+      ...markers.map((m) => ({ name: m.name, data: [...m.data] })),
+      ...referenceLines.map((r) => ({ name: r.label, data: categories.map(() => r.value) })),
+    ],
+    [series, markers, referenceLines, categories],
+  );
   const horizontal = orientation === 'horizontal';
   const layout = useMemo(
     () =>
@@ -149,6 +178,8 @@ export function BarChart({
         format: formatter,
         axisFormat: axisFormatter,
         colorBySign,
+        referenceLines,
+        markers: visibleMarkers,
       }),
     [
       width,
@@ -165,6 +196,8 @@ export function BarChart({
       formatter,
       axisFormatter,
       colorBySign,
+      referenceLines,
+      visibleMarkers,
     ],
   );
 
@@ -172,7 +205,8 @@ export function BarChart({
   const showTooltip = (bar: BarShape) =>
     setTooltip(barTooltip(layout, visibleSeries, bar, formatter));
   const toggleSeries = (index: number) => {
-    const name = series[index]?.name;
+    const names = [...series.map((s) => s.name), ...markers.map((m) => m.name)];
+    const name = names[index];
     if (name !== undefined) setHiddenSeries((hidden) => toggleHidden(hidden, name));
   };
   const activate = (bar: BarShape, event?: KeyboardEvent<SVGPathElement>) => {
@@ -245,21 +279,46 @@ export function BarChart({
                 onKeyDown={(event) => onBarKeyDown(bar, event)}
               />
             ))}
+            {layout.markers.map((m) =>
+              m.shape === 'diamond' ? (
+                <path
+                  key={m.key}
+                  className="kc-marker kc-marker--diamond"
+                  d={m.d}
+                  style={{ fill: m.color }}
+                  data-marker={m.markerIndex}
+                  data-category={m.categoryIndex}
+                />
+              ) : (
+                <line
+                  key={m.key}
+                  className="kc-marker kc-marker--tick"
+                  x1={m.x1}
+                  y1={m.y1}
+                  x2={m.x2}
+                  y2={m.y2}
+                  style={{ stroke: m.color }}
+                  data-marker={m.markerIndex}
+                  data-category={m.categoryIndex}
+                />
+              ),
+            )}
             {layout.valueLabels.map((v) => (
               <text key={v.key} className="kc-value" x={v.x} y={v.y} textAnchor={v.anchor}>
                 {v.text}
               </text>
             ))}
+            <ReferenceLines lines={layout.referenceLines} />
           </svg>
           <Tooltip state={tooltip} />
         </div>
-        {isLegendVisible(showLegend, series.length) && (
+        {isLegendVisible(showLegend, series.length + markers.length) && (
           <Legend items={legendItems} onToggle={toggleSeries} />
         )}
         {showTable && (
           <ChartTable
             categories={categories}
-            series={series}
+            series={tableSeries}
             format={formatter}
             caption={label}
             categoryHeader={categoryHeader ?? config.categoryHeader}

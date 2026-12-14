@@ -234,7 +234,13 @@ export function FunnelChart({
                     y={view.textY}
                     textAnchor={view.anchor}
                   >
-                    {view.text}
+                    {view.lines
+                      ? view.lines.map((line, i) => (
+                          <tspan key={i} x={view.textX} dy={i === 0 ? 0 : '1.2em'}>
+                            {line}
+                          </tspan>
+                        ))
+                      : view.text}
                   </text>
                 </g>
               ),

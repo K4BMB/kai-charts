@@ -49,6 +49,8 @@ export interface WaterfallChartProps {
   currency?: string | null;
   /** `Intl.NumberFormat` options or a custom `(value) => string`, used without `currency`. */
   valueFormat?: ValueFormat;
+  /** Format of the value-axis ticks only (default: the value format), e.g. compact amounts. */
+  axisFormat?: ValueFormat;
   /** Colors of the rising, falling and total steps (default: the sign and series tokens). */
   colors?: WaterfallColors;
   /** Name of the value in the tooltip and the mirror table. */
@@ -97,6 +99,7 @@ export function WaterfallChart({
   showValues = true,
   currency = null,
   valueFormat,
+  axisFormat,
   colors,
   valueName = 'Valor',
   missingText = 'sin dato',
@@ -125,6 +128,10 @@ export function WaterfallChart({
       ),
     [resolvedLocale, currency, valueFormat],
   );
+  const axisFormatter = useMemo(
+    () => (axisFormat === undefined ? undefined : createValueFormatter(resolvedLocale, axisFormat)),
+    [resolvedLocale, axisFormat],
+  );
   const layout = useMemo(
     () =>
       computeWaterfallLayout({
@@ -134,11 +141,23 @@ export function WaterfallChart({
         data,
         totalIndexes,
         format: formatter,
+        axisFormat: axisFormatter,
         showValues,
         colors,
         missingText,
       }),
-    [width, height, categories, data, totalIndexes, formatter, showValues, colors, missingText],
+    [
+      width,
+      height,
+      categories,
+      data,
+      totalIndexes,
+      formatter,
+      axisFormatter,
+      showValues,
+      colors,
+      missingText,
+    ],
   );
   const bars = useMemo(() => layout.steps.filter((step) => step.kind !== 'missing'), [layout]);
   /** Steps by key, so a missing label finds its step. */

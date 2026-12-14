@@ -6,6 +6,7 @@ import {
   parseIsoDate,
   periodError,
   periodLabel,
+  isRollingPreset,
   periodRange,
   shiftPeriod,
   toIsoDate,
@@ -180,7 +181,12 @@ export function PeriodPicker({
       }));
       return;
     }
-    const anchor = todayIso >= range.from && todayIso <= range.to ? todayIso : range.from;
+    // Rolling presets (last 30/90 days) always end today; the others keep today when it is
+    // inside the current range.
+    const anchor =
+      isRollingPreset(chip) || (todayIso >= range.from && todayIso <= range.to)
+        ? todayIso
+        : range.from;
     apply(periodRange(chip, anchor, options), chip);
   };
 

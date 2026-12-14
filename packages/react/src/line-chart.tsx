@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -7,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  bandTooltipRow,
   categoryTooltip,
   computeLineLayout,
   createValueFormatter,
@@ -19,6 +21,8 @@ import {
   type ChartSeries,
   type CurveType,
   type LinePoint,
+  type ReferenceBand,
+  type ReferenceLine,
   type TooltipState,
   type ValueFormat,
 } from 'kai-charts-core';
@@ -27,6 +31,7 @@ import { ChartTable } from './chart-table';
 import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig } from './config';
 import { Legend } from './legend';
+import { ReferenceLines } from './reference-lines';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 
@@ -69,6 +74,16 @@ export interface LineChartProps {
   valueFormat?: ValueFormat;
   /** Format of the value-axis ticks only (default `valueFormat`), e.g. compact amounts. */
   axisFormat?: ValueFormat;
+  /** Goals or limits drawn across the plot (dashed, labelled); the value axis includes them. */
+  referenceLines?: readonly ReferenceLine[];
+  /** Series that acts as «expected» and its tolerance: a translucent band around it. */
+  reference?: ReferenceBand | null;
+  /** Fill and enlarge the points of other series that fall outside the band. */
+  highlightOutside?: boolean;
+  /** N consecutive points outside the band are joined by an alert segment. */
+  consecutiveAlert?: number | null;
+  /** Category indexes where some series is outside the band, whenever they change. */
+  onOutsideChange?: (indexes: number[]) => void;
   /** Called on click, Enter or Space over a point. */
   onPointClick?: (event: ChartPointEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-line-chart`). */
@@ -85,6 +100,8 @@ export interface LineChartProps {
  * <LineChart categories={months} series={series} area showEndValues label="Jornadas" />
  * ```
  */
+const NO_REFERENCES: readonly ReferenceLine[] = [];
+
 export function LineChart({
   categories,
   series,
@@ -106,6 +123,11 @@ export function LineChart({
   locale,
   valueFormat,
   axisFormat,
+  referenceLines = NO_REFERENCES,
+  reference = null,
+  highlightOutside = false,
+  consecutiveAlert = null,
+  onOutsideChange,
   onPointClick,
   className,
   style,
@@ -144,6 +166,9 @@ export function LineChart({
         showCategoryAxis,
         showEndValues,
         pointRadius,
+        referenceLines,
+        reference,
+        consecutiveAlert,
       }),
     [
       width,
@@ -159,22 +184,44 @@ export function LineChart({
       showCategoryAxis,
       showEndValues,
       pointRadius,
+      referenceLines,
+      reference,
+      consecutiveAlert,
     ],
   );
+  /** Mirror table: the series and one column per reference line. */
+  const tableSeries = useMemo<ChartSeries[]>(
+    () => [
+      ...series,
+      ...referenceLines.map((r) => ({ name: r.label, data: categories.map(() => r.value) })),
+    ],
+    [series, referenceLines, categories],
+  );
+  // `onOutsideChange` fires when the set of categories outside the band changes.
+  const outsideKey = reference ? layout.outsideIndexes.join(',') : '';
+  const outsideRef = useRef<string | null>(null);
+  const onOutsideRef = useRef(onOutsideChange);
+  onOutsideRef.current = onOutsideChange;
+  useEffect(() => {
+    if (outsideRef.current === outsideKey) return;
+    outsideRef.current = outsideKey;
+    onOutsideRef.current?.(outsideKey ? outsideKey.split(',').map(Number) : []);
+  }, [outsideKey]);
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
-  const showTooltip = (point: LinePoint) =>
-    setTooltip(
-      categoryTooltip(
-        visibleSeries,
-        point.categoryIndex,
-        point.seriesIndex,
-        point.category,
-        point.x,
-        point.y,
-        formatter,
-      ),
+  const showTooltip = (point: LinePoint) => {
+    const tip = categoryTooltip(
+      visibleSeries,
+      point.categoryIndex,
+      point.seriesIndex,
+      point.category,
+      point.x,
+      point.y,
+      formatter,
     );
+    const band = bandTooltipRow(layout.band?.ranges[point.categoryIndex], formatter);
+    setTooltip(band ? { ...tip, rows: [...tip.rows, band] } : tip);
+  };
   const toggleSeries = (index: number) => {
     const name = series[index]?.name;
     if (name !== undefined) setHiddenSeries((hidden) => toggleHidden(hidden, name));
@@ -231,6 +278,13 @@ export function LineChart({
               x2={layout.axisLine.x2}
               y2={layout.axisLine.y2}
             />
+            {layout.band?.d && (
+              <path
+                className="kc-line__band"
+                d={layout.band.d}
+                style={{ fill: layout.band.color }}
+              />
+            )}
             {area &&
               layout.series.map(
                 (s) =>
@@ -253,14 +307,19 @@ export function LineChart({
                 data-series={s.seriesIndex}
               />
             ))}
+            {layout.alerts.map((a) => (
+              <path key={a.key} className="kc-line__alert" d={a.d} data-series={a.seriesIndex} />
+            ))}
             {layout.series.flatMap((s) =>
               s.points.map((point) => (
                 <circle
                   key={point.key}
-                  className="kc-point"
+                  className={
+                    highlightOutside && point.outside ? 'kc-point kc-point--outside' : 'kc-point'
+                  }
                   cx={point.x}
                   cy={point.y}
-                  r={pointRadius}
+                  r={highlightOutside && point.outside ? pointRadius + 1.5 : pointRadius}
                   style={{ fill: point.color }}
                   data-series={point.seriesIndex}
                   data-category={point.categoryIndex}
@@ -280,6 +339,7 @@ export function LineChart({
                 {v.text}
               </text>
             ))}
+            <ReferenceLines lines={layout.referenceLines} />
           </svg>
           <Tooltip state={tooltip} />
         </div>
@@ -289,7 +349,7 @@ export function LineChart({
         {showTable && (
           <ChartTable
             categories={categories}
-            series={series}
+            series={tableSeries}
             format={formatter}
             caption={label}
             categoryHeader={categoryHeader ?? config.categoryHeader}
