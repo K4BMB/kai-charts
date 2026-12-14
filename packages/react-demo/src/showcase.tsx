@@ -951,6 +951,49 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             </section>
           </div>
         </section>
+
+        <section className="block">
+          <h2 className="block__title">Tu estilo, sin CSS propio</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Columnas de 28 px con degradado</h2>
+              <p className="hint">
+                El grosor va en píxeles (<code>barThicknessPx</code>) y no cambia con el ancho ni
+                con la cantidad de días. El degradado (<code>fill="gradient"</code>) va de claro en
+                la base a intenso en la punta, con un <code>linearGradient</code> propio por
+                gráfico.
+              </p>
+              <BarChart
+                {...common}
+                categories={TODAY_PARTIAL.categories}
+                series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                barThicknessPx={28}
+                fill="gradient"
+                barRadius={6}
+                showGrid={false}
+                showValueAxis={false}
+                height={220}
+                label="Trámites por día, columnas de 28 px"
+                categoryHeader="Día"
+              />
+            </section>
+            <section className="card">
+              <h2>Barras de lista de claro a intenso</h2>
+              <p className="hint">
+                <code>barFill="gradient"</code> en el ranking y en el progreso: cada barra va de
+                claro a su color pleno. Las opacidades se cambian con <code>gradient</code>.
+              </p>
+              <RankingList
+                items={empty ? [] : CITIZENS_BY_STATE.slice(0, 5)}
+                limit={5}
+                barFill="gradient"
+                loading={loading}
+                label="Ciudadanos atendidos, con degradado"
+                onItemClick={onCitizensClick}
+              />
+            </section>
+          </div>
+        </section>
       </main>
 
       <footer className="status" aria-live="polite">

@@ -81,6 +81,8 @@ export function ProgressSandbox() {
 
   const [max, setMax] = useState<number | null>(null);
   const [showValues, setShowValues] = useState(true);
+  /** Bars from light to full color (`barFill: 'gradient'`). */
+  const [gradient, setGradient] = useState(false);
   const [label, setLabel] = useState('Densidad de atención por región');
   const [locale, setLocale] = useState('es-VE');
   const [format, setFormat] = useState<FormatKey>('number');
@@ -108,12 +110,13 @@ export function ProgressSandbox() {
     const props = ['items={items}'];
     if (max !== null) props.push(`max={${max}}`);
     if (!showValues) props.push('showValues={false}');
+    if (gradient) props.push('barFill="gradient"');
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
     if (loading) props.push('loading');
     props.push('onItemClick={onItemClick}');
     return snippet([constLine('items', items)], jsx('ProgressList', props));
-  }, [items, max, showValues, label, locale, format, loading]);
+  }, [items, max, showValues, gradient, label, locale, format, loading]);
 
   const onItemClick = (item: ProgressItem) =>
     setLastEvent({
@@ -144,6 +147,7 @@ export function ProgressSandbox() {
           </button>
           <NumberField label="Máximo (max)" value={max} placeholder="auto" onChange={setMax} />
           <Check label="Valores" checked={showValues} onChange={setShowValues} />
+          <Check label="Degradado (barFill)" checked={gradient} onChange={setGradient} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Sin datos" checked={empty} onChange={setEmpty} />
           <TextField label="Etiqueta accesible (label)" value={label} onChange={setLabel} wide />
@@ -161,6 +165,7 @@ export function ProgressSandbox() {
           items={empty ? [] : items}
           max={max ?? undefined}
           showValues={showValues}
+          barFill={gradient ? 'gradient' : 'solid'}
           label={label}
           locale={locale}
           valueFormat={resolveFormat(format)}

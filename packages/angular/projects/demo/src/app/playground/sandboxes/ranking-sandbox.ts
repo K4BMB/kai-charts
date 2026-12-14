@@ -70,6 +70,8 @@ export class RankingSandbox {
   protected readonly sort = signal<RankingSort>('desc');
   protected readonly showBars = signal(true);
   protected readonly showRank = signal(true);
+  /** Bars from light to full color (`barFill: 'gradient'`). */
+  protected readonly gradient = signal(false);
   protected readonly loading = signal(false);
   protected readonly empty = signal(false);
   protected readonly label = signal('Ciudadanos atendidos por estado');
@@ -107,6 +109,7 @@ export class RankingSandbox {
     if (this.limit() !== undefined) attrs.push(attr('limit', String(this.limit())));
     if (this.sort() !== 'desc') attrs.push(attr('sort', this.sort()));
     if (!this.showBars()) attrs.push(bind('showBars', false));
+    if (this.gradient()) attrs.push(attr('barFill', 'gradient'));
     if (!this.showRank()) attrs.push(bind('showRank', false));
     if (this.label()) attrs.push(attr('label', this.label()));
     if (this.locale() !== DEFAULT_LOCALE) attrs.push(attr('locale', this.locale()));

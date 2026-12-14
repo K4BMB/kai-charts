@@ -31,6 +31,10 @@
           Valores</label
         >
         <label class="check"
+          ><input type="checkbox" [checked]="gradient()" (change)="gradient.set(!gradient())" />
+          Degradado (barFill)</label
+        >
+        <label class="check"
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
@@ -58,6 +62,7 @@
         [items]="chartItems()"
         [max]="max()"
         [showValues]="showValues()"
+        [barFill]="gradient() ? 'gradient' : 'solid'"
         [loading]="loading()"
         [label]="label()"
         [locale]="locale()"

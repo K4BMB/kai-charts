@@ -54,6 +54,10 @@ export class BarSandbox {
   /** Goal line value (`null` = none) and p90 marks over the bars. */
   protected readonly goal = signal<number | null>(null);
   protected readonly p90 = signal(false);
+  /** Bars in px (`barThicknessPx`, `barGapPx`) and the gradient fill. */
+  protected readonly thicknessPx = signal<number | null>(null);
+  protected readonly gapPx = signal<number | null>(null);
+  protected readonly gradient = signal(false);
   /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
   protected readonly partialLast = signal(false);
   protected readonly partialLabel = signal('Parcial · corte 14:00');
@@ -123,6 +127,9 @@ export class BarSandbox {
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
     if (this.barWidth() !== 0.7) attrs.push(attr('barWidth', String(this.barWidth())));
     if (this.colorBySign()) attrs.push('colorBySign');
+    if (this.thicknessPx() !== null) attrs.push(bind('barThicknessPx', String(this.thicknessPx())));
+    if (this.gapPx() !== null) attrs.push(bind('barGapPx', String(this.gapPx())));
+    if (this.gradient()) attrs.push(attr('fill', 'gradient'));
     if (this.partialFrom() !== null) {
       attrs.push(bind('partialFrom', String(this.partialFrom())));
       if (this.partialLabel() !== 'Parcial') attrs.push(attr('partialLabel', this.partialLabel()));

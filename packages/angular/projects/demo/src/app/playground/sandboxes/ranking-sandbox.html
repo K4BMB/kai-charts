@@ -35,6 +35,10 @@
           Barras</label
         >
         <label class="check"
+          ><input type="checkbox" [checked]="gradient()" (change)="gradient.set(!gradient())" />
+          Degradado (barFill)</label
+        >
+        <label class="check"
           ><input type="checkbox" [checked]="showRank()" (change)="showRank.set(!showRank())" />
           Posición</label
         >
@@ -67,6 +71,7 @@
         [limit]="limit()"
         [sort]="sort()"
         [showBars]="showBars()"
+        [barFill]="gradient() ? 'gradient' : 'solid'"
         [showRank]="showRank()"
         [loading]="loading()"
         [label]="label()"

@@ -138,6 +138,8 @@ export class Showcase {
   protected readonly kpis = KPIS;
   protected readonly density = DENSITY;
   protected readonly citizensByState = CITIZENS_BY_STATE;
+  /** Top 5 for the gradient list card. */
+  protected readonly citizensTop = CITIZENS_BY_STATE.slice(0, 5);
   protected readonly lineSample = LINE_SAMPLE;
   protected readonly rings = RINGS;
   protected readonly calendarKinds = CALENDAR_KINDS;

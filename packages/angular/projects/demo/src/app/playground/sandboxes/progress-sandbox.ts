@@ -79,6 +79,8 @@ export class ProgressSandbox {
   // Options
   protected readonly max = signal<number | undefined>(undefined);
   protected readonly showValues = signal(true);
+  /** Bars from light to full color (`barFill: 'gradient'`). */
+  protected readonly gradient = signal(false);
   protected readonly loading = signal(false);
   protected readonly empty = signal(false);
   protected readonly label = signal('Densidad de atención por región');
@@ -120,6 +122,7 @@ export class ProgressSandbox {
     const attrs = ['[items]="items"'];
     if (this.max() !== undefined) attrs.push(attr('max', String(this.max())));
     if (!this.showValues()) attrs.push(bind('showValues', false));
+    if (this.gradient()) attrs.push(attr('barFill', 'gradient'));
     if (this.label()) attrs.push(attr('label', this.label()));
     if (this.locale() !== DEFAULT_LOCALE) attrs.push(attr('locale', this.locale()));
     if (this.format() !== 'number')

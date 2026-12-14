@@ -62,6 +62,10 @@ export function BarSandbox() {
   const [colorBySign, setColorBySign] = useState(false);
   const [goal, setGoal] = useState<number | null>(null);
   const [p90, setP90] = useState(false);
+  /** Bars in px (`barThicknessPx`, `barGapPx`) and the gradient fill. */
+  const [thicknessPx, setThicknessPx] = useState<number | null>(null);
+  const [gapPx, setGapPx] = useState<number | null>(null);
+  const [gradient, setGradient] = useState(false);
   /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
   const [partialLast, setPartialLast] = useState(false);
   const [partialLabel, setPartialLabel] = useState('Parcial · corte 14:00');
@@ -100,6 +104,9 @@ export function BarSandbox() {
     if (colorBySign) props.push('colorBySign');
     if (referenceLines.length) props.push(`referenceLines={${literal(referenceLines)}}`);
     if (markers.length) props.push(`markers={${literal(markers)}}`);
+    if (thicknessPx !== null) props.push(`barThicknessPx={${thicknessPx}}`);
+    if (gapPx !== null) props.push(`barGapPx={${gapPx}}`);
+    if (gradient) props.push('fill="gradient"');
     if (partialFrom !== null) {
       props.push(`partialFrom={${partialFrom}}`);
       if (partialLabel !== 'Parcial') props.push(`partialLabel="${partialLabel}"`);
@@ -130,6 +137,9 @@ export function BarSandbox() {
     colorBySign,
     referenceLines,
     markers,
+    thicknessPx,
+    gapPx,
+    gradient,
     partialFrom,
     partialLabel,
     showCategoryAxis,
@@ -178,6 +188,21 @@ export function BarSandbox() {
             placeholder="Sin meta"
           />
           <Check label="Marca p90 (markers)" checked={p90} onChange={setP90} />
+          <NumberField
+            label="Grosor fijo en px (barThicknessPx)"
+            value={thicknessPx}
+            onChange={setThicknessPx}
+            placeholder="Proporcional"
+            min={1}
+          />
+          <NumberField
+            label="Separación entre barras en px (barGapPx)"
+            value={gapPx}
+            onChange={setGapPx}
+            placeholder="Automática"
+            min={0}
+          />
+          <Check label="Degradado (fill)" checked={gradient} onChange={setGradient} />
           <Check
             label="Última categoría parcial (partialFrom)"
             checked={partialLast}
@@ -250,6 +275,9 @@ export function BarSandbox() {
           colorBySign={colorBySign}
           referenceLines={referenceLines}
           markers={markers}
+          barThicknessPx={thicknessPx ?? undefined}
+          barGapPx={gapPx ?? undefined}
+          fill={gradient ? 'gradient' : 'solid'}
           partialFrom={partialFrom}
           partialLabel={partialLabel}
           axisFormat={compactAxis ? COMPACT : undefined}

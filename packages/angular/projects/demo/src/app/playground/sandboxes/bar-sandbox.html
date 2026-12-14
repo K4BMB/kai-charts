@@ -76,6 +76,30 @@
           ><input type="checkbox" [checked]="p90()" (change)="p90.set(!p90())" /> Marca p90
           (markers)</label
         >
+        <label class="field">
+          Grosor fijo en px (barThicknessPx)
+          <input
+            type="number"
+            min="1"
+            placeholder="Proporcional"
+            [value]="thicknessPx() ?? ''"
+            (input)="thicknessPx.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
+        <label class="field">
+          Separación entre barras en px (barGapPx)
+          <input
+            type="number"
+            min="0"
+            placeholder="Automática"
+            [value]="gapPx() ?? ''"
+            (input)="gapPx.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="gradient()" (change)="gradient.set(!gradient())" />
+          Degradado (fill)</label
+        >
         <label class="check"
           ><input
             type="checkbox"
@@ -172,6 +196,9 @@
         [colorBySign]="colorBySign()"
         [referenceLines]="referenceLines()"
         [markers]="markers()"
+        [barThicknessPx]="thicknessPx() ?? undefined"
+        [barGapPx]="gapPx() ?? undefined"
+        [fill]="gradient() ? 'gradient' : 'solid'"
         [partialFrom]="partialFrom()"
         [partialLabel]="partialLabel()"
         [axisFormat]="compactAxis() ? compactFormat : undefined"

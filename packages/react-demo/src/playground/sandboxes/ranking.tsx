@@ -71,6 +71,8 @@ export function RankingSandbox() {
   const [limit, setLimit] = useState<number | null>(null);
   const [sort, setSort] = useState<RankingSort>('desc');
   const [showBars, setShowBars] = useState(true);
+  /** Bars from light to full color (`barFill: 'gradient'`). */
+  const [gradient, setGradient] = useState(false);
   const [showRank, setShowRank] = useState(true);
   const [label, setLabel] = useState('Ciudadanos atendidos por estado');
   const [locale, setLocale] = useState('es-VE');
@@ -100,13 +102,14 @@ export function RankingSandbox() {
     if (limit !== null) props.push(`limit={${limit}}`);
     if (sort !== 'desc') props.push(`sort="${sort}"`);
     if (!showBars) props.push('showBars={false}');
+    if (gradient) props.push('barFill="gradient"');
     if (!showRank) props.push('showRank={false}');
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
     if (loading) props.push('loading');
     props.push('onItemClick={onItemClick}');
     return snippet([constLine('items', items)], jsx('RankingList', props));
-  }, [items, limit, sort, showBars, showRank, label, locale, format, loading]);
+  }, [items, limit, sort, showBars, gradient, showRank, label, locale, format, loading]);
 
   const onItemClick = (item: RankingItem) =>
     setLastEvent({
@@ -145,6 +148,7 @@ export function RankingSandbox() {
           />
           <SelectField label="Orden (sort)" value={sort} options={SORTS} onChange={setSort} />
           <Check label="Barras" checked={showBars} onChange={setShowBars} />
+          <Check label="Degradado (barFill)" checked={gradient} onChange={setGradient} />
           <Check label="Posición" checked={showRank} onChange={setShowRank} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Sin datos" checked={empty} onChange={setEmpty} />
@@ -164,6 +168,7 @@ export function RankingSandbox() {
           limit={limit ?? undefined}
           sort={sort}
           showBars={showBars}
+          barFill={gradient ? 'gradient' : 'solid'}
           showRank={showRank}
           label={label}
           locale={locale}
