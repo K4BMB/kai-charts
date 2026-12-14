@@ -20,8 +20,8 @@ export function Legend({ items, interactive = true, onToggle }: LegendProps) {
           <button
             type="button"
             className={item.hidden ? 'kc-legend__item kc-legend__item--hidden' : 'kc-legend__item'}
-            aria-pressed={interactive ? !item.hidden : undefined}
-            disabled={!interactive}
+            aria-pressed={interactive && !item.info ? !item.hidden : undefined}
+            disabled={!interactive || item.info}
             onClick={() => onToggle?.(index)}
           >
             <span

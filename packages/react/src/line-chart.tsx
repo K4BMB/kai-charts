@@ -14,6 +14,10 @@ import {
   createValueFormatter,
   isEmptyData,
   isLegendVisible,
+  partialCategories,
+  partialLegendItem,
+  partialTooltipRow,
+  resolvePartialFrom,
   resolveSeries,
   toLegendItems,
   toggleHidden,
@@ -59,6 +63,13 @@ export interface LineChartProps {
   showEndValues?: boolean;
   /** What the end labels say: `value` (default), `name` or `both` (`Name · 963`). */
   endLabel?: EndLabelMode;
+  /**
+   * First partial category (e.g. today, still open): the stretch that reaches it is dashed, its
+   * points hollow, the legend adds «Parcial» and the tooltip and table say so. `null` = none.
+   */
+  partialFrom?: number | null;
+  /** Text of the partial categories (legend, tooltip, table). Default `Parcial`. */
+  partialLabel?: string;
   /** Radius of the points in px; points stay focusable even when tiny. */
   pointRadius?: number;
   /** Render the data as an accessible, printable table below the chart. */
@@ -94,6 +105,14 @@ export interface LineChartProps {
   style?: CSSProperties;
 }
 
+/** `kc-point` plus `--outside` (highlighted) and `--partial` (hollow). */
+function pointClass(point: LinePoint, highlightOutside: boolean): string {
+  let className = 'kc-point';
+  if (highlightOutside && point.outside) className += ' kc-point--outside';
+  if (point.partial) className += ' kc-point--partial';
+  return className;
+}
+
 /**
  * Line chart: one or more series over shared categories, straight or monotone-smooth, with an
  * optional area, end values and the same legend/tooltip/table as the bar chart. All geometry
@@ -118,6 +137,8 @@ export function LineChart({
   showCategoryAxis = true,
   showEndValues = false,
   endLabel = 'value',
+  partialFrom = null,
+  partialLabel = 'Parcial',
   pointRadius = 3,
   showTable = false,
   loading = false,
@@ -153,7 +174,19 @@ export function LineChart({
     [resolvedLocale, axisFormat],
   );
   const visibleSeries = useMemo(() => resolveSeries(series, hiddenSeries), [series, hiddenSeries]);
-  const legendItems = useMemo(() => toLegendItems(series, hiddenSeries), [series, hiddenSeries]);
+  const hasPartial = resolvePartialFrom(partialFrom, categories.length) !== null;
+  const legendItems = useMemo(
+    () => [
+      ...toLegendItems(series, hiddenSeries),
+      ...(hasPartial ? [partialLegendItem(partialLabel, 'dashed')] : []),
+    ],
+    [series, hiddenSeries, hasPartial, partialLabel],
+  );
+  /** Mirror table categories: partial ones carry their label. */
+  const tableCategories = useMemo(
+    () => partialCategories(categories, partialFrom, partialLabel),
+    [categories, partialFrom, partialLabel],
+  );
   const layout = useMemo(
     () =>
       computeLineLayout({
@@ -174,6 +207,8 @@ export function LineChart({
         referenceLines,
         reference,
         consecutiveAlert,
+        partialFrom,
+        partialLabel,
       }),
     [
       width,
@@ -193,6 +228,8 @@ export function LineChart({
       referenceLines,
       reference,
       consecutiveAlert,
+      partialFrom,
+      partialLabel,
     ],
   );
   /** Mirror table: the series and one column per reference line. */
@@ -224,9 +261,14 @@ export function LineChart({
       point.x,
       point.y,
       formatter,
+      layout.width,
     );
     const band = bandTooltipRow(layout.band?.ranges[point.categoryIndex], formatter);
-    setTooltip(band ? { ...tip, rows: [...tip.rows, band] } : tip);
+    const extra = [
+      ...(band ? [band] : []),
+      ...(point.partial ? [partialTooltipRow(layout.partialLabel)] : []),
+    ];
+    setTooltip(extra.length ? { ...tip, rows: [...tip.rows, ...extra] } : tip);
   };
   const toggleSeries = (index: number) => {
     const name = series[index]?.name;
@@ -304,15 +346,24 @@ export function LineChart({
                     />
                   ),
               )}
-            {layout.series.map((s) => (
+            {layout.series.map((s) => [
               <path
                 key={s.key}
                 className="kc-line"
                 d={s.d}
                 style={{ stroke: s.color }}
                 data-series={s.seriesIndex}
-              />
-            ))}
+              />,
+              s.partialD && (
+                <path
+                  key={`${s.key}-partial`}
+                  className="kc-line kc-line--partial"
+                  d={s.partialD}
+                  style={{ stroke: s.color }}
+                  data-series={s.seriesIndex}
+                />
+              ),
+            ])}
             {layout.alerts.map((a) => (
               <path key={a.key} className="kc-line__alert" d={a.d} data-series={a.seriesIndex} />
             ))}
@@ -320,13 +371,11 @@ export function LineChart({
               s.points.map((point) => (
                 <circle
                   key={point.key}
-                  className={
-                    highlightOutside && point.outside ? 'kc-point kc-point--outside' : 'kc-point'
-                  }
+                  className={pointClass(point, highlightOutside)}
                   cx={point.x}
                   cy={point.y}
                   r={highlightOutside && point.outside ? pointRadius + 1.5 : pointRadius}
-                  style={{ fill: point.color }}
+                  style={point.partial ? { stroke: point.color } : { fill: point.color }}
                   data-series={point.seriesIndex}
                   data-category={point.categoryIndex}
                   role="img"
@@ -359,12 +408,12 @@ export function LineChart({
           </svg>
           <Tooltip state={tooltip} />
         </div>
-        {isLegendVisible(showLegend, series.length) && (
+        {isLegendVisible(showLegend, series.length + (hasPartial ? 1 : 0)) && (
           <Legend items={legendItems} onToggle={toggleSeries} />
         )}
         {showTable && (
           <ChartTable
-            categories={categories}
+            categories={tableCategories}
             series={tableSeries}
             format={formatter}
             caption={label}

@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -7,6 +8,9 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  partialCategories,
+  partialLegendItem,
+  resolvePartialFrom,
   barTooltip,
   computeBarLayout,
   createValueFormatter,
@@ -79,6 +83,13 @@ export interface BarChartProps {
   referenceLines?: readonly ReferenceLine[];
   /** Per-category marks on the bar scale (e.g. p90 over a median bar); listed in the legend. */
   markers?: readonly BarMarker[];
+  /**
+   * First partial category (e.g. today, still open): from it to the end the bars are hatched,
+   * the legend adds «Parcial» and the tooltip and table say so. `null` (default) = none.
+   */
+  partialFrom?: number | null;
+  /** Text of the partial categories (legend, tooltip, table). Default `Parcial`. */
+  partialLabel?: string;
   /** Called on click, Enter or Space over a bar. */
   onBarClick?: (event: ChartPointEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-bar-chart`). */
@@ -122,6 +133,8 @@ export function BarChart({
   colorBySign = false,
   referenceLines = NO_REFERENCES,
   markers = NO_MARKERS,
+  partialFrom = null,
+  partialLabel = 'Parcial',
   onBarClick,
   className,
   style,
@@ -129,6 +142,8 @@ export function BarChart({
   const config = useKaiChartsConfig();
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
+  /** Unique id of the hatch pattern of this chart (`useId` has colons: drop them for `url()`). */
+  const patternId = `kc-partial-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const [hiddenSeries, setHiddenSeries] = useState<ReadonlySet<string>>(() => new Set());
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -143,9 +158,19 @@ export function BarChart({
     [resolvedLocale, axisFormat],
   );
   const visibleSeries = useMemo(() => resolveSeries(series, hiddenSeries), [series, hiddenSeries]);
+  const hasPartial = resolvePartialFrom(partialFrom, categories.length) !== null;
   const legendItems = useMemo(
-    () => [...toLegendItems(series, hiddenSeries), ...toMarkerLegendItems(markers, hiddenSeries)],
-    [series, markers, hiddenSeries],
+    () => [
+      ...toLegendItems(series, hiddenSeries),
+      ...toMarkerLegendItems(markers, hiddenSeries),
+      ...(hasPartial ? [partialLegendItem(partialLabel, 'hatch')] : []),
+    ],
+    [series, markers, hiddenSeries, hasPartial, partialLabel],
+  );
+  /** Mirror table categories: partial ones carry their label. */
+  const tableCategories = useMemo(
+    () => partialCategories(categories, partialFrom, partialLabel),
+    [categories, partialFrom, partialLabel],
   );
   const visibleMarkers = useMemo(
     () => markers.filter((marker) => !hiddenSeries.has(marker.name)),
@@ -180,6 +205,8 @@ export function BarChart({
         colorBySign,
         referenceLines,
         markers: visibleMarkers,
+        partialFrom,
+        partialLabel,
       }),
     [
       width,
@@ -198,6 +225,8 @@ export function BarChart({
       colorBySign,
       referenceLines,
       visibleMarkers,
+      partialFrom,
+      partialLabel,
     ],
   );
 
@@ -242,6 +271,23 @@ export function BarChart({
             aria-label={label || undefined}
             onMouseLeave={hideTooltip}
           >
+            {layout.partialPattern && (
+              <defs>
+                <pattern
+                  id={patternId}
+                  patternUnits="userSpaceOnUse"
+                  width={layout.partialPattern.size}
+                  height={layout.partialPattern.size}
+                  patternTransform={`rotate(${layout.partialPattern.angle})`}
+                >
+                  <rect
+                    className="kc-partial-pattern__stripe"
+                    width={layout.partialPattern.stripe}
+                    height={layout.partialPattern.size}
+                  />
+                </pattern>
+              </defs>
+            )}
             {showGrid &&
               layout.gridLines.map((g) => (
                 <line key={g.key} className="kc-grid" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} />
@@ -261,12 +307,12 @@ export function BarChart({
               x2={layout.axisLine.x2}
               y2={layout.axisLine.y2}
             />
-            {layout.bars.map((bar) => (
+            {layout.bars.map((bar) => [
               <path
                 key={bar.key}
-                className="kc-bar"
+                className={bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar'}
                 d={bar.d}
-                style={{ fill: bar.color }}
+                style={bar.partial ? { fill: bar.color, stroke: bar.color } : { fill: bar.color }}
                 data-series={bar.seriesIndex}
                 data-category={bar.categoryIndex}
                 role="img"
@@ -277,8 +323,16 @@ export function BarChart({
                 onBlur={hideTooltip}
                 onClick={() => activate(bar)}
                 onKeyDown={(event) => onBarKeyDown(bar, event)}
-              />
-            ))}
+              />,
+              bar.partial && (
+                <path
+                  key={`${bar.key}-hatch`}
+                  className="kc-bar__hatch"
+                  d={bar.d}
+                  fill={`url(#${patternId})`}
+                />
+              ),
+            ])}
             {layout.markers.map((m) =>
               m.shape === 'diamond' ? (
                 <path
@@ -312,12 +366,12 @@ export function BarChart({
           </svg>
           <Tooltip state={tooltip} />
         </div>
-        {isLegendVisible(showLegend, series.length + markers.length) && (
+        {isLegendVisible(showLegend, series.length + markers.length + (hasPartial ? 1 : 0)) && (
           <Legend items={legendItems} onToggle={toggleSeries} />
         )}
         {showTable && (
           <ChartTable
-            categories={categories}
+            categories={tableCategories}
             series={tableSeries}
             format={formatter}
             caption={label}

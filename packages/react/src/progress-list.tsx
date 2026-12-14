@@ -15,6 +15,10 @@ export interface ProgressListProps {
   max?: number;
   /** Print the formatted value at the right of each label. */
   showValues?: boolean;
+  /** Name of the row goals (`target`) in aria labels and the mark's title. Default `Meta`. */
+  targetLabel?: string;
+  /** Name of the projection at the close (`projected`). Default `Proyectado`. */
+  projectedLabel?: string;
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   valueFormat?: ValueFormat;
   /** Locale for `Intl` formatting (defaults to the provider config, `es-VE`). */
@@ -47,6 +51,8 @@ export function ProgressList({
   items = [],
   max,
   showValues = true,
+  targetLabel = 'Meta',
+  projectedLabel = 'Proyectado',
   valueFormat,
   locale,
   label = '',
@@ -62,7 +68,10 @@ export function ProgressList({
     () => createValueFormatter(resolvedLocale, valueFormat),
     [resolvedLocale, valueFormat],
   );
-  const rows = useMemo(() => buildProgressRows(items, formatter, max), [items, formatter, max]);
+  const rows = useMemo(
+    () => buildProgressRows(items, formatter, max, { targetLabel, projectedLabel }),
+    [items, formatter, max, targetLabel, projectedLabel],
+  );
 
   const clickable = onItemClick !== undefined;
   const activate = (index: number, event?: KeyboardEvent<HTMLLIElement>) => {
@@ -108,7 +117,11 @@ export function ProgressList({
           {showValues && <span className="kc-progress__value">{row.valueText}</span>}
         </div>
         <div
-          className="kc-progress__track"
+          className={
+            row.targetPercent === undefined
+              ? 'kc-progress__track'
+              : 'kc-progress__track kc-progress__track--target'
+          }
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={row.max}
@@ -116,6 +129,20 @@ export function ProgressList({
           aria-label={row.ariaLabel}
         >
           <div className="kc-progress__bar" style={{ width: `${row.percent}%` }} />
+          {row.projectedPercent !== undefined && (
+            <div
+              className="kc-progress__projected"
+              style={{ left: `${row.percent}%`, width: `${row.projectedWidth}%` }}
+              title={row.projectedText}
+            />
+          )}
+          {row.targetPercent !== undefined && (
+            <span
+              className="kc-progress__target"
+              style={{ left: `${row.targetPercent}%` }}
+              title={row.targetText}
+            />
+          )}
         </div>
         {row.caption && <div className="kc-progress__caption">{row.caption}</div>}
       </li>

@@ -21,6 +21,8 @@ export interface RankingListProps {
   showBars?: boolean;
   /** Rank badge at the left of each row. */
   showRank?: boolean;
+  /** Name of the item goals (`target`) in aria labels and the mark's title. Default `Meta`. */
+  targetLabel?: string;
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   valueFormat?: ValueFormat;
   /** Locale for `Intl` formatting (defaults to the provider config, `es-VE`). */
@@ -59,6 +61,7 @@ export function RankingList({
   sort = 'desc',
   showBars = true,
   showRank = true,
+  targetLabel = 'Meta',
   valueFormat,
   locale,
   label = '',
@@ -75,8 +78,8 @@ export function RankingList({
     [resolvedLocale, valueFormat],
   );
   const rows = useMemo(
-    () => buildRankingRows(items, formatter, { limit, sort }),
-    [items, formatter, limit, sort],
+    () => buildRankingRows(items, formatter, { limit, sort, targetLabel }),
+    [items, formatter, limit, sort, targetLabel],
   );
 
   const clickable = onItemClick !== undefined;
@@ -129,8 +132,22 @@ export function RankingList({
               <span className="kc-ranking__value">{row.valueText}</span>
             </div>
             {showBars && (
-              <div className="kc-ranking__track" aria-hidden="true">
+              <div
+                className={
+                  row.targetPercent === undefined
+                    ? 'kc-ranking__track'
+                    : 'kc-ranking__track kc-ranking__track--target'
+                }
+                aria-hidden="true"
+              >
                 <div className="kc-ranking__bar" style={{ width: `${row.percent}%` }} />
+                {row.targetPercent !== undefined && (
+                  <span
+                    className="kc-ranking__target"
+                    style={{ left: `${row.targetPercent}%` }}
+                    title={row.targetText}
+                  />
+                )}
               </div>
             )}
           </div>
