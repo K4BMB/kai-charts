@@ -7,6 +7,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-14
+
+### Added
+
+- **Bars in px**: `barThicknessPx` (fixed thickness of each bar or stack, capped to its band),
+  `barMinThicknessPx` / `barMaxThicknessPx` (bounds of the ratio), `barGapPx` (space between
+  grouped bars) and `categoryGapRatio` (the complement of `barWidth`) on `kc-bar-chart` /
+  `BarChart` and in `computeBarLayout`.
+- **Gradient bars**: `fill="gradient"` and `gradient` (`along` / `across`, opacities) on the bar
+  chart and per series (`ChartSeries.fill` / `gradient`), one `linearGradient` per chart and series
+  with unique ids (`BarLayout.gradients`, `BarShape.gradient`).
+- **Gradient lists**: `barFill="gradient"` and `gradient` on `kc-ranking-list` /
+  `RankingList` and `kc-progress-list` / `ProgressList`.
+- Showcase block «Tu estilo, sin CSS propio» and playground options for every new input.
+
 ## [0.14.0] - 2026-12-14
 
 ### Added

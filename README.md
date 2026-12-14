@@ -71,6 +71,10 @@ shows the national map ships none of them. Municipality polygons come from the O
 Operational Dataset for Venezuela (INE boundaries, via geoBoundaries, CC BY 3.0 IGO); names, INE
 codes and seats from GeoNames (CC BY 4.0).
 
+**Your style without your own CSS (v0.15).** Bars with a fixed thickness and gap in pixels
+(`barThicknessPx`, `barGapPx`) and gradients from light to full color in bars (`fill="gradient"`,
+per chart or per series) and in ranking and progress lists (`barFill="gradient"`).
+
 **At the cut-off and against the goal (v0.14).** `partialFrom` hatches today's bar and dashes the
 line up to it, so half a day does not read as a drop; ranking and progress lists take a `target`
 per item (a goal mark) and a `projected` close.

@@ -1856,3 +1856,68 @@ default change is the tooltip placement near the chart edges (below).
   (partialLabel)»; ranking column «Meta (target)» and «Ejemplo: rendimiento contra la meta de 38»;
   progress columns «Meta (target)», «Proyectado (projected)» and «Ejemplo: jornadas con meta y
   proyección».
+
+## Theming, part 1: bars in px and gradients (v0.15)
+
+First slice of the full customisation request (every visual property editable through public
+inputs and tokens, never through internal classes). Only optional inputs are added: without them
+every chart renders exactly as in 0.14. Names carry their unit: `…Ratio` is a share of the
+category band, `…Px` is pixels. Every option also exists in the core layout options, so headless
+drawings (PDF) get the same geometry.
+
+### Bar thickness and gaps — `barThicknessPx`, `barMinThicknessPx`, `barMaxThicknessPx`, `barGapPx`, `categoryGapRatio`
+
+| Input                                     | Type     | Default                | Meaning                                                                                                   |
+| ----------------------------------------- | -------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `barThicknessPx`                          | `number` | —                      | Fixed thickness of each bar (of each stack when stacked), px. Overrides `barWidth` and `categoryGapRatio` |
+| `barMinThicknessPx` / `barMaxThicknessPx` | `number` | —                      | Bounds of the thickness when it comes from the ratio, px                                                  |
+| `barGapPx`                                | `number` | 20 % of a slot, ≤ 2 px | Space between the bars of one group (grouped bars), px                                                    |
+| `categoryGapRatio`                        | `0–0.9`  | —                      | Empty share of each category band; the complement of `barWidth`, which it overrides                       |
+
+- `barWidth` stays (a share of the band, 0.1–1) for compatibility.
+- The group (n bars + n − 1 gaps) is centred in its band and never wider than the band: with
+  too many categories for the fixed thickness, bars shrink to the band instead of overlapping.
+- Core: `barGeometry` keeps the 0.14 expressions when none of the px options is set (identical
+  output, tested with `JSON.stringify` of the layout).
+- Tests: (1) 28 px with 7, 14 and 30 categories at 1100 px, centred; (2) capped at 390 px, no
+  overlap; (3) grouped bars 4 px apart (fixed and ratio thickness), group centred; (4) min/max
+  bounds; (5) `categoryGapRatio: 0.55` = `barWidth: 0.45`; (6) stacked; (7) horizontal; (8)
+  identical 0.14 geometry without the options.
+
+### Gradient fill — `fill`, `gradient`, `ChartSeries.fill`, `ChartSeries.gradient` (bar chart)
+
+- `fill?: 'solid' | 'gradient'` (default `solid`) on the chart and on each series (the series
+  wins); `gradient?: { direction?: 'along' | 'across'; from?: number; to?: number }` merged series
+  over chart. Defaults `along`, `0.35` → `1` (`GRADIENT_FROM`, `GRADIENT_TO`).
+- `along` runs from the base of the bar (light) to its end (full color): bottom → top for
+  vertical bars, left → right for horizontal ones, mirrored for negative bars. `across` runs from
+  side to side.
+- Core: `BarShape.gradient` (key, absent for solid bars) and `BarLayout.gradients:
+BarGradientDef[]` (`key`, `color`, `x1/y1/x2/y2` as fractions of the bar box, `from`, `to`), one
+  per series × direction (× sign with `colorBySign`).
+- DOM: in the chart `<defs>`, `<linearGradient class="kc-bar-gradient" id="kc-grad-N-<key>">`
+  with two `<stop>` (`style="stop-color: <color>"`, `stop-opacity`); the bar gets
+  `style="fill: url(#kc-grad-N-<key>)"`. Ids are unique per chart (the counter in Angular, `useId`
+  in React), so two charts with gradients never share one.
+- Tests: definitions per series and sign, directions, per-series merge, `colorBySign`, unique ids
+  and the `url()` fill in both renderers, no `<defs>` without options.
+
+### Gradient in lists — `barFill`, `gradient` (ranking and progress lists)
+
+- `barFill?: 'solid' | 'gradient'` (default `solid`); `gradient?: { from?: number; to?: number }`.
+- DOM: the root gets `kc-ranking--gradient` / `kc-progress--gradient`; given opacities go as
+  `--kc-gradient-from-opacity` / `--kc-gradient-to-opacity` on the root. The bar background is a
+  `linear-gradient(to right, …)` of the row color (`--kc-row-color`) from `from` to `to`.
+- Tests: modifier class and only the opacities given, in both renderers.
+
+### Demos (both, same wording)
+
+- Showcase block **Tu estilo, sin CSS propio**: «Columnas de 28 px con degradado»
+  (`barThicknessPx: 28`, `fill="gradient"`, radius 6, no grid or value axis) and «Barras de lista de
+  claro a intenso» (`barFill="gradient"`, top 5).
+- Playground: bars «Grosor fijo en px (barThicknessPx)», «Separación entre barras en px
+  (barGapPx)», «Degradado (fill)»; ranking and progress «Degradado (barFill)».
+
+Next slices (same request): font sizes per role measured from the real font, legend position and
+marker, compact KPI, list ranks and tracks, ring, calendar, map color scale, a global theme
+provider with a preset, and a «Tema» panel in the Playground.
