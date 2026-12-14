@@ -7,6 +7,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-14
+
+### Added
+
+- `endLabel` (`'value' | 'name' | 'both'`) on `kc-line-chart` / `LineChart`: the end labels can
+  say the series name, so a small card does without a legend.
+- `wrap`, `minWidth` and `maxWidth` on `DataTableColumn`: long text in several lines without
+  pushing the table out of its card (rows aligned to the top).
+- `datum` in `MapRegionClickEvent` (national and state maps): the consumer's own object, with its
+  catalog id; `emptyLegendFormat` for the grey legend swatch.
+- Core: `spreadPositions`, `withoutNegativeZero`, `measureLabel`, `splitLines`, `truncateAtWord`,
+  `mapEmptyLegendText`, `MapModel.empty`, `LineLayout.endGuides`, waterfall step kind `zero`.
+- Showcase block «Lectura confiable» and playground options for every new input.
+
+### Changed
+
+- **End labels never overlap**: close values are spread apart (in their order, inside the plot),
+  with a guide when a label moves more than 4 px; the lowest are left out when not all fit.
+- **Never «-0»**: every formatter (and the data table, its totals and CSV) prints `0`.
+- **Waterfall**: a step of 0 is a neutral line in the total color (`kc-waterfall__bar--zero`)
+  labelled «0» instead of a 1 px «up» bar; step names that do not fit go in two lines before
+  rotating and are never cut inside a word.
+- **Map legend**: the grey swatch now counts the regions WITHOUT data («Sin datos: 19 de 26»); it
+  used to print the regions with data («Sin datos · 7/26»). It is hidden when every region has
+  data.
+
 ## [0.12.0] - 2026-12-14
 
 ### Added
