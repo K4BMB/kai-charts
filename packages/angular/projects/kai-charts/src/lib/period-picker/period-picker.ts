@@ -24,6 +24,7 @@ import {
   parseIsoDate,
   periodError,
   periodLabel,
+  isRollingPreset,
   periodRange,
   shiftPeriod,
   toIsoDate,
@@ -174,7 +175,10 @@ export class KcPeriodPicker {
     }
     const range = this.range();
     const today = this.todayIso();
-    const anchor = today >= range.from && today <= range.to ? today : range.from;
+    // Rolling presets (last 30/90 days) always end today; the others keep today when it is
+    // inside the current range.
+    const anchor =
+      isRollingPreset(preset) || (today >= range.from && today <= range.to) ? today : range.from;
     this.apply(periodRange(preset, anchor, this.options()), preset);
   }
 

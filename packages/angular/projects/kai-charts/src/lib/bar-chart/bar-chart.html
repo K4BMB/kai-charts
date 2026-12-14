@@ -75,9 +75,50 @@
           (keydown.space)="activate(bar, $event)"
         />
       }
+      @for (m of l.markers; track m.key) {
+        @if (m.shape === 'diamond') {
+          <path
+            class="kc-marker kc-marker--diamond"
+            [attr.d]="m.d"
+            [style.fill]="m.color"
+            [attr.data-marker]="m.markerIndex"
+            [attr.data-category]="m.categoryIndex"
+          />
+        } @else {
+          <line
+            class="kc-marker kc-marker--tick"
+            [attr.x1]="m.x1"
+            [attr.y1]="m.y1"
+            [attr.x2]="m.x2"
+            [attr.y2]="m.y2"
+            [style.stroke]="m.color"
+            [attr.data-marker]="m.markerIndex"
+            [attr.data-category]="m.categoryIndex"
+          />
+        }
+      }
       @for (v of l.valueLabels; track v.key) {
         <text class="kc-value" [attr.x]="v.x" [attr.y]="v.y" [attr.text-anchor]="v.anchor">
           {{ v.text }}
+        </text>
+      }
+      @for (r of l.referenceLines; track r.key) {
+        <line
+          class="kc-reference"
+          [attr.x1]="r.x1"
+          [attr.y1]="r.y1"
+          [attr.x2]="r.x2"
+          [attr.y2]="r.y2"
+          [style.stroke]="r.color"
+        />
+        <text
+          class="kc-reference__label"
+          [attr.x]="r.textX"
+          [attr.y]="r.textY"
+          [attr.text-anchor]="r.anchor"
+          [style.fill]="r.color"
+        >
+          {{ r.text }}
         </text>
       }
     </svg>
@@ -89,7 +130,7 @@
   @if (showTable()) {
     <kc-chart-table
       [categories]="categories()"
-      [series]="series()"
+      [series]="tableSeries()"
       [format]="formatter()"
       [caption]="label()"
       [categoryHeader]="tableHeader()"

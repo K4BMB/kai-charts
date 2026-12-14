@@ -89,6 +89,8 @@ export class KcDataTable {
   readonly exportLabel = input('Exportar CSV');
   /** First cell of the totals row when that column is not totalled. */
   readonly totalLabel = input('Total');
+  /** Text printed instead of the `Intl` symbol of a currency, e.g. `{ VES: 'Bs' }`. */
+  readonly currencyLabels = input<Readonly<Record<string, string>> | undefined>(undefined);
   /** Row field used as key (`trackBy`). */
   readonly rowKey = input('id');
   /** Visible `<caption>`. */
@@ -122,6 +124,7 @@ export class KcDataTable {
       totals: this.totals(),
       rowKey: this.rowKey(),
       totalLabel: this.totalLabel(),
+      currencyLabels: this.currencyLabels(),
     }),
   );
   protected readonly skeletonHeight = computed(() => {

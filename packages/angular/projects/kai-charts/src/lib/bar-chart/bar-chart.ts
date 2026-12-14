@@ -11,6 +11,8 @@ import {
   signal,
 } from '@angular/core';
 import {
+  ReferenceLine,
+  BarMarker,
   BarShape,
   ChartPointEvent,
   ChartSeries,
@@ -24,6 +26,7 @@ import {
   isLegendVisible,
   resolveSeries,
   toLegendItems,
+  toMarkerLegendItems,
   toggleHidden,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
@@ -96,6 +99,10 @@ export class KcBarChart {
   readonly axisFormat = input<ValueFormat | undefined>(undefined);
   /** Color each bar by the sign of its value (`--kc-positive` / `--kc-negative`). */
   readonly colorBySign = input(false, { transform: booleanAttribute });
+  /** Goals or limits drawn across the plot (dashed, labelled); the value axis includes them. */
+  readonly referenceLines = input<readonly ReferenceLine[]>([]);
+  /** Per-category marks on the bar scale (e.g. p90 over a median bar); listed in the legend. */
+  readonly markers = input<readonly BarMarker[]>([]);
 
   /** Emitted on click, Enter or Space over a bar. */
   readonly barClick = output<ChartPointEvent>();
@@ -119,12 +126,25 @@ export class KcBarChart {
   protected readonly loadingText = this.config.loadingText;
 
   protected readonly isEmpty = computed(() => isEmptyData(this.categories(), this.series()));
-  protected readonly legendItems = computed(() =>
-    toLegendItems(this.series(), this.hiddenSeries()),
-  );
+  protected readonly legendItems = computed(() => [
+    ...toLegendItems(this.series(), this.hiddenSeries()),
+    ...toMarkerLegendItems(this.markers(), this.hiddenSeries()),
+  ]);
   protected readonly legendVisible = computed(() =>
-    isLegendVisible(this.showLegend(), this.series().length),
+    isLegendVisible(this.showLegend(), this.series().length + this.markers().length),
   );
+  private readonly visibleMarkers = computed(() =>
+    this.markers().filter((marker) => !this.hiddenSeries().has(marker.name)),
+  );
+  /** Mirror table: the series, one column per marker and one per reference line. */
+  protected readonly tableSeries = computed<ChartSeries[]>(() => [
+    ...this.series(),
+    ...this.markers().map((m) => ({ name: m.name, data: [...m.data] })),
+    ...this.referenceLines().map((r) => ({
+      name: r.label,
+      data: this.categories().map(() => r.value),
+    })),
+  ]);
   private readonly visibleSeries = computed(() =>
     resolveSeries(this.series(), this.hiddenSeries()),
   );
@@ -145,6 +165,8 @@ export class KcBarChart {
       format: this.formatter(),
       axisFormat: this.axisFormatter(),
       colorBySign: this.colorBySign(),
+      referenceLines: this.referenceLines(),
+      markers: this.visibleMarkers(),
     }),
   );
 
@@ -157,7 +179,8 @@ export class KcBarChart {
   }
 
   protected toggleSeries(index: number): void {
-    const name = this.series()[index]?.name;
+    const names = [...this.series().map((s) => s.name), ...this.markers().map((m) => m.name)];
+    const name = names[index];
     if (name !== undefined) this.hiddenSeries.set(toggleHidden(this.hiddenSeries(), name));
   }
 

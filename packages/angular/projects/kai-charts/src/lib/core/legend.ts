@@ -31,6 +31,8 @@ import { LegendItem } from 'kai-charts-core';
           >
             <span
               class="kc-legend__swatch"
+              [class.kc-legend__swatch--tick]="item.shape === 'tick'"
+              [class.kc-legend__swatch--diamond]="item.shape === 'diamond'"
               [style.background]="item.color"
               aria-hidden="true"
             ></span>

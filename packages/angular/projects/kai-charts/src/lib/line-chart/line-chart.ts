@@ -4,6 +4,7 @@ import {
   ViewEncapsulation,
   booleanAttribute,
   computed,
+  effect,
   inject,
   input,
   numberAttribute,
@@ -11,6 +12,9 @@ import {
   signal,
 } from '@angular/core';
 import {
+  ReferenceBand,
+  ReferenceLine,
+  bandTooltipRow,
   ChartPointEvent,
   ChartSeries,
   CurveType,
@@ -96,9 +100,19 @@ export class KcLineChart {
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   /** Format of the value-axis ticks only (default `valueFormat`), e.g. compact amounts. */
   readonly axisFormat = input<ValueFormat | undefined>(undefined);
+  /** Goals or limits drawn across the plot (dashed, labelled); the value axis includes them. */
+  readonly referenceLines = input<readonly ReferenceLine[]>([]);
+  /** Series that acts as «expected» and its tolerance: a translucent band around it. */
+  readonly reference = input<ReferenceBand | null>(null);
+  /** Fill and enlarge the points of other series that fall outside the band. */
+  readonly highlightOutside = input(false, { transform: booleanAttribute });
+  /** N consecutive points outside the band are joined by an alert segment. */
+  readonly consecutiveAlert = input<number | null>(null);
 
   /** Emitted on click, Enter or Space over a point. */
   readonly pointClick = output<ChartPointEvent>();
+  /** Category indexes where some series is outside the band, whenever they change. */
+  readonly outsideChange = output<number[]>();
 
   protected readonly tooltip = signal<TooltipState | null>(null);
   private readonly hiddenSeries = signal<ReadonlySet<string>>(new Set());
@@ -144,21 +158,45 @@ export class KcLineChart {
       showCategoryAxis: this.showCategoryAxis(),
       showEndValues: this.showEndValues(),
       pointRadius: this.pointRadius(),
+      referenceLines: this.referenceLines(),
+      reference: this.reference(),
+      consecutiveAlert: this.consecutiveAlert(),
     }),
   );
 
+  /** Mirror table: the series and one column per reference line. */
+  protected readonly tableSeries = computed<ChartSeries[]>(() => [
+    ...this.series(),
+    ...this.referenceLines().map((r) => ({
+      name: r.label,
+      data: this.categories().map(() => r.value),
+    })),
+  ]);
+
+  private lastOutside = '';
+
+  constructor() {
+    effect(() => {
+      const indexes = this.reference() ? this.layout().outsideIndexes : [];
+      const key = indexes.join(',');
+      if (key === this.lastOutside) return;
+      this.lastOutside = key;
+      this.outsideChange.emit(indexes);
+    });
+  }
+
   protected showTooltip(point: LinePoint): void {
-    this.tooltip.set(
-      categoryTooltip(
-        this.visibleSeries(),
-        point.categoryIndex,
-        point.seriesIndex,
-        point.category,
-        point.x,
-        point.y,
-        this.formatter(),
-      ),
+    const tip = categoryTooltip(
+      this.visibleSeries(),
+      point.categoryIndex,
+      point.seriesIndex,
+      point.category,
+      point.x,
+      point.y,
+      this.formatter(),
     );
+    const band = bandTooltipRow(this.layout().band?.ranges[point.categoryIndex], this.formatter());
+    this.tooltip.set(band ? { ...tip, rows: [...tip.rows, band] } : tip);
   }
 
   protected hideTooltip(): void {

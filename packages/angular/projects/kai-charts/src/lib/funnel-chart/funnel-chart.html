@@ -71,7 +71,13 @@
             [attr.y]="s.textY"
             [attr.text-anchor]="s.anchor"
           >
-            {{ s.text }}
+            @if (s.lines; as lines) {
+              @for (line of lines; track $index) {
+                <tspan [attr.x]="s.textX" [attr.dy]="$first ? 0 : '1.2em'">{{ line }}</tspan>
+              }
+            } @else {
+              {{ s.text }}
+            }
           </text>
         }
       }

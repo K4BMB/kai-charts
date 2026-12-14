@@ -81,6 +81,8 @@ export class KcWaterfallChart {
   readonly currency = input<string | null>(null);
   /** `Intl.NumberFormat` options or a custom `(value) => string`, used without `currency`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
+  /** Format of the value-axis ticks only (default: the value format), e.g. compact amounts. */
+  readonly axisFormat = input<ValueFormat | undefined>(undefined);
   /** Colors of the rising, falling and total steps (default: the sign and series tokens). */
   readonly colors = input<WaterfallColors | undefined>(undefined);
   /** Name of the value in the tooltip and the table. */
@@ -115,6 +117,13 @@ export class KcWaterfallChart {
     );
   });
 
+  private readonly axisFormatter = computed(() => {
+    const axisFormat = this.axisFormat();
+    return axisFormat === undefined
+      ? undefined
+      : createValueFormatter(this.locale() ?? this.config.locale, axisFormat);
+  });
+
   protected readonly isEmpty = computed(
     () =>
       this.categories().length === 0 ||
@@ -129,6 +138,7 @@ export class KcWaterfallChart {
       data: this.data(),
       totalIndexes: this.totalIndexes(),
       format: this.formatter(),
+      axisFormat: this.axisFormatter(),
       showValues: this.showValues(),
       colors: this.colors(),
       missingText: this.missingText(),

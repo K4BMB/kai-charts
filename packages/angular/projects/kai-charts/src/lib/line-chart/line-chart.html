@@ -57,6 +57,9 @@
         [attr.x2]="l.axisLine.x2"
         [attr.y2]="l.axisLine.y2"
       />
+      @if (l.band?.d) {
+        <path class="kc-line__band" [attr.d]="l.band!.d" [style.fill]="l.band!.color" />
+      }
       @for (s of l.series; track s.key) {
         @if (s.areaD) {
           <path
@@ -75,13 +78,17 @@
           [attr.data-series]="s.seriesIndex"
         />
       }
+      @for (a of l.alerts; track a.key) {
+        <path class="kc-line__alert" [attr.d]="a.d" [attr.data-series]="a.seriesIndex" />
+      }
       @for (s of l.series; track s.key) {
         @for (p of s.points; track p.key) {
           <circle
             class="kc-point"
+            [class.kc-point--outside]="highlightOutside() && p.outside"
             [attr.cx]="p.x"
             [attr.cy]="p.y"
-            [attr.r]="pointRadius()"
+            [attr.r]="highlightOutside() && p.outside ? pointRadius() + 1.5 : pointRadius()"
             [style.fill]="p.color"
             [attr.data-series]="p.seriesIndex"
             [attr.data-category]="p.categoryIndex"
@@ -102,6 +109,25 @@
           {{ v.text }}
         </text>
       }
+      @for (r of l.referenceLines; track r.key) {
+        <line
+          class="kc-reference"
+          [attr.x1]="r.x1"
+          [attr.y1]="r.y1"
+          [attr.x2]="r.x2"
+          [attr.y2]="r.y2"
+          [style.stroke]="r.color"
+        />
+        <text
+          class="kc-reference__label"
+          [attr.x]="r.textX"
+          [attr.y]="r.textY"
+          [attr.text-anchor]="r.anchor"
+          [style.fill]="r.color"
+        >
+          {{ r.text }}
+        </text>
+      }
     </svg>
     <kc-tooltip [state]="tooltip()" />
   </div>
@@ -111,7 +137,7 @@
   @if (showTable()) {
     <kc-chart-table
       [categories]="categories()"
-      [series]="series()"
+      [series]="tableSeries()"
       [format]="formatter()"
       [caption]="label()"
       [categoryHeader]="tableHeader()"
