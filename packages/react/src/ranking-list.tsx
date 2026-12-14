@@ -1,5 +1,7 @@
 import { useMemo, type CSSProperties, type KeyboardEvent } from 'react';
 import {
+  type BarFill,
+  type BarGradient,
   buildRankingRows,
   createValueFormatter,
   type RankingItem,
@@ -21,6 +23,10 @@ export interface RankingListProps {
   showBars?: boolean;
   /** Rank badge at the left of each row. */
   showRank?: boolean;
+  /** `gradient`: each bar from light (its start) to its full color (its end). */
+  barFill?: BarFill;
+  /** Opacities of the gradient start and end (default `0.35` → `1`). */
+  gradient?: Pick<BarGradient, 'from' | 'to'>;
   /** Name of the item goals (`target`) in aria labels and the mark's title. Default `Meta`. */
   targetLabel?: string;
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
@@ -62,6 +68,8 @@ export function RankingList({
   showBars = true,
   showRank = true,
   targetLabel = 'Meta',
+  barFill = 'solid',
+  gradient,
   valueFormat,
   locale,
   label = '',
@@ -92,7 +100,10 @@ export function RankingList({
     if (event.key === 'Enter' || event.key === ' ') activate(row, event);
   };
 
-  const rootClass = className ? `kc-chart kc-ranking ${className}` : 'kc-chart kc-ranking';
+  const baseClass =
+    barFill === 'gradient' ? 'kc-chart kc-ranking kc-ranking--gradient' : 'kc-chart kc-ranking';
+  const rootClass = className ? `${baseClass} ${className}` : baseClass;
+  const rootStyle = gradientStyle(style, gradient);
   const showList = !loading && rows.length > 0;
   let content;
   if (loading) {
@@ -159,11 +170,24 @@ export function RankingList({
   return (
     <ol
       className={rootClass}
-      style={style}
+      style={rootStyle}
       role={showList ? 'list' : undefined}
       aria-label={label || undefined}
     >
       {content}
     </ol>
   );
+}
+
+/** The root style plus the gradient opacities as custom properties (only those given). */
+function gradientStyle(
+  style: CSSProperties | undefined,
+  gradient: Pick<BarGradient, 'from' | 'to'> | undefined,
+): CSSProperties | undefined {
+  if (gradient?.from == null && gradient?.to == null) return style;
+  return {
+    ...style,
+    ...(gradient.from != null ? { '--kc-gradient-from-opacity': gradient.from } : {}),
+    ...(gradient.to != null ? { '--kc-gradient-to-opacity': gradient.to } : {}),
+  } as CSSProperties;
 }

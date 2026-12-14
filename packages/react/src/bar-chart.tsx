@@ -20,6 +20,8 @@ import {
   toLegendItems,
   toMarkerLegendItems,
   toggleHidden,
+  type BarFill,
+  type BarGradient,
   type BarMarker,
   type BarShape,
   type ChartPointEvent,
@@ -59,6 +61,20 @@ export interface BarChartProps {
   barRadius?: number;
   /** Share of each category band occupied by bars, 0.1–1 (default 0.7). Thin bars: 0.25. */
   barWidth?: number;
+  /** Empty share of each category band, 0–0.9; overrides `barWidth`. */
+  categoryGapRatio?: number;
+  /** Fixed thickness of each bar (each stack), px; overrides the ratios. Capped to the band. */
+  barThicknessPx?: number;
+  /** Lower bound of the thickness when it comes from the ratio, px. */
+  barMinThicknessPx?: number;
+  /** Upper bound of the thickness when it comes from the ratio, px. */
+  barMaxThicknessPx?: number;
+  /** Space between the bars of one group (grouped bars), px. */
+  barGapPx?: number;
+  /** `gradient`: every bar from light to its full color (per series: `ChartSeries.fill`). */
+  fill?: BarFill;
+  /** Direction and opacities of the gradient (`along`, `0.35` → `1`). */
+  gradient?: BarGradient;
   /** `false` hides the value ticks and shrinks their margin (grid lines stay). */
   showValueAxis?: boolean;
   /** `false` hides the category labels and shrinks their margin. */
@@ -121,6 +137,13 @@ export function BarChart({
   showTable = false,
   barRadius = 2,
   barWidth = 0.7,
+  categoryGapRatio,
+  barThicknessPx,
+  barMinThicknessPx,
+  barMaxThicknessPx,
+  barGapPx,
+  fill = 'solid',
+  gradient,
   showValueAxis = true,
   showCategoryAxis = true,
   loading = false,
@@ -144,6 +167,8 @@ export function BarChart({
   const width = useContainerWidth(rootRef, 600);
   /** Unique id of the hatch pattern of this chart (`useId` has colons: drop them for `url()`). */
   const patternId = `kc-partial-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  /** Prefix of the ids of this chart's gradients (`kc-grad-<id>-<key>`). */
+  const gradientPrefix = patternId.replace('kc-partial-', 'kc-grad-');
 
   const [hiddenSeries, setHiddenSeries] = useState<ReadonlySet<string>>(() => new Set());
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -196,6 +221,13 @@ export function BarChart({
         showValues,
         barRadius,
         barWidth,
+        categoryGapRatio,
+        barThicknessPx,
+        barMinThicknessPx,
+        barMaxThicknessPx,
+        barGapPx,
+        fill,
+        gradient,
         showValueAxis,
         showCategoryAxis,
         categories,
@@ -216,6 +248,13 @@ export function BarChart({
       showValues,
       barRadius,
       barWidth,
+      categoryGapRatio,
+      barThicknessPx,
+      barMinThicknessPx,
+      barMaxThicknessPx,
+      barGapPx,
+      fill,
+      gradient,
       showValueAxis,
       showCategoryAxis,
       categories,
@@ -271,21 +310,37 @@ export function BarChart({
             aria-label={label || undefined}
             onMouseLeave={hideTooltip}
           >
-            {layout.partialPattern && (
+            {(layout.partialPattern || layout.gradients.length > 0) && (
               <defs>
-                <pattern
-                  id={patternId}
-                  patternUnits="userSpaceOnUse"
-                  width={layout.partialPattern.size}
-                  height={layout.partialPattern.size}
-                  patternTransform={`rotate(${layout.partialPattern.angle})`}
-                >
-                  <rect
-                    className="kc-partial-pattern__stripe"
-                    width={layout.partialPattern.stripe}
+                {layout.partialPattern && (
+                  <pattern
+                    id={patternId}
+                    patternUnits="userSpaceOnUse"
+                    width={layout.partialPattern.size}
                     height={layout.partialPattern.size}
-                  />
-                </pattern>
+                    patternTransform={`rotate(${layout.partialPattern.angle})`}
+                  >
+                    <rect
+                      className="kc-partial-pattern__stripe"
+                      width={layout.partialPattern.stripe}
+                      height={layout.partialPattern.size}
+                    />
+                  </pattern>
+                )}
+                {layout.gradients.map((g) => (
+                  <linearGradient
+                    key={g.key}
+                    className="kc-bar-gradient"
+                    id={`${gradientPrefix}-${g.key}`}
+                    x1={g.x1}
+                    y1={g.y1}
+                    x2={g.x2}
+                    y2={g.y2}
+                  >
+                    <stop offset="0" style={{ stopColor: g.color }} stopOpacity={g.from} />
+                    <stop offset="1" style={{ stopColor: g.color }} stopOpacity={g.to} />
+                  </linearGradient>
+                ))}
               </defs>
             )}
             {showGrid &&
@@ -312,7 +367,7 @@ export function BarChart({
                 key={bar.key}
                 className={bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar'}
                 d={bar.d}
-                style={bar.partial ? { fill: bar.color, stroke: bar.color } : { fill: bar.color }}
+                style={barStyle(bar, gradientPrefix)}
                 data-series={bar.seriesIndex}
                 data-category={bar.categoryIndex}
                 role="img"
@@ -387,4 +442,10 @@ export function BarChart({
       {content}
     </div>
   );
+}
+
+/** Fill (its gradient or its color) and, for partial bars, the thin border. */
+function barStyle(bar: BarShape, gradientPrefix: string): CSSProperties {
+  const fill = bar.gradient ? `url(#${gradientPrefix}-${bar.gradient})` : bar.color;
+  return bar.partial ? { fill, stroke: bar.color } : { fill };
 }
