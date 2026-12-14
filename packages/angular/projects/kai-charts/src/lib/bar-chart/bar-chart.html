@@ -14,6 +14,23 @@
       [attr.aria-label]="label() || null"
       (mouseleave)="hideTooltip()"
     >
+      @if (l.partialPattern; as pattern) {
+        <defs>
+          <pattern
+            [attr.id]="patternId"
+            patternUnits="userSpaceOnUse"
+            [attr.width]="pattern.size"
+            [attr.height]="pattern.size"
+            [attr.patternTransform]="'rotate(' + pattern.angle + ')'"
+          >
+            <rect
+              class="kc-partial-pattern__stripe"
+              [attr.width]="pattern.stripe"
+              [attr.height]="pattern.size"
+            />
+          </pattern>
+        </defs>
+      }
       @if (showGrid()) {
         @for (g of l.gridLines; track g.key) {
           <line
@@ -60,8 +77,10 @@
       @for (bar of l.bars; track bar.key) {
         <path
           class="kc-bar"
+          [class.kc-bar--partial]="bar.partial"
           [attr.d]="bar.d"
           [style.fill]="bar.color"
+          [style.stroke]="bar.partial ? bar.color : null"
           [attr.data-series]="bar.seriesIndex"
           [attr.data-category]="bar.categoryIndex"
           role="img"
@@ -74,6 +93,9 @@
           (keydown.enter)="activate(bar, $event)"
           (keydown.space)="activate(bar, $event)"
         />
+        @if (bar.partial) {
+          <path class="kc-bar__hatch" [attr.d]="bar.d" [attr.fill]="'url(#' + patternId + ')'" />
+        }
       }
       @for (m of l.markers; track m.key) {
         @if (m.shape === 'diamond') {
@@ -129,7 +151,7 @@
   }
   @if (showTable()) {
     <kc-chart-table
-      [categories]="categories()"
+      [categories]="tableCategories()"
       [series]="tableSeries()"
       [format]="formatter()"
       [caption]="label()"

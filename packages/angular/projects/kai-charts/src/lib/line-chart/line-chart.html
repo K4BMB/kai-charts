@@ -77,6 +77,14 @@
           [style.stroke]="s.color"
           [attr.data-series]="s.seriesIndex"
         />
+        @if (s.partialD) {
+          <path
+            class="kc-line kc-line--partial"
+            [attr.d]="s.partialD"
+            [style.stroke]="s.color"
+            [attr.data-series]="s.seriesIndex"
+          />
+        }
       }
       @for (a of l.alerts; track a.key) {
         <path class="kc-line__alert" [attr.d]="a.d" [attr.data-series]="a.seriesIndex" />
@@ -86,10 +94,12 @@
           <circle
             class="kc-point"
             [class.kc-point--outside]="highlightOutside() && p.outside"
+            [class.kc-point--partial]="p.partial"
             [attr.cx]="p.x"
             [attr.cy]="p.y"
             [attr.r]="highlightOutside() && p.outside ? pointRadius() + 1.5 : pointRadius()"
-            [style.fill]="p.color"
+            [style.fill]="p.partial ? null : p.color"
+            [style.stroke]="p.partial ? p.color : null"
             [attr.data-series]="p.seriesIndex"
             [attr.data-category]="p.categoryIndex"
             role="img"
@@ -145,7 +155,7 @@
   }
   @if (showTable()) {
     <kc-chart-table
-      [categories]="categories()"
+      [categories]="tableCategories()"
       [series]="tableSeries()"
       [format]="formatter()"
       [caption]="label()"

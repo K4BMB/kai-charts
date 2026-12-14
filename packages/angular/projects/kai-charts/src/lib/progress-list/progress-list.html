@@ -22,6 +22,7 @@
       </div>
       <div
         class="kc-progress__track"
+        [class.kc-progress__track--target]="row.targetPercent !== undefined"
         role="progressbar"
         aria-valuemin="0"
         [attr.aria-valuemax]="row.max"
@@ -29,6 +30,21 @@
         [attr.aria-label]="row.ariaLabel"
       >
         <div class="kc-progress__bar" [style.width.%]="row.percent"></div>
+        @if (row.projectedPercent !== undefined) {
+          <div
+            class="kc-progress__projected"
+            [style.left.%]="row.percent"
+            [style.width.%]="row.projectedWidth"
+            [attr.title]="row.projectedText"
+          ></div>
+        }
+        @if (row.targetPercent !== undefined) {
+          <span
+            class="kc-progress__target"
+            [style.left.%]="row.targetPercent"
+            [attr.title]="row.targetText"
+          ></span>
+        }
       </div>
       @if (row.caption) {
         <div class="kc-progress__caption">{{ row.caption }}</div>

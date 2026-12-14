@@ -24,6 +24,9 @@ import {
   createValueFormatter,
   isEmptyData,
   isLegendVisible,
+  partialCategories,
+  partialLegendItem,
+  resolvePartialFrom,
   resolveSeries,
   toLegendItems,
   toMarkerLegendItems,
@@ -46,6 +49,9 @@ import { KcTooltip } from '../core/tooltip';
  * <kc-bar-chart [categories]="categories" [series]="series" label="Trámites por tipo" />
  * ```
  */
+/** Counter for the ids of the hatch patterns (one per chart instance). */
+let nextPatternId = 0;
+
 @Component({
   selector: 'kc-bar-chart',
   imports: [KcChartState, KcChartTable, KcLegend, KcTooltip],
@@ -103,6 +109,15 @@ export class KcBarChart {
   readonly referenceLines = input<readonly ReferenceLine[]>([]);
   /** Per-category marks on the bar scale (e.g. p90 over a median bar); listed in the legend. */
   readonly markers = input<readonly BarMarker[]>([]);
+  /**
+   * First partial category (e.g. today, still open): from it to the end the bars are hatched,
+   * the legend adds «Parcial» and the tooltip and table say so. `null` = none.
+   */
+  readonly partialFrom = input<number | null>(null);
+  /** Text of the partial categories (legend, tooltip, table). */
+  readonly partialLabel = input('Parcial');
+  /** Unique id of the hatch pattern of this chart. */
+  protected readonly patternId = `kc-partial-${++nextPatternId}`;
 
   /** Emitted on click, Enter or Space over a bar. */
   readonly barClick = output<ChartPointEvent>();
@@ -126,12 +141,23 @@ export class KcBarChart {
   protected readonly loadingText = this.config.loadingText;
 
   protected readonly isEmpty = computed(() => isEmptyData(this.categories(), this.series()));
+  private readonly hasPartial = computed(
+    () => resolvePartialFrom(this.partialFrom(), this.categories().length) !== null,
+  );
   protected readonly legendItems = computed(() => [
     ...toLegendItems(this.series(), this.hiddenSeries()),
     ...toMarkerLegendItems(this.markers(), this.hiddenSeries()),
+    ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'hatch')] : []),
   ]);
   protected readonly legendVisible = computed(() =>
-    isLegendVisible(this.showLegend(), this.series().length + this.markers().length),
+    isLegendVisible(
+      this.showLegend(),
+      this.series().length + this.markers().length + (this.hasPartial() ? 1 : 0),
+    ),
+  );
+  /** Mirror table categories: partial ones carry their label. */
+  protected readonly tableCategories = computed(() =>
+    partialCategories(this.categories(), this.partialFrom(), this.partialLabel()),
   );
   private readonly visibleMarkers = computed(() =>
     this.markers().filter((marker) => !this.hiddenSeries().has(marker.name)),
@@ -167,6 +193,8 @@ export class KcBarChart {
       colorBySign: this.colorBySign(),
       referenceLines: this.referenceLines(),
       markers: this.visibleMarkers(),
+      partialFrom: this.partialFrom(),
+      partialLabel: this.partialLabel(),
     }),
   );
 

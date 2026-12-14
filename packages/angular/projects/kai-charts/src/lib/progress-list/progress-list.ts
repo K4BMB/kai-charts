@@ -60,6 +60,10 @@ export class KcProgressList {
   });
   /** Print the formatted value at the right of each label. */
   readonly showValues = input(true, { transform: booleanAttribute });
+  /** Name of the row goals (`target`) in aria labels and the mark's title. */
+  readonly targetLabel = input('Meta');
+  /** Name of the projection at the close (`projected`). */
+  readonly projectedLabel = input('Proyectado');
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */
@@ -83,7 +87,10 @@ export class KcProgressList {
   protected readonly showList = computed(() => !this.loading() && !this.isEmpty());
   protected readonly skeletonHeight = computed(() => this.items().length * 56 || 160);
   protected readonly rows = computed(() =>
-    buildProgressRows(this.items(), this.formatter(), this.max()),
+    buildProgressRows(this.items(), this.formatter(), this.max(), {
+      targetLabel: this.targetLabel(),
+      projectedLabel: this.projectedLabel(),
+    }),
   );
 
   protected activate(index: number, event?: Event): void {

@@ -67,6 +67,8 @@ export class KcRankingList {
   readonly showBars = input(true, { transform: booleanAttribute });
   /** Show the rank badge. */
   readonly showRank = input(true, { transform: booleanAttribute });
+  /** Name of the item goals (`target`) in aria labels and the mark's title. */
+  readonly targetLabel = input('Meta');
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */
@@ -90,7 +92,11 @@ export class KcRankingList {
   protected readonly showList = computed(() => !this.loading() && !this.isEmpty());
   protected readonly skeletonHeight = computed(() => this.items().length * 52 || 160);
   protected readonly rows = computed(() =>
-    buildRankingRows(this.items(), this.formatter(), { limit: this.limit(), sort: this.sort() }),
+    buildRankingRows(this.items(), this.formatter(), {
+      limit: this.limit(),
+      sort: this.sort(),
+      targetLabel: this.targetLabel(),
+    }),
   );
 
   protected activate(row: RankingRowView, event?: Event): void {

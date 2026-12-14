@@ -27,6 +27,10 @@ import {
   createValueFormatter,
   isEmptyData,
   isLegendVisible,
+  partialCategories,
+  partialLegendItem,
+  partialTooltipRow,
+  resolvePartialFrom,
   resolveSeries,
   toLegendItems,
   toggleHidden,
@@ -105,6 +109,13 @@ export class KcLineChart {
   readonly axisFormat = input<ValueFormat | undefined>(undefined);
   /** Goals or limits drawn across the plot (dashed, labelled); the value axis includes them. */
   readonly referenceLines = input<readonly ReferenceLine[]>([]);
+  /**
+   * First partial category (e.g. today, still open): the stretch that reaches it is dashed, its
+   * points hollow, the legend adds «Parcial» and the tooltip and table say so. `null` = none.
+   */
+  readonly partialFrom = input<number | null>(null);
+  /** Text of the partial categories (legend, tooltip, table). */
+  readonly partialLabel = input('Parcial');
   /** Series that acts as «expected» and its tolerance: a translucent band around it. */
   readonly reference = input<ReferenceBand | null>(null);
   /** Fill and enlarge the points of other series that fall outside the band. */
@@ -136,11 +147,19 @@ export class KcLineChart {
   protected readonly loadingText = this.config.loadingText;
 
   protected readonly isEmpty = computed(() => isEmptyData(this.categories(), this.series()));
-  protected readonly legendItems = computed(() =>
-    toLegendItems(this.series(), this.hiddenSeries()),
+  private readonly hasPartial = computed(
+    () => resolvePartialFrom(this.partialFrom(), this.categories().length) !== null,
   );
+  protected readonly legendItems = computed(() => [
+    ...toLegendItems(this.series(), this.hiddenSeries()),
+    ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'dashed')] : []),
+  ]);
   protected readonly legendVisible = computed(() =>
-    isLegendVisible(this.showLegend(), this.series().length),
+    isLegendVisible(this.showLegend(), this.series().length + (this.hasPartial() ? 1 : 0)),
+  );
+  /** Mirror table categories: partial ones carry their label. */
+  protected readonly tableCategories = computed(() =>
+    partialCategories(this.categories(), this.partialFrom(), this.partialLabel()),
   );
   private readonly visibleSeries = computed(() =>
     resolveSeries(this.series(), this.hiddenSeries()),
@@ -165,6 +184,8 @@ export class KcLineChart {
       referenceLines: this.referenceLines(),
       reference: this.reference(),
       consecutiveAlert: this.consecutiveAlert(),
+      partialFrom: this.partialFrom(),
+      partialLabel: this.partialLabel(),
     }),
   );
 
@@ -198,9 +219,14 @@ export class KcLineChart {
       point.x,
       point.y,
       this.formatter(),
+      this.layout().width,
     );
     const band = bandTooltipRow(this.layout().band?.ranges[point.categoryIndex], this.formatter());
-    this.tooltip.set(band ? { ...tip, rows: [...tip.rows, band] } : tip);
+    const extra = [
+      ...(band ? [band] : []),
+      ...(point.partial ? [partialTooltipRow(this.layout().partialLabel)] : []),
+    ];
+    this.tooltip.set(extra.length ? { ...tip, rows: [...tip.rows, ...extra] } : tip);
   }
 
   protected hideTooltip(): void {

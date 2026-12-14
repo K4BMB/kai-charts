@@ -26,8 +26,19 @@
           <span class="kc-ranking__value">{{ row.valueText }}</span>
         </div>
         @if (showBars()) {
-          <div class="kc-ranking__track" aria-hidden="true">
+          <div
+            class="kc-ranking__track"
+            [class.kc-ranking__track--target]="row.targetPercent !== undefined"
+            aria-hidden="true"
+          >
             <div class="kc-ranking__bar" [style.width.%]="row.percent"></div>
+            @if (row.targetPercent !== undefined) {
+              <span
+                class="kc-ranking__target"
+                [style.left.%]="row.targetPercent"
+                [attr.title]="row.targetText"
+              ></span>
+            }
           </div>
         }
       </div>

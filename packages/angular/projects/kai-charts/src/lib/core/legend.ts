@@ -25,14 +25,16 @@ import { LegendItem } from 'kai-charts-core';
             type="button"
             class="kc-legend__item"
             [class.kc-legend__item--hidden]="item.hidden"
-            [attr.aria-pressed]="interactive() ? !item.hidden : null"
-            [disabled]="!interactive()"
+            [attr.aria-pressed]="interactive() && !item.info ? !item.hidden : null"
+            [disabled]="!interactive() || item.info"
             (click)="toggle.emit($index)"
           >
             <span
               class="kc-legend__swatch"
               [class.kc-legend__swatch--tick]="item.shape === 'tick'"
               [class.kc-legend__swatch--diamond]="item.shape === 'diamond'"
+              [class.kc-legend__swatch--hatch]="item.shape === 'hatch'"
+              [class.kc-legend__swatch--dashed]="item.shape === 'dashed'"
               [style.background]="item.color"
               aria-hidden="true"
             ></span>
