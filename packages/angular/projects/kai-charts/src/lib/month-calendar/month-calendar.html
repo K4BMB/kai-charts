@@ -7,6 +7,7 @@
         type="button"
         data-kc-part="nav-button"
         class="kc-calendar__nav"
+        [disabled]="!nav().previous"
         [attr.aria-label]="texts.previousMonth"
         (click)="navigate(-1)"
       >
@@ -29,6 +30,7 @@
         type="button"
         data-kc-part="nav-button"
         class="kc-calendar__nav"
+        [disabled]="!nav().next"
         [attr.aria-label]="texts.nextMonth"
         (click)="navigate(1)"
       >
@@ -97,6 +99,8 @@
                 [class.kc-calendar__day--range-start]="day.rangeStart"
                 [class.kc-calendar__day--range-end]="day.rangeEnd"
                 [class.kc-calendar__day--weekend]="day.weekend"
+                [class.kc-calendar__day--disabled]="day.disabled"
+                [disabled]="day.disabled"
                 [attr.aria-pressed]="day.isSelected ? 'true' : null"
                 [attr.aria-label]="day.ariaLabel"
                 [attr.data-date]="day.iso"

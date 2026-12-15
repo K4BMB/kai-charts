@@ -16,6 +16,7 @@ export function annotationTooltip(flag: AnnotationFlag): TooltipState {
     placement: 'top',
     title: flag.category,
     rows: flag.items.map((a) => ({ name: a.label, value: a.detail ?? '', active: false })),
+    index: flag.index,
   };
 }
 

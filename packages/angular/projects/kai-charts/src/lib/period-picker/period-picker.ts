@@ -14,20 +14,24 @@ import {
 import {
   CalendarDayView,
   PERIOD_PRESETS,
-  periodPresetLabel,
-  PeriodChange,
-  PeriodOptions,
+  PeriodChip,
+  PeriodPickerContext,
   PeriodPreset,
+  PeriodSelection,
+  PeriodShortcut,
   PeriodValue,
+  activePeriodChip,
+  clampPeriod,
   currentPeriod,
-  detectPeriodPreset,
   parseIsoDate,
+  periodChipRange,
+  periodChips,
   periodError,
   periodLabel,
-  isRollingPreset,
-  periodRange,
-  shiftPeriod,
+  periodSelection,
+  periodStep,
   toIsoDate,
+  type PeriodChange,
 } from 'kai-charts-core';
 import { KC_CONFIG } from '../core/config';
 import { KcMonthCalendar, MonthChangeEvent } from '../month-calendar/month-calendar';
@@ -47,15 +51,18 @@ function monthOf(iso: string, fallback: string): MonthChangeEvent {
 }
 
 /**
- * Period selector of a report: preset chips (week, fortnight, month, quarter, year, custom),
- * ‹ › navigation and a human label (`Oct 2026`, `1–15 oct 2026`, `Sem 42`). `Personalizado`
- * opens two `kc-month-calendar` (from / to) that draw the range as a band. The periods come
- * from `periodRange` / `shiftPeriod` of `kai-charts-core`.
+ * Period selector of a report: preset chips (today, yesterday, last 7 days, week, fortnight,
+ * month, quarter, year…), the app's own shortcuts (`customPresets`), ‹ › navigation and a human
+ * label (`Oct 2026`, `1–15 oct 2026`, `Sem 42`). `Personalizado` opens two `kc-month-calendar`
+ * (from / to) that draw the range as a band. `min` / `max` keep chips, arrows and calendar days
+ * inside the data. Every decision (chips, ranges, steps, pressed chip) comes from
+ * `kai-charts-core`; this component only binds it.
  *
- * The picker keeps its own range, initialised from `value` and reset whenever `value`
- * changes, and emits `valueChange({ from, to, preset })` for every valid change — so it
- * works whether or not the host writes `value` back. Invalid custom ranges (end before
- * start, longer than `maxRangeDays`) show an error and are never emitted.
+ * The picker keeps its own range, initialised from `value` and re-synced only when `value`
+ * differs from the last range it emitted, and emits `valueChange({ from, to, preset, shortcut? })`
+ * for every valid change — so it works whether or not the host writes `value` back. Invalid
+ * custom ranges (end before start, longer than `maxRangeDays`) show an error and are never
+ * emitted.
  *
  * ```html
  * <kc-period-picker [value]="period()" (valueChange)="period.set($event)" />
@@ -87,6 +94,12 @@ export class KcPeriodPicker {
   readonly value = input<PeriodValue | undefined>(undefined);
   /** Preset chips, in this order. */
   readonly presets = input<readonly PeriodPreset[]>(PERIOD_PRESETS);
+  /** Chips of the app (e.g. «Toda la jornada»), shown before «Personalizado». */
+  readonly customPresets = input<readonly PeriodShortcut[]>([]);
+  /** First ISO day that can be chosen: chips, arrows and calendar days never go before it. */
+  readonly min = input<string | undefined>(undefined);
+  /** Last ISO day that can be chosen: chips, arrows and calendar days never go after it. */
+  readonly max = input<string | undefined>(undefined);
   /** First day of each fortnight: `[1, 16]` = 1–15 and 16–end of month. */
   readonly fortnightStartDays = input<readonly [number, number]>([1, 16]);
   /** Longest custom range in days; `null` = no limit. */
@@ -100,15 +113,24 @@ export class KcPeriodPicker {
   /** ISO day considered today (defaults to the real local date; override in tests). */
   readonly today = input<string | undefined>(undefined);
 
-  /** Every applied change: the range and the preset that produced it. */
+  /** Every applied change: the range, the preset and the shortcut that produced it. */
   readonly valueChange = output<PeriodChange>();
 
   protected readonly resolvedLocale = computed(() => this.locale() ?? this.config.locale);
   protected readonly todayIso = computed(() => this.today() ?? this.now);
-  private readonly options = computed<PeriodOptions>(() => ({
+  /** Everything the core decides with: today, chips, shortcuts, bounds and period options. */
+  private readonly context = computed<PeriodPickerContext>(() => ({
+    today: this.todayIso(),
+    presets: this.presets(),
+    shortcuts: this.customPresets(),
+    min: this.min(),
+    max: this.max(),
     fortnightStartDays: this.fortnightStartDays() as [number, number],
     weekStartsOn: this.weekStartsOn(),
   }));
+
+  /** Key (`from|to`) of the last range emitted: a `value` written back with it keeps the chip. */
+  private lastEmitted: string | null = null;
 
   /** `value` as a string, so a new object with the same days does not reset the picker. */
   private readonly valueKey = computed(() => {
@@ -124,16 +146,20 @@ export class KcPeriodPicker {
         const [from, to] = key.split('|');
         return { from, to };
       }
-      return untracked(() =>
-        currentPeriod('month', parseIsoDate(this.todayIso()) ?? new Date(), this.options()),
-      );
+      return untracked(() => this.defaultRange());
     },
   });
 
-  /** Active preset: detected from `value`, then the chip in use. */
-  protected readonly preset = linkedSignal<string, PeriodPreset>({
+  /**
+   * Preset and shortcut of the applied range: from `value` (`periodSelection`), then the chip in
+   * use. A `value` equal to the last emitted range keeps the selection (the host wrote it back).
+   */
+  protected readonly selection = linkedSignal<string, PeriodSelection>({
     source: this.valueKey,
-    computation: () => untracked(() => detectPeriodPreset(this.range(), this.options())),
+    computation: (key, previous) =>
+      previous && key === this.lastEmitted
+        ? previous.value
+        : untracked(() => periodSelection(this.value() ?? this.defaultRange(), this.context())),
   });
 
   /** Custom range being edited (may be invalid); reset to the applied range when it changes. */
@@ -156,60 +182,81 @@ export class KcPeriodPicker {
     computation: (iso) => monthOf(iso, untracked(this.todayIso)),
   });
 
-  protected readonly chips = computed(() =>
-    this.presets().map((preset) => ({ preset, label: periodPresetLabel(preset, this.texts) })),
+  /** Presets, then the shortcuts, then «Personalizado»; `disabled` outside `min` / `max`. */
+  protected readonly chips = computed(() => periodChips(this.range(), this.context(), this.texts));
+  /** Key of the pressed chip (`null`: none, e.g. «Últimos 7 días» moved with ‹ ›). */
+  protected readonly activeChip = computed(() =>
+    activePeriodChip(this.range(), this.selection(), this.context()),
+  );
+  /** The calendars are open: «Personalizado», a day pick or a range that matches nothing. */
+  protected readonly customOpen = computed(() => {
+    const selection = this.selection();
+    return selection.preset === 'custom' && selection.shortcut === null;
+  });
+  protected readonly canPrevious = computed(
+    () => periodStep(this.range(), this.selection().preset, -1, this.context()) !== null,
+  );
+  protected readonly canNext = computed(
+    () => periodStep(this.range(), this.selection().preset, 1, this.context()) !== null,
   );
   protected readonly text = computed(() =>
-    periodLabel(this.range(), this.preset(), this.resolvedLocale(), this.texts),
+    periodLabel(this.range(), this.selection().preset, this.resolvedLocale(), this.texts),
   );
   protected readonly title = computed(() => `${this.range().from} – ${this.range().to}`);
   protected readonly error = computed(
     () =>
       this.blocked() ??
-      (this.preset() === 'custom'
-        ? periodError(this.draft(), this.maxRangeDays(), this.texts)
-        : null),
+      (this.customOpen() ? periodError(this.draft(), this.maxRangeDays(), this.texts) : null),
   );
 
-  protected choose(preset: PeriodPreset): void {
-    if (preset === 'custom') {
+  protected choose(chip: PeriodChip): void {
+    if (chip.disabled) return;
+    if (chip.preset === 'custom' && chip.shortcut === null) {
       // Opens the calendars on the applied range; nothing changes until a day is picked.
-      this.preset.set('custom');
+      this.selection.set({ preset: 'custom', shortcut: null });
       this.draft.set(this.range());
       this.blocked.set(null);
       return;
     }
-    const range = this.range();
-    const today = this.todayIso();
-    // Rolling presets (last 30/90 days) always end today; the others keep today when it is
-    // inside the current range.
-    const anchor =
-      isRollingPreset(preset) || (today >= range.from && today <= range.to) ? today : range.from;
-    this.apply(periodRange(preset, anchor, this.options()), preset);
+    const range = periodChipRange(chip, this.range(), this.context());
+    if (range) this.apply(range, { preset: chip.preset, shortcut: chip.shortcut });
   }
 
   protected step(delta: -1 | 1): void {
-    const preset = this.preset();
-    this.apply(shiftPeriod(this.range(), preset, delta, this.options()), preset);
+    const selection = this.selection();
+    const range = periodStep(this.range(), selection.preset, delta, this.context());
+    if (range) this.apply(range, selection);
   }
 
   protected pick(end: 'from' | 'to', day: CalendarDayView): void {
     const draft = { ...this.draft(), [end]: day.iso };
     this.blocked.set(null);
     this.draft.set(draft);
-    if (periodError(draft, this.maxRangeDays(), this.texts) === null) this.apply(draft, 'custom');
+    if (periodError(draft, this.maxRangeDays(), this.texts) === null) {
+      this.apply(draft, { preset: 'custom', shortcut: null });
+    }
+  }
+
+  /** The month of today cut to `min` / `max` (the whole month when the cut leaves nothing). */
+  private defaultRange(): PeriodValue {
+    const context = this.context();
+    const month = currentPeriod('month', parseIsoDate(context.today) ?? new Date(), context);
+    return clampPeriod(month, context) ?? month;
   }
 
   /** Applies and emits a valid range; an invalid one only shows why. */
-  private apply(range: PeriodValue, preset: PeriodPreset): void {
+  private apply(range: PeriodValue, selection: PeriodSelection): void {
     const error = periodError(range, this.maxRangeDays(), this.texts);
     if (error !== null) {
       this.blocked.set(error);
       return;
     }
     this.blocked.set(null);
-    this.preset.set(preset);
+    this.selection.set(selection);
     this.range.set(range);
-    this.valueChange.emit({ from: range.from, to: range.to, preset });
+    this.lastEmitted = `${range.from}|${range.to}`;
+    const change: PeriodChange = { from: range.from, to: range.to, preset: selection.preset };
+    if (selection.shortcut !== null) change.shortcut = selection.shortcut;
+    this.valueChange.emit(change);
   }
 }

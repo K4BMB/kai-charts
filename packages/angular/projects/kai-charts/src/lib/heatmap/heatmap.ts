@@ -243,6 +243,7 @@ export class KcHeatmap {
         },
         ...cell.tooltipRows.map((t) => ({ name: t.name || '', value: t.value })),
       ],
+      index: cell.col,
     });
   }
 

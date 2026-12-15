@@ -109,8 +109,8 @@
           role="img"
           tabindex="0"
           [attr.aria-label]="step.ariaLabel"
-          (mouseenter)="showTooltip(step, m.x, m.y)"
-          (focus)="showTooltip(step, m.x, m.y)"
+          (mouseenter)="showTooltip(step)"
+          (focus)="showTooltip(step)"
           (blur)="hideTooltip()"
         >
           {{ m.text }}

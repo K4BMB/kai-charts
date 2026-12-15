@@ -15,6 +15,7 @@ import {
   CalendarEvent,
   CalendarKind,
   buildMonthGrid,
+  monthNavigation,
   shiftMonth,
   type CalendarLegendPosition,
   type CalendarNavStyle,
@@ -113,6 +114,10 @@ export class KcMonthCalendar {
   readonly range = input<{ from: string; to: string } | undefined>(undefined);
   /** ISO date considered today (defaults to the real local date; override in tests). */
   readonly today = input<string | undefined>(undefined);
+  /** First ISO day that can be picked: the days before are disabled and ‹ stops there. */
+  readonly min = input<string | undefined>(undefined);
+  /** Last ISO day that can be picked: the days after are disabled and › stops there. */
+  readonly max = input<string | undefined>(undefined);
   /** First day of the week: 0 = Sunday … 6 = Saturday. Default Monday. */
   readonly weekStartsOn = input(1, { transform: numberAttribute });
   /** Show the legend with one total per kind. */
@@ -185,8 +190,16 @@ export class KcMonthCalendar {
       today: this.today(),
       selected: this.selected(),
       range: this.range(),
+      min: this.min(),
+      max: this.max(),
       locale: this.resolvedLocale(),
     });
+  });
+
+  /** Whether ‹ / › may move: `false` when that month has no day between `min` and `max`. */
+  protected readonly nav = computed(() => {
+    const { year, month } = this.period();
+    return monthNavigation(year, month, { min: this.min(), max: this.max() });
   });
 
   /** Long weekday names (`lunes`) for the `abbr` of the headers, in column order. */
@@ -217,10 +230,13 @@ export class KcMonthCalendar {
 
   protected activate(day: CalendarDayView, event?: Event): void {
     event?.preventDefault();
+    if (day.disabled) return;
     this.dayClick.emit(day);
   }
 
   protected navigate(delta: -1 | 1): void {
+    const allowed = this.nav();
+    if (!(delta < 0 ? allowed.previous : allowed.next)) return;
     const { year, month } = this.period();
     this.monthChange.emit(shiftMonth(year, month, delta));
   }

@@ -1,13 +1,15 @@
 <div class="kc-period__bar">
   <div class="kc-period__presets" role="group" [attr.aria-label]="label() || null">
-    @for (chip of chips(); track chip.preset) {
+    @for (chip of chips(); track chip.key) {
       <button
         type="button"
         data-kc-part="chip"
         class="kc-period__chip"
-        [class.kc-period__chip--active]="chip.preset === preset()"
-        [attr.aria-pressed]="chip.preset === preset()"
-        (click)="choose(chip.preset)"
+        [class.kc-period__chip--active]="chip.key === activeChip()"
+        [attr.aria-pressed]="chip.key === activeChip()"
+        [attr.data-shortcut]="chip.shortcut"
+        [disabled]="chip.disabled"
+        (click)="choose(chip)"
       >
         {{ chip.label }}
       </button>
@@ -18,6 +20,7 @@
       type="button"
       data-kc-part="nav-button"
       class="kc-period__step"
+      [disabled]="!canPrevious()"
       [attr.aria-label]="texts.previousPeriod"
       (click)="step(-1)"
     >
@@ -30,6 +33,7 @@
       type="button"
       data-kc-part="nav-button"
       class="kc-period__step"
+      [disabled]="!canNext()"
       [attr.aria-label]="texts.nextPeriod"
       (click)="step(1)"
     >
@@ -37,7 +41,7 @@
     </button>
   </div>
 </div>
-@if (preset() === 'custom') {
+@if (customOpen()) {
   <div class="kc-period__custom">
     <div data-kc-part="calendar" class="kc-period__calendar">
       <p class="kc-period__calendar-title">{{ texts.fromLabel }}</p>
@@ -48,6 +52,8 @@
         [range]="draft()"
         [selected]="draft().from"
         [today]="todayIso()"
+        [min]="min()"
+        [max]="max()"
         [weekStartsOn]="weekStartsOn()"
         [locale]="resolvedLocale()"
         [showLegend]="false"
@@ -64,6 +70,8 @@
         [range]="draft()"
         [selected]="draft().to"
         [today]="todayIso()"
+        [min]="min()"
+        [max]="max()"
         [weekStartsOn]="weekStartsOn()"
         [locale]="resolvedLocale()"
         [showLegend]="false"

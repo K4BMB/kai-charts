@@ -167,6 +167,7 @@ export class KcFunnelChart {
       placement: 'top',
       title: view.step.label,
       rows: funnelTooltipRows(view, this.valueName(), this.config.texts),
+      index: view.index,
     });
   }
 

@@ -17,11 +17,12 @@ import {
   TooltipState,
   ValueFormat,
   WaterfallColors,
+  WaterfallOrientation,
   WaterfallStepKind,
   WaterfallStepView,
   computeWaterfallLayout,
   createValueFormatter,
-  waterfallTooltipRows,
+  waterfallTooltip,
   type TooltipTheme,
   type TooltipRowsFn,
 } from 'kai-charts-core';
@@ -46,8 +47,10 @@ export interface WaterfallStepEvent {
  * Waterfall (bridge) chart: how a starting amount turns into a result step by step. Totals
  * (by default the first and the last step) stand on the axis; every other step floats from
  * the running total, going up when positive and down when negative, joined by connectors.
- * A `null` step is drawn as a focusable "sin dato" label, never as 0. The geometry comes
- * from `computeWaterfallLayout` of `kai-charts-core`.
+ * A `null` step is drawn as a focusable "sin dato" label, never as 0. With
+ * `orientation="horizontal"` the steps are rows (full long names at the left, values along x).
+ * The geometry and the tooltips come from `computeWaterfallLayout` / `waterfallTooltip` of
+ * `kai-charts-core`.
  *
  * ```html
  * <kc-waterfall-chart [categories]="['Ingreso', 'Socio', 'Combustible', 'Peajes', 'Utilidad']"
@@ -85,6 +88,8 @@ export class KcWaterfallChart {
   readonly totalIndexes = input<readonly number[] | undefined>(undefined);
   /** Chart height in px. Width always follows the container. */
   readonly height = input(280, { transform: numberAttribute });
+  /** Steps as columns (default) or as rows for long step names (~32 px per step). */
+  readonly orientation = input<WaterfallOrientation>('vertical');
   /** Print each value (signed for intermediate steps) at the end of its bar. */
   readonly showValues = input(true, { transform: booleanAttribute });
   /** ISO 4217 code: values and ticks use the `Intl` currency format (whole units). */
@@ -157,6 +162,7 @@ export class KcWaterfallChart {
       showValues: this.showValues(),
       colors: this.colors(),
       missingText: this.missingText(),
+      orientation: this.orientation(),
     }),
   );
 
@@ -178,14 +184,10 @@ export class KcWaterfallChart {
     },
   ]);
 
-  protected showTooltip(step: WaterfallStepView, x?: number, y?: number): void {
-    this.tooltip.set({
-      x: x ?? step.x + step.w / 2,
-      y: y ?? step.y,
-      placement: 'top',
-      title: step.category,
-      rows: waterfallTooltipRows(step, this.valueName(), this.config.texts.cumulativeHeader),
-    });
+  protected showTooltip(step: WaterfallStepView): void {
+    this.tooltip.set(
+      waterfallTooltip(this.layout(), step, this.valueName(), this.config.texts.cumulativeHeader),
+    );
   }
 
   protected hideTooltip(): void {

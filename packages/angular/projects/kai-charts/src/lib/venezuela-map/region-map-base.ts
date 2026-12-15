@@ -265,10 +265,17 @@ export abstract class KcRegionMapBase {
         municipalitiesHeader: this.municipalitiesHeader(),
         geometry,
       }),
+      index: this.datumIndex(region),
     });
   }
 
-  protected showMarkerTooltip(marker: MapMarkerView): void {
+  /** Index of the region's datum in `data` (`undefined` when the region has none). */
+  private datumIndex(region: MapRegionView): number | undefined {
+    const index = region.datum ? this.data().indexOf(region.datum) : -1;
+    return index >= 0 ? index : undefined;
+  }
+
+  protected showMarkerTooltip(marker: MapMarkerView, index: number): void {
     const k = this.width() / this.frame().viewBox.width;
     const x = Math.round(marker.x * k * 100) / 100;
     this.tooltip.set({
@@ -277,6 +284,7 @@ export abstract class KcRegionMapBase {
       placement: mapTooltipPlacement(x, this.width()),
       title: marker.label,
       rows: [{ name: this.valueHeader(), value: marker.valueText, color: marker.color }],
+      index,
     });
   }
 
