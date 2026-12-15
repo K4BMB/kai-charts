@@ -135,6 +135,23 @@ describe('computeHeatmapLayout — sequential (R14)', () => {
     expect(withNull.rows[0].cells[0].ariaLabel).toBe('a · x = Sin dato');
   });
 
+  it('totals: mean of the cells with data for percentages', () => {
+    const m = computeHeatmapLayout({
+      rows: ['a', 'b'],
+      columns: ['x', 'y'],
+      data: [
+        [10, 20],
+        [null, 30],
+      ],
+      format: fmt,
+      rowTotals: true,
+      columnTotals: true,
+      totals: 'mean',
+    });
+    expect(m.rows.map((r) => r.total)).toEqual(['15 %', '30 %']);
+    expect(m.columns.map((c) => c.total)).toEqual(['10 %', '25 %']);
+  });
+
   it('diverging scale centers at 0 by default and the domain is symmetric', () => {
     const d = computeHeatmapLayout({
       rows: ['a'],

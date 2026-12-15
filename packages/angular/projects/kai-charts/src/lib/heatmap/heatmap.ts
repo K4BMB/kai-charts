@@ -111,6 +111,8 @@ export class KcHeatmap {
     transform: (v) => (v == null || v === '' ? undefined : numberAttribute(v)),
   });
   readonly rowSort = input<HeatmapRowSort>('none');
+  /** Numeric totals: `sum` (default) or `mean` (percentages). */
+  readonly totals = input<'sum' | 'mean'>('sum');
   /** Long row labels wrap instead of being cut. */
   readonly wrap = input(false, { transform: booleanAttribute });
   /** Cell size in px (`--kc-heatmap-cell`). */
@@ -175,6 +177,7 @@ export class KcHeatmap {
       counts: this.counts(),
       minCount: this.minCount(),
       rowSort: this.rowSort(),
+      totals: this.totals(),
       texts: {
         lowCount: this.config.texts.lowCount,
         noData: this.config.texts.noData,

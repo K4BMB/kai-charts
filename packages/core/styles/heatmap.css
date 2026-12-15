@@ -124,8 +124,7 @@
   box-shadow: inset 0 0 0 2px var(--kc-text, currentColor);
 }
 
-.kc-heatmap__cell:hover,
-.kc-heatmap__cell--active {
+.kc-heatmap__cell:hover {
   filter: brightness(0.92);
 }
 

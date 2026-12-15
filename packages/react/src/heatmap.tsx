@@ -57,6 +57,8 @@ export interface HeatmapProps {
   counts?: readonly (readonly ChartValue[])[];
   minCount?: number;
   rowSort?: HeatmapRowSort;
+  /** Numeric totals: `sum` (default) or `mean` (percentages). */
+  totals?: 'sum' | 'mean';
   /** Long row labels wrap instead of being cut. */
   wrap?: boolean;
   /** Cell size in px (`--kc-heatmap-cell`). */
@@ -105,6 +107,7 @@ export function Heatmap({
   counts,
   minCount,
   rowSort = 'none',
+  totals = 'sum',
   wrap = false,
   cellSize,
   showLegend = true,
@@ -155,6 +158,7 @@ export function Heatmap({
         counts,
         minCount,
         rowSort,
+        totals,
         texts: {
           lowCount: config.texts.lowCount,
           noData: config.texts.noData,
@@ -182,6 +186,7 @@ export function Heatmap({
       counts,
       minCount,
       rowSort,
+      totals,
       config.texts,
     ],
   );

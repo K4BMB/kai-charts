@@ -54,6 +54,8 @@ export interface HeatmapLayoutOptions {
   counts?: readonly (readonly ChartValue[])[];
   minCount?: number;
   rowSort?: HeatmapRowSort;
+  /** Numeric totals: the sum (default) or the mean of the cells with data (percentages). */
+  totals?: 'sum' | 'mean';
   texts?: Partial<HeatmapTexts>;
 }
 
@@ -264,8 +266,10 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
         .map((x) => texts.countOf(x.n, x.cat.label))
         .join(' · ');
     } else {
-      totalValue = cells.reduce((s, cell) => s + (cell.value ?? 0), 0);
-      total = cells.some((cell) => cell.value !== null) ? o.format(totalValue) : '—';
+      const present = cells.filter((cell) => cell.value !== null);
+      const sum = present.reduce((s, cell) => s + (cell.value as number), 0);
+      totalValue = o.totals === 'mean' && present.length ? sum / present.length : sum;
+      total = present.length ? o.format(totalValue) : '—';
     }
     return { key: `r${r}`, index: r, label, cells, total: o.rowTotals ? total : '', totalValue };
   });
@@ -307,8 +311,10 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       totalValue = n;
       total = n ? String(n) : '';
     } else {
-      totalValue = rowViews.reduce((s, row) => s + (row.cells[c].value ?? 0), 0);
-      total = rowViews.some((row) => row.cells[c].value !== null) ? o.format(totalValue) : '—';
+      const present = rowViews.filter((row) => row.cells[c].value !== null);
+      const sum = present.reduce((s, row) => s + (row.cells[c].value as number), 0);
+      totalValue = o.totals === 'mean' && present.length ? sum / present.length : sum;
+      total = present.length ? o.format(totalValue) : '—';
     }
     return {
       key: `c${c}`,
