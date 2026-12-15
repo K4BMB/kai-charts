@@ -2309,3 +2309,31 @@ Only optional inputs are added; without them every DOM and layout stays as in 0.
     the max region with `to` and the legend bar with the gradient; (3) an array draws one
     `.kc-map__legend-class` per color; (4) `hoverStyle="outline"`, `legendPosition="top"`,
     `emptyColor`, `borderColor`, `borderWidth` add their class and tokens.
+
+### KPI mini trend and goal — `spark`, `sparkPartialLast`, `target`, `targetLabel` (C6)
+
+| Input              | Type                    | Default                               |
+| ------------------ | ----------------------- | ------------------------------------- |
+| `spark`            | `readonly ChartValue[]` | — (`null` = gap)                      |
+| `sparkPartialLast` | `boolean`               | `false` (hollow last dot when `true`) |
+| `target`           | `number`                | —                                     |
+| `targetLabel`      | `string`                | `KcTexts.ofTarget` (`de la meta`)     |
+
+- DOM under the value: `svg.kc-kpi__spark[data-kc-part=spark]` (100 × 28 viewBox, `path.kc-kpi__spark-line`
+  with one `M` run per stretch of values, `circle.kc-kpi__spark-dot` on the last value,
+  `--partial` when `sparkPartialLast`), then `div.kc-kpi__target[data-kc-part=target]`
+  (`__track` > `__bar` with `width: ratio%`, `__text` = `90% de la meta`; `--over` and
+  `+8% sobre la meta` past the goal, bar capped at 100 %). Percent from `Intl` (`90%`).
+- `aria-label` on the root, only when `spark` or `target` is set: `Label: value; 90% de la meta;
+tendencia en alza` (`KcTexts.trendUp/trendDown/trendFlat`). Without the inputs the DOM is
+  identical to 0.17.
+- Tokens: `--kc-kpi-spark-width` (100px), `--kc-kpi-spark-height` (28px), `--kc-kpi-spark-color`
+  (the accent), `--kc-kpi-spark-width-px` (1.5), `--kc-kpi-target-width` (160px),
+  `--kc-kpi-target-height` (4px). Texts: `ofTarget`, `overTarget`, `trendUp`, `trendDown`,
+  `trendFlat`.
+- Core: `computeSparkline(values, { width, height, padding, curve })` → `SparklineLayout`
+  (`d`, `points`, `last`, `empty`); `describeTarget(value, target, locale, label, overLabel)` →
+  `KpiTargetView` (`share`, `ratio`, `percentText`, `text`, `over`; `null` for a goal ≤ 0).
+- Tests: core (gap breaks the path, flat/single/empty, under and over the goal, custom words);
+  renderers (1) without inputs no spark/target/aria-label; (2) two `M` runs, hollow dot, bar
+  width, text and aria-label; (3) over the goal: `--over`, 100 %, `+8% sobre la meta`.

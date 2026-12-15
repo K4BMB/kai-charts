@@ -104,6 +104,14 @@ export {
 export { SIGN_COLORS, clamp, toneColor, type Tone } from './tone.js';
 export { KC_TREND_FORMAT, describeTrend, type TrendDirection, type TrendView } from './trend.js';
 export {
+  computeSparkline,
+  describeTarget,
+  type KpiTargetView,
+  type SparklineLayout,
+  type SparklineOptions,
+  type SparklinePoint,
+} from './kpi.js';
+export {
   buildProgressRows,
   type ProgressItem,
   type ProgressOptions,

@@ -103,7 +103,7 @@ export const KC_PARTS = {
     'mirror-table',
     'loading',
   ],
-  'kpi-card': ['label', 'value', 'icon', 'caption', 'meta', 'trend'],
+  'kpi-card': ['label', 'value', 'icon', 'caption', 'meta', 'trend', 'spark', 'target'],
   'progress-list': [
     'item',
     'label',

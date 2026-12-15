@@ -24,6 +24,14 @@ export interface KcTexts {
   /** Tooltip row name of a partial category (`Estado = Parcial`). */
   partialRowName: string;
   targetLabel: string;
+  /** KPI: after the percentage of the goal (`90% de la meta`). */
+  ofTarget: string;
+  /** KPI: after the excess over the goal (`+8% sobre la meta`). */
+  overTarget: string;
+  /** KPI accessible name: the trend in words. */
+  trendUp: string;
+  trendDown: string;
+  trendFlat: string;
   /** Gauge: said after a value above `max` (`112 %, Bueno, por encima del máximo`). */
   aboveMax: string;
   /** Gauge: said after a value below `min`. */
@@ -113,6 +121,11 @@ export const KC_TEXTS: KcTexts = {
   partialLabel: 'Parcial',
   partialRowName: 'Estado',
   targetLabel: 'Meta',
+  ofTarget: 'de la meta',
+  overTarget: 'sobre la meta',
+  trendUp: 'tendencia en alza',
+  trendDown: 'tendencia a la baja',
+  trendFlat: 'sin cambio',
   aboveMax: 'por encima del máximo',
   belowMin: 'por debajo del mínimo',
   projectedLabel: 'Proyectado',

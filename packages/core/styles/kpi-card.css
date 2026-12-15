@@ -147,3 +147,67 @@
 .kc-kpi--truncate .kc-kpi__meta > :not(.kc-kpi__subtext) {
   flex: none;
 }
+
+/* Mini trend (`spark`): a line without axes under the number, the last point marked. */
+.kc-kpi__spark {
+  display: block;
+  width: var(--kc-kpi-spark-width, 100px);
+  max-width: 100%;
+  height: var(--kc-kpi-spark-height, 28px);
+  margin-top: 4px;
+  overflow: visible;
+}
+
+.kc-kpi__spark-line {
+  fill: none;
+  stroke: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
+  stroke-width: var(--kc-kpi-spark-width-px, 1.5);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kc-kpi__spark-dot {
+  fill: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 1.5;
+}
+
+/* A partial last value: hollow dot, like the partial points of the line chart. */
+.kc-kpi__spark-dot--partial {
+  fill: var(--kc-surface, #fff);
+  stroke: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
+}
+
+/* Progress against the goal (`target`): a thin bar and `90% de la meta`. */
+.kc-kpi__target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  max-width: var(--kc-kpi-target-width, 160px);
+}
+
+.kc-kpi__target-track {
+  height: var(--kc-kpi-target-height, 4px);
+  border-radius: 999px;
+  background: var(--kc-track, color-mix(in srgb, currentColor 12%, transparent));
+  overflow: hidden;
+}
+
+.kc-kpi__target-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kc-kpi-accent, var(--kc-color-1, #2563eb));
+}
+
+.kc-kpi__target--over .kc-kpi__target-bar {
+  background: var(--kc-success, #16a34a);
+}
+
+.kc-kpi__target-text {
+  font-size: var(--kc-kpi-meta-size, 0.9em);
+  color: var(
+    --kc-kpi-meta-color,
+    var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
+  );
+}
