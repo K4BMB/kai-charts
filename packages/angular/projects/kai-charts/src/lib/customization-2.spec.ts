@@ -463,8 +463,8 @@ describe('annotations (C3)', () => {
     const flags = bar.querySelectorAll('.kc-annotation');
     expect(flags).toHaveLength(2);
     expect(bar.querySelectorAll('.kc-annotation__line')).toHaveLength(2);
-    expect(flags[0].querySelector('.kc-annotation__number')!.textContent).toBe('1');
-    expect(flags[1].querySelector('.kc-annotation__number')!.textContent).toBe('2');
+    expect(flags[0].querySelector('.kc-annotation__number')!.textContent?.trim()).toBe('1');
+    expect(flags[1].querySelector('.kc-annotation__number')!.textContent?.trim()).toBe('2');
     expect(flags[0].getAttribute('aria-label')).toBe(
       '9 dic: Falla del lector de huellas (estación 6)',
     );
