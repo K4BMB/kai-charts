@@ -69,7 +69,7 @@ describe('computeHeatmapLayout — categorical (C10)', () => {
     ]);
     expect(l.rows[3].total).toBe('1 descuadre');
     expect(l.rows[5].total).toBe('1 sin cierre · 3 sin actividad');
-    expect(l.rows[0].total).toBe('8 cuadra');
+    expect(l.rows[0].total).toBe('');
     expect(l.columns[1].total).toBe('3');
     expect(l.columns[0].total).toBe('2');
   });

@@ -178,6 +178,7 @@
 }
 
 .kc-heatmap__legend-swatch--partial {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
   background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 5px);
 }
 

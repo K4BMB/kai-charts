@@ -262,9 +262,8 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       }));
       const notable = counts.slice(1).filter((x) => x.n > 0);
       totalValue = notable.reduce((s, x) => s + x.n, 0);
-      total = (notable.length ? notable : counts.slice(0, 1).filter((x) => x.n > 0))
-        .map((x) => texts.countOf(x.n, x.cat.label))
-        .join(' · ');
+      // Only the notable categories are counted: a row with nothing to report stays quiet.
+      total = notable.map((x) => texts.countOf(x.n, x.cat.label)).join(' · ');
     } else {
       const present = cells.filter((cell) => cell.value !== null);
       const sum = present.reduce((s, cell) => s + (cell.value as number), 0);
