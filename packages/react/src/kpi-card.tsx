@@ -1,8 +1,11 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import {
+  computeSparkline,
   createValueFormatter,
+  describeTarget,
   describeTrend,
   inputTokens,
+  type ChartValue,
   type ValueFormat,
 } from 'kai-charts-core';
 import { useKaiChartsConfig, useThemedStyle } from './config';
@@ -29,6 +32,14 @@ export interface KpiCardProps {
   color?: string;
   /** Replace the texts by skeleton blocks and mark the card `aria-busy`. */
   loading?: boolean;
+  /** Mini trend under the number: the last N values, `null` = gap (C6). */
+  spark?: readonly ChartValue[];
+  /** The last spark value is partial: hollow dot. */
+  sparkPartialLast?: boolean;
+  /** Goal: a thin bar of `value / target` and `90% de la meta` under the number. */
+  target?: number;
+  /** Words after the percentage (default: the dictionary's `ofTarget`, `de la meta`). */
+  targetLabel?: string;
   /**
    * `card` draws the card frame (border, surface background, padding) around the KPI; `compact` is
    * one row with a 46 px circle, a 14 px label, a 24 px value and the note in one line.
@@ -76,6 +87,10 @@ export function KpiCard({
   locale,
   color,
   loading = false,
+  spark,
+  sparkPartialLast = false,
+  target,
+  targetLabel,
   variant = 'plain',
   iconCircleSize,
   iconSize,
@@ -124,6 +139,38 @@ export function KpiCard({
   if (className) classes.push(className);
   const valueText = typeof value === 'number' ? formatter(value) : value;
   const hasMeta = trendView !== null || subtext !== '';
+  const sparkline = useMemo(() => {
+    if (!spark || spark.length === 0) return null;
+    const layout = computeSparkline(spark);
+    return layout.empty ? null : layout;
+  }, [spark]);
+  const texts = config.texts;
+  const targetView =
+    target !== undefined && typeof value === 'number'
+      ? describeTarget(
+          value,
+          target,
+          resolvedLocale,
+          targetLabel ?? texts.ofTarget,
+          texts.overTarget,
+        )
+      : null;
+  // `Trámites: 4.672; 90% de la meta; tendencia en alza` — only with `spark` or `target`.
+  let ariaLabel: string | undefined;
+  if (spark !== undefined || target !== undefined) {
+    const parts = [`${label}: ${valueText ?? ''}`];
+    if (targetView) parts.push(targetView.text);
+    if (trendView) {
+      parts.push(
+        trendView.direction === 'up'
+          ? texts.trendUp
+          : trendView.direction === 'down'
+            ? texts.trendDown
+            : texts.trendFlat,
+      );
+    }
+    ariaLabel = parts.join('; ');
+  }
 
   // Loading keeps the geometry: the three text blocks become skeletons (painted by the CSS).
   const body = loading ? (
@@ -146,6 +193,39 @@ export function KpiCard({
       <div data-kc-part="value" className="kc-kpi__value">
         {valueText}
       </div>
+      {sparkline && (
+        <svg
+          data-kc-part="spark"
+          className="kc-kpi__spark"
+          viewBox={`0 0 ${sparkline.width} ${sparkline.height}`}
+          aria-hidden="true"
+        >
+          <path className="kc-kpi__spark-line" d={sparkline.d} />
+          {sparkline.last && (
+            <circle
+              className={
+                sparkPartialLast
+                  ? 'kc-kpi__spark-dot kc-kpi__spark-dot--partial'
+                  : 'kc-kpi__spark-dot'
+              }
+              cx={sparkline.last.x}
+              cy={sparkline.last.y}
+              r="2.5"
+            />
+          )}
+        </svg>
+      )}
+      {targetView && (
+        <div
+          data-kc-part="target"
+          className={targetView.over ? 'kc-kpi__target kc-kpi__target--over' : 'kc-kpi__target'}
+        >
+          <div className="kc-kpi__target-track" aria-hidden="true">
+            <div className="kc-kpi__target-bar" style={{ width: `${targetView.ratio * 100}%` }} />
+          </div>
+          <span className="kc-kpi__target-text">{targetView.text}</span>
+        </div>
+      )}
       {hasMeta && (
         <div data-kc-part="meta" className="kc-kpi__meta">
           {trendView && <Trend trend={trendView} />}
@@ -169,6 +249,7 @@ export function KpiCard({
       style={rootStyle}
       role={loading ? 'status' : undefined}
       aria-busy={loading ? 'true' : undefined}
+      aria-label={ariaLabel}
     >
       {icon !== undefined && icon !== null && (
         <div data-kc-part="icon" className="kc-kpi__icon" aria-hidden="true">

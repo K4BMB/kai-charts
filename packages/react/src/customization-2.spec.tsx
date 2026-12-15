@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { BarChart } from './bar-chart';
 import { KaiChartsProvider } from './config';
 import { DataTable } from './data-table';
+import { KpiCard } from './kpi-card';
 import { LineChart } from './line-chart';
 import { MonthCalendar } from './month-calendar';
 import { RankingTable } from './ranking-table';
@@ -231,5 +232,58 @@ describe('map scale and borders (C14.7)', () => {
     expect(map.querySelectorAll('.kc-map__legend-class')).toHaveLength(3);
     expect(map.querySelector('.kc-map__legend-bar')).toBeNull();
     expect(region(map, 'Distrito Capital').style.fill).toBe('rgb(204, 204, 204)');
+  });
+});
+
+describe('KPI spark and target (C6)', () => {
+  const percent = (v: number) =>
+    new Intl.NumberFormat('es-VE', { style: 'percent', maximumFractionDigits: 0 }).format(v);
+  const spark = [3100, 3350, null, 3900, 4100, 4400, 4672];
+
+  it('without the props: no spark, no target, no aria-label', () => {
+    const { container } = render(
+      <KpiCard label="Trámites registrados" value={4672} trend={0.04} />,
+    );
+    const root = container.querySelector('.kc-kpi')!;
+    expect(root.querySelector('.kc-kpi__spark')).toBeNull();
+    expect(root.querySelector('.kc-kpi__target')).toBeNull();
+    expect(root.getAttribute('aria-label')).toBeNull();
+  });
+
+  it('spark with a gap and a hollow last dot, target bar and text, aria-label', () => {
+    const { container } = render(
+      <KpiCard
+        label="Trámites registrados"
+        value={4672}
+        target={5181}
+        spark={spark}
+        sparkPartialLast
+        trend={0.04}
+      />,
+    );
+    const root = container.querySelector('.kc-kpi')!;
+    const svg = root.querySelector('.kc-kpi__spark')!;
+    expect(svg.querySelector('path')!.getAttribute('d')!.match(/M/g)).toHaveLength(2);
+    expect(svg.querySelector('circle')!.classList).toContain('kc-kpi__spark-dot--partial');
+    const target = root.querySelector<HTMLElement>('.kc-kpi__target')!;
+    expect(target.classList).not.toContain('kc-kpi__target--over');
+    expect(target.querySelector<HTMLElement>('.kc-kpi__target-bar')!.style.width).toBe(
+      `${(4672 / 5181) * 100}%`,
+    );
+    const text = `${percent(4672 / 5181)} de la meta`;
+    expect(target.querySelector('.kc-kpi__target-text')!.textContent).toBe(text);
+    expect(root.getAttribute('aria-label')).toBe(
+      `Trámites registrados: 4.672; ${text}; tendencia en alza`,
+    );
+  });
+
+  it('over the goal: full bar, «+8% sobre la meta»', () => {
+    const { container } = render(<KpiCard label="A" value={108} target={100} />);
+    const over = container.querySelector<HTMLElement>('.kc-kpi__target')!;
+    expect(over.classList).toContain('kc-kpi__target--over');
+    expect(over.querySelector<HTMLElement>('.kc-kpi__target-bar')!.style.width).toBe('100%');
+    expect(over.querySelector('.kc-kpi__target-text')!.textContent).toBe(
+      `+${percent(0.08)} sobre la meta`,
+    );
   });
 });
