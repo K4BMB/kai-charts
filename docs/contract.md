@@ -2263,3 +2263,20 @@ Only optional inputs are added; without them every DOM and layout stays as in 0.
   shadow; the opacity token still applies. The DOM of the tooltip does not change.
 - Tests: (1) default tooltip has no `kc-tooltip--light`; (2) `tooltipTheme="light"` adds it
   (bar and line in both renderers); (3) the theme key sets the default and the input wins.
+
+### Tables (`kc-ranking-table` / `RankingTable`, `kc-data-table` / `DataTable`)
+
+| Input             | Type                  | Token / class                                                | Default   |
+| ----------------- | --------------------- | ------------------------------------------------------------ | --------- |
+| `headerCase`      | `'upper' \| 'normal'` | `.kc-<table>--header-normal` (no uppercase, no spacing)      | `'upper'` |
+| `headerSize` (px) | `number`              | `--kc-table-header-size`                                     | 0.85em    |
+| `cellSize` (px)   | `number`              | `--kc-table-cell-size` (body cells)                          | inherit   |
+| `zebra`           | `boolean`             | `.kc-<table>--zebra` → `--kc-table-zebra-bg` on even rows    | `false`   |
+| `boldValues`      | `boolean`             | `.kc-<table>--bold-values` → `--kc-table-value-weight` (700) | `false`   |
+
+- The zebra background is opaque (`--kc-surface` mixed with 4 % of the text color), so fixed
+  columns keep covering what scrolls under them. `boldValues` applies to right-aligned cells
+  (`.kc-align--right`: numbers, money, percent). Core: `TableHeaderCase`.
+- Tests (both renderers, both tables): (1) without inputs the root has only its base classes and
+  no `style`; (2) `headerCase="normal" zebra boldValues headerSize=11 cellSize=13` add the three
+  classes and write the two tokens in px.

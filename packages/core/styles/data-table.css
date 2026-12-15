@@ -93,7 +93,7 @@
   /* Opaque: the fixed header covers the rows that scroll under it. */
   background: var(--kc-table-header-bg, var(--kc-surface, #fff));
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
-  font-size: 0.85em;
+  font-size: var(--kc-table-header-size, 0.85em);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -303,4 +303,25 @@
     --kc-cell-bar-fill,
     color-mix(in srgb, var(--kc-cell-bar-color, var(--kc-color-1, #4f46e5)) 65%, currentColor)
   );
+}
+
+/* Table customisation (0.18): header case and size, cell size, zebra rows and bold numbers. */
+.kc-data-table--header-normal .kc-data-table__table thead th {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.kc-data-table__table tbody td {
+  font-size: var(--kc-table-cell-size, inherit);
+}
+
+.kc-data-table--zebra .kc-data-table__table tbody tr:nth-child(even) > td {
+  background: var(
+    --kc-table-zebra-bg,
+    color-mix(in srgb, var(--kc-surface, #fff) 96%, currentColor)
+  );
+}
+
+.kc-data-table--bold-values .kc-data-table__table tbody td.kc-align--right {
+  font-weight: var(--kc-table-value-weight, 700);
 }

@@ -36,7 +36,7 @@
 .kc-ranking-table__table thead th {
   padding-top: 0;
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
-  font-size: 0.85em;
+  font-size: var(--kc-table-header-size, 0.85em);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -146,4 +146,25 @@
 
 .kc-ranking-table__text {
   font-weight: 600;
+}
+
+/* Table customisation (0.18): header case and size, cell size, zebra rows and bold numbers. */
+.kc-ranking-table--header-normal .kc-ranking-table__table thead th {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.kc-ranking-table__table tbody td {
+  font-size: var(--kc-table-cell-size, inherit);
+}
+
+.kc-ranking-table--zebra .kc-ranking-table__table tbody tr:nth-child(even) > td {
+  background: var(
+    --kc-table-zebra-bg,
+    color-mix(in srgb, var(--kc-surface, #fff) 96%, currentColor)
+  );
+}
+
+.kc-ranking-table--bold-values .kc-ranking-table__table tbody td.kc-align--right {
+  font-weight: var(--kc-table-value-weight, 700);
 }

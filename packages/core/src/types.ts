@@ -18,6 +18,9 @@ export interface ChartSeries {
 /** Bar fill: one solid color (default) or a gradient of the bar color. */
 export type BarFill = 'solid' | 'gradient';
 
+/** Table headers: `upper` (default, small caps with letter spacing) or `normal` (as written). */
+export type TableHeaderCase = 'upper' | 'normal';
+
 /** Tooltip look: `dark` (default) or `light` (the surface color with a hairline). */
 export type TooltipTheme = 'dark' | 'light';
 
