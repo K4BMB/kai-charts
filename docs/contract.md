@@ -2473,3 +2473,16 @@ categoryCount)` tells when. `showLegend="auto"` counts it.
   in `value`, `both` and `auto` modes; the right margin reserves the room.
 - New `LegendItem.shape` values: `'dashed-hollow' | 'dotted-hollow'` (`.kc-legend__swatch--dashed-hollow`,
   `--dotted-hollow`).
+
+### Mirror table: «(proyectado)» and the «Nota» column; `tooltipShared` (C2, C3, C14.9)
+
+- Lines: projected cells of the mirror table end with ` (proyectado)` (`forecastCellSuffix(series,
+categoryCount, KcTexts.projectedLabel)`); `KcChartTable`/`ChartTable` take `cellSuffix`.
+- Bars and lines with `annotations`: the mirror table adds a last column «Nota»
+  (`KcTexts.noteHeader`) with the labels of each category joined by `; ` (`annotationNotes`);
+  `td.kc-table__note`. Without annotations the table is unchanged.
+- `tooltipShared` (bars and lines, default `false`): moving the pointer anywhere over the plot opens
+  one tooltip for the nearest category (`nearestCategoryIndex`) with every visible series and no
+  active row (`sharedCategoryTooltip`), anchored at the category center and its top shape (bars:
+  tallest bar; horizontal bars: the longest end). Leaving the svg closes it. Entering a bar or a
+  point still opens the usual tooltip with the active row.

@@ -49,6 +49,8 @@ export interface KcTexts {
   projectedLabel: string;
   /** Legend item of the projection (`forecastFrom`): `Proyección`. */
   projectionLabel: string;
+  /** Header of the annotations column in the mirror table: `Nota`. */
+  noteHeader: string;
   /** Tooltip row of a reference band (`Banda = 90 – 110`). */
   bandLabel: string;
   // Funnel
@@ -150,6 +152,7 @@ export const KC_TEXTS: KcTexts = {
   belowMin: 'por debajo del mínimo',
   projectedLabel: 'Proyectado',
   projectionLabel: 'Proyección',
+  noteHeader: 'Nota',
   bandLabel: 'Banda',
   stepHeader: 'Paso',
   fromStartHeader: 'Del inicio',

@@ -182,6 +182,36 @@ export function categoryTooltip(
   };
 }
 
+/** Index of the category center nearest to `px` (`null` without centers). */
+export function nearestCategoryIndex(centers: readonly number[], px: number): number | null {
+  let best: number | null = null;
+  let bestD = Infinity;
+  centers.forEach((c, i) => {
+    const d = Math.abs(c - px);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/**
+ * `tooltipShared`: one tooltip for the whole category (every visible series, no active row),
+ * anchored at the category center and the top of its shapes.
+ */
+export function sharedCategoryTooltip(
+  series: readonly ResolvedSeries[],
+  categoryIndex: number,
+  title: string,
+  x: number,
+  y: number,
+  format: ValueFormatter,
+  width?: number,
+): TooltipState {
+  return categoryTooltip(series, categoryIndex, -1, title, x, y, format, width);
+}
+
 function categoryRows(
   series: readonly ResolvedSeries[],
   categoryIndex: number,

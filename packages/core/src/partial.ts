@@ -29,6 +29,30 @@ export function partialLegendItem(
   return { name: label, color: 'currentColor', shape, info: true };
 }
 
+/**
+ * Suffix of a projected cell in the mirror table: ` (proyectado)` from the first `forecastFrom`
+ * category of each series, `''` otherwise. `null` when no series projects (no change).
+ */
+export function forecastCellSuffix(
+  series: readonly { forecastFrom?: number }[],
+  categoryCount: number,
+  label: string,
+): ((seriesIndex: number, categoryIndex: number) => string) | null {
+  const froms = series.map((s) =>
+    s.forecastFrom !== undefined &&
+    Number.isFinite(s.forecastFrom) &&
+    s.forecastFrom < categoryCount
+      ? Math.max(0, Math.floor(s.forecastFrom))
+      : null,
+  );
+  if (froms.every((f) => f === null)) return null;
+  const suffix = ` (${label.toLowerCase()})`;
+  return (seriesIndex, categoryIndex) => {
+    const from = froms[seriesIndex];
+    return from !== null && categoryIndex >= from ? suffix : '';
+  };
+}
+
 /** Informative legend item of the projection (`forecastFrom`): dotted with a hollow dot. */
 export function forecastLegendItem(label: string): LegendItem {
   return { name: label, color: 'currentColor', shape: 'dotted-hollow', info: true };

@@ -151,6 +151,23 @@ export function layoutAnnotations(
   return { flags, unmatched };
 }
 
+/**
+ * «Nota» column of the mirror table: the notes of each category joined with `; ` (`''` when none).
+ * `null` when there is no annotation at all, so the column is not drawn.
+ */
+export function annotationNotes(
+  annotations: readonly ChartAnnotation[] | undefined,
+  categories: readonly string[],
+): string[] | null {
+  if (!annotations?.length) return null;
+  const notes: string[][] = categories.map(() => []);
+  for (const a of annotations) {
+    const i = resolveAnnotationIndex(a.category, categories);
+    if (i !== null) notes[i].push(a.label);
+  }
+  return notes.map((n) => n.join('; '));
+}
+
 const TONE_RANK: Record<string, number> = { danger: 3, warning: 2, info: 1, neutral: 0 };
 
 /** The most serious tone among the notes: `danger` > `warning` > `info` > `neutral`. */

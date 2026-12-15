@@ -64,6 +64,8 @@ export {
   applyTooltipRows,
   type LegendFormatFn,
   type TooltipRowsFn,
+  nearestCategoryIndex,
+  sharedCategoryTooltip,
 } from './bar-chart.js';
 export {
   END_LABEL_AUTO_SHARE,
@@ -112,6 +114,7 @@ export {
   ANNOTATION_RADIUS,
   ANNOTATION_ROOM,
   annotationListItems,
+  annotationNotes,
   mostSeriousTone,
   layoutAnnotations,
   resolveAnnotationIndex,
@@ -150,6 +153,7 @@ export {
   resolvePartialFrom,
   type PartialPattern,
   forecastLegendItem,
+  forecastCellSuffix,
 } from './partial.js';
 export {
   buildRankingRows,
