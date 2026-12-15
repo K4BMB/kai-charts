@@ -31,6 +31,7 @@ export { KcDataTable, type DataTableSortChangeEvent } from './data-table/data-ta
 export { KcWaterfallChart, type WaterfallStepEvent } from './waterfall-chart/waterfall-chart';
 export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcScatterChart, type ScatterPointEvent } from './scatter-chart/scatter-chart';
+export { KcHeatmap, type HeatmapCellEvent } from './heatmap/heatmap';
 export {
   KcCellTpl,
   KcCenterTpl,

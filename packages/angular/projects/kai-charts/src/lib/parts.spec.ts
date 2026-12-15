@@ -13,6 +13,7 @@ import { KcRankingList } from './ranking-list/ranking-list';
 import { KcRankingTable } from './ranking-table/ranking-table';
 import { KcRingChart } from './ring-chart/ring-chart';
 import { KcScatterChart } from './scatter-chart/scatter-chart';
+import { KcHeatmap } from './heatmap/heatmap';
 import { KcGaugeChart } from './gauge-chart/gauge-chart';
 import { KcVenezuelaMap } from './venezuela-map/venezuela-map';
 import { KcWaterfallChart } from './waterfall-chart/waterfall-chart';
@@ -68,6 +69,22 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'value-label',
   ],
   'funnel-chart': ['bar', 'empty', 'loading', 'mirror-table', 'missing', 'plot', 'step-label'],
+  heatmap: [
+    'cell',
+    'column-header',
+    'column-total',
+    'empty',
+    'group-header',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'mirror-table',
+    'plot',
+    'row-header',
+    'row-total',
+    'scroll',
+  ],
   'scatter-chart': [
     'axis-line',
     'axis-x',
@@ -293,6 +310,31 @@ class WaterfallHost extends Data {}
 class FunnelHost extends Data {}
 
 @Component({
+  imports: [KcHeatmap],
+  template: `
+    <kc-heatmap
+      [rows]="['a', 'b']"
+      [columns]="['x', 'y']"
+      [data]="[
+        [0, 1],
+        [1, 0],
+      ]"
+      [categories]="[
+        { value: 0, label: 'Ok' },
+        { value: 1, label: 'Mal' },
+      ]"
+      [rowGroups]="[{ label: 'G', rows: 2 }]"
+      rowTotals
+      columnTotals
+      showTable
+    />
+    <kc-heatmap [rows]="[]" [columns]="[]" [data]="[]" />
+    <kc-heatmap [rows]="['a']" [columns]="['x']" [data]="[[1]]" loading />
+  `,
+})
+class HeatmapHost extends Data {}
+
+@Component({
   imports: [KcScatterChart],
   template: `
     <kc-scatter-chart
@@ -448,6 +490,7 @@ const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'waterfall-chart': WaterfallHost,
   'funnel-chart': FunnelHost,
   'scatter-chart': ScatterHost,
+  heatmap: HeatmapHost,
   'ring-chart': RingHost,
   'gauge-chart': GaugeHost,
   'kpi-card': KpiHost,

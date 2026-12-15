@@ -1,0 +1,175 @@
+@if (loading()) {
+  <kc-chart-state kind="loading" [height]="240" [text]="loadingText" />
+} @else if (isEmpty()) {
+  <kc-chart-state
+    kind="empty"
+    [height]="240"
+    [text]="emptyLabel()"
+    [emptyTemplate]="emptyTpl()?.template"
+  />
+} @else {
+  @let l = layout();
+  <div data-kc-part="plot" class="kc-plot" [attr.style]="cellStyle()">
+    <div data-kc-part="scroll" class="kc-heatmap__scroll">
+      <table class="kc-heatmap__table" role="grid" [attr.aria-label]="label() || null">
+        <thead>
+          <tr>
+            <th class="kc-heatmap__row-label" scope="col"></th>
+            @for (col of l.columns; track col.key) {
+              <th
+                data-kc-part="column-header"
+                class="kc-heatmap__col-label"
+                [class.kc-heatmap__col-label--today]="col.today"
+                scope="col"
+                [attr.aria-label]="
+                  col.today ? col.label + ' (' + config.texts.todayLabel + ')' : null
+                "
+              >
+                {{ col.label }}
+              </th>
+            }
+            @if (rowTotals()) {
+              <th scope="col"></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @if (l.groups) {
+            @for (group of l.groups; track group.key) {
+              @if (group.label) {
+                <tr class="kc-heatmap__group" data-kc-part="group-header">
+                  <th scope="rowgroup" [attr.colspan]="span()">{{ group.label }}</th>
+                </tr>
+              }
+              @for (row of group.rows; track row.key) {
+                <ng-container
+                  *ngTemplateOutlet="rowTpl; context: { $implicit: row, r: l.rows.indexOf(row) }"
+                />
+              }
+            }
+          } @else {
+            @for (row of l.rows; track row.key; let r = $index) {
+              <ng-container *ngTemplateOutlet="rowTpl; context: { $implicit: row, r: r }" />
+            }
+          }
+        </tbody>
+        @if (columnTotals()) {
+          <tfoot>
+            <tr>
+              <th class="kc-heatmap__row-label" scope="row"></th>
+              @for (col of l.columns; track col.key) {
+                <td data-kc-part="column-total" class="kc-heatmap__col-total">{{ col.total }}</td>
+              }
+              @if (rowTotals()) {
+                <td></td>
+              }
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+    <kc-tooltip
+      [state]="tooltip()"
+      [theme]="tooltipTheme()"
+      [rows]="tooltipRows()"
+      [template]="tooltipTpl()?.template"
+    />
+  </div>
+  @if (showLegend()) {
+    @if (l.legend; as items) {
+      <ul data-kc-part="legend" class="kc-heatmap__legend" aria-hidden="true">
+        @for (item of items; track item.key) {
+          <li data-kc-part="legend-item" class="kc-heatmap__legend-item">
+            <span
+              data-kc-part="legend-marker"
+              class="kc-heatmap__legend-swatch"
+              [style.background]="item.color"
+              >{{ item.symbol }}</span
+            >{{ item.label }}
+          </li>
+        }
+        @if (l.hasPartial) {
+          <li data-kc-part="legend-item" class="kc-heatmap__legend-item">
+            <span class="kc-heatmap__legend-swatch kc-heatmap__legend-swatch--partial"></span
+            >{{ config.texts.partialLabel }}
+          </li>
+        }
+      </ul>
+    } @else if (l.gradient; as g) {
+      <div data-kc-part="legend" class="kc-heatmap__gradient" aria-hidden="true">
+        <span>{{ g.minText }}</span>
+        <span
+          class="kc-heatmap__gradient-bar"
+          [style.background]="
+            g.center
+              ? 'linear-gradient(90deg, ' + g.from + ', ' + g.center + ', ' + g.to + ')'
+              : 'linear-gradient(90deg, ' + g.from + ', ' + g.to + ')'
+          "
+        ></span>
+        <span>{{ g.maxText }}</span>
+        @if (l.hasLowCount) {
+          <span class="kc-heatmap__legend-item"
+            ><span class="kc-heatmap__legend-swatch kc-heatmap__legend-swatch--partial"></span
+            >{{ lowCountLegend() }}</span
+          >
+        }
+      </div>
+    }
+  }
+  @if (showTable()) {
+    <kc-chart-table
+      [categories]="tableCategories()"
+      [series]="tableSeries()"
+      [format]="tableFormat()"
+      [caption]="label()"
+      [categoryHeader]="rowHeader()"
+    />
+  }
+}
+
+<ng-template #rowTpl let-row let-r="r">
+  <tr>
+    <th
+      data-kc-part="row-header"
+      class="kc-heatmap__row-label"
+      scope="row"
+      [attr.title]="row.label"
+    >
+      {{ row.label }}
+    </th>
+    @for (cell of row.cells; track cell.key; let c = $index) {
+      <td>
+        <button
+          type="button"
+          data-kc-part="cell"
+          class="kc-heatmap__cell"
+          [class.kc-heatmap__cell--clickable]="true"
+          [class.kc-heatmap__cell--empty]="cell.empty"
+          [class.kc-heatmap__cell--partial]="cell.partial"
+          [class.kc-heatmap__cell--low]="cell.lowCount"
+          [class.kc-heatmap__cell--today]="cell.today"
+          [class.kc-heatmap__cell--light]="light(cell)"
+          [class.kc-heatmap__cell--active]="isActive(r, c)"
+          [style.background]="cell.fill"
+          [attr.tabindex]="isActive(r, c) ? 0 : -1"
+          [attr.data-r]="r"
+          [attr.data-c]="c"
+          [attr.data-row]="cell.row"
+          [attr.data-col]="cell.col"
+          [attr.aria-label]="cell.ariaLabel"
+          (mouseenter)="show(cell, $event.target)"
+          (mouseleave)="hide()"
+          (focus)="onFocus(r, c, cell, $event.target)"
+          (blur)="hide()"
+          (click)="activate(cell)"
+          (keydown)="onKeydown($event, r, c, cell)"
+        >
+          {{ cell.text }}
+        </button>
+      </td>
+    }
+    @if (rowTotals()) {
+      <td data-kc-part="row-total" class="kc-heatmap__total">{{ row.total }}</td>
+    }
+  </tr>
+</ng-template>
