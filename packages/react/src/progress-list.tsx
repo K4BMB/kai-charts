@@ -10,6 +10,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
+import type { RenderEmpty } from './templates';
 
 export interface ProgressListProps {
   /** Rows: `{ label, value, max?, tone?, color?, caption?, valueText? }`. */
@@ -55,6 +56,8 @@ export interface ProgressListProps {
   /** Called on click, Enter or Space over a row; rows are focusable only when provided. */
   onItemClick?: (item: ProgressItem, index: number) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-progress`). */
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
   className?: string;
   style?: CSSProperties;
 }
@@ -92,6 +95,7 @@ export function ProgressList({
   loading = false,
   emptyText,
   onItemClick,
+  renderEmpty,
   className,
   style: styleProp,
 }: ProgressListProps) {
@@ -146,7 +150,14 @@ export function ProgressList({
       />
     );
   } else if (!showList) {
-    content = <ChartState kind="empty" height={120} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={120}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   } else {
     content = rows.map((row, index) => (
       <li

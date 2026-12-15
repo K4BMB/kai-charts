@@ -38,6 +38,7 @@ import { Legend } from './legend';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 import { useFontSizes } from './use-font-sizes';
+import type { RenderEmpty, RenderTooltip, RenderLegendItem } from './templates';
 
 /** Payload of `onPointClick`: the series, the original point and its index in the series. */
 export interface ScatterPointEvent {
@@ -88,6 +89,12 @@ export interface ScatterChartProps {
   sizeHeader?: string;
   /** Click, Enter/Space (keyboard) or a second tap on a point. */
   onPointClick?: (event: ScatterPointEvent) => void;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** The body of the tooltip (box, position and `aria-hidden` stay). */
+  renderTooltip?: RenderTooltip;
+  /** The content of each legend button (swatch and toggle stay). */
+  renderLegendItem?: RenderLegendItem;
   className?: string;
   style?: CSSProperties;
 }
@@ -128,6 +135,9 @@ export function ScatterChart({
   valueHeader,
   sizeHeader,
   onPointClick,
+  renderEmpty,
+  renderTooltip,
+  renderLegendItem,
   className,
   style: styleProp,
 }: ScatterChartProps) {
@@ -351,13 +361,25 @@ export function ScatterChart({
   const rootClass = className ? `kc-chart kc-scatter ${className}` : 'kc-chart kc-scatter';
   const isEmpty = series.every((s) => s.points.length === 0);
   const legend = legendShown ? (
-    <Legend format={legendFormat} items={legendItems} onToggle={toggleSeries} />
+    <Legend
+      format={legendFormat}
+      render={renderLegendItem}
+      items={legendItems}
+      onToggle={toggleSeries}
+    />
   ) : null;
 
   let content;
   if (loading) content = <ChartState kind="loading" height={height} text={config.loadingText} />;
   else if (isEmpty)
-    content = <ChartState kind="empty" height={height} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={height}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   else {
     const l = layout;
     content = (
@@ -511,7 +533,7 @@ export function ScatterChart({
               })}
             </g>
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {l.excludedNote && (
           <p data-kc-part="note" className="kc-scatter__note">

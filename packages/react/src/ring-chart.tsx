@@ -27,6 +27,7 @@ import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 import { Tooltip } from './tooltip';
 import { Trend } from './trend';
 import { useContainerWidth } from './use-container-width';
+import type { RenderCenter, RenderEmpty, RenderTooltip } from './templates';
 
 export interface RingChartProps {
   /** Rings, outermost first: `{ name, value, max? (1), color? }`. */
@@ -84,6 +85,12 @@ export interface RingChartProps {
   tooltipRows?: TooltipRowsFn;
   /** Consumer text of each legend item (`(item, index) => string`). */
   legendFormat?: LegendFormatFn;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** The body of the tooltip (box, position and `aria-hidden` stay). */
+  renderTooltip?: RenderTooltip;
+  /** The center content: `(text, label, value) => …`. */
+  renderCenter?: RenderCenter;
   className?: string;
   style?: CSSProperties;
 }
@@ -128,6 +135,9 @@ export function RingChart({
   tooltipTheme: tooltipThemeProp,
   tooltipRows,
   legendFormat,
+  renderEmpty,
+  renderTooltip,
+  renderCenter,
   className,
   style: styleProp,
 }: RingChartProps) {
@@ -214,13 +224,24 @@ export function RingChart({
   ]);
   const centerValueText =
     typeof centerValue === 'number' ? formatter(centerValue) : (centerValue ?? '');
-  const hasCenter = centerLabel !== '' || centerValue !== undefined || trendView !== null;
+  const hasCenter =
+    renderCenter !== undefined ||
+    centerLabel !== '' ||
+    centerValue !== undefined ||
+    trendView !== null;
 
   let content;
   if (loading) {
     content = <ChartState kind="loading" height={size} text={config.loadingText} />;
   } else if (items.length === 0) {
-    content = <ChartState kind="empty" height={size} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={size}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   } else {
     content = (
       <>
@@ -278,20 +299,30 @@ export function RingChart({
                   : { top: 'auto', bottom: `${layout.centerBottom}%` }
               }
             >
-              {centerLabel !== '' && (
-                <div data-kc-part="center-label" className="kc-ring__center-label">
-                  {centerLabel}
-                </div>
+              {renderCenter ? (
+                renderCenter(
+                  centerValueText ?? '',
+                  centerLabel,
+                  typeof centerValue === 'number' ? centerValue : null,
+                )
+              ) : (
+                <>
+                  {centerLabel !== '' && (
+                    <div data-kc-part="center-label" className="kc-ring__center-label">
+                      {centerLabel}
+                    </div>
+                  )}
+                  {centerValue !== undefined && (
+                    <div data-kc-part="center-value" className="kc-ring__center-value">
+                      {centerValueText}
+                    </div>
+                  )}
+                  {trendView && <Trend trend={trendView} />}
+                </>
               )}
-              {centerValue !== undefined && (
-                <div data-kc-part="center-value" className="kc-ring__center-value">
-                  {centerValueText}
-                </div>
-              )}
-              {trendView && <Trend trend={trendView} />}
             </div>
           )}
-          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {showLegend && legendPosition !== 'none' && (
           <ul data-kc-part="legend" className="kc-ring__legend">

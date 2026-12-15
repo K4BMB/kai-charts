@@ -12,6 +12,7 @@ import {
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 import { useContainerWidth } from './use-container-width';
+import type { RenderCenter } from './templates';
 
 export interface GaugeChartProps {
   /** The value; `null` draws only the track with «Sin datos». */
@@ -48,6 +49,8 @@ export interface GaugeChartProps {
   locale?: string;
   /** Click or Enter/Space on the gauge: the value and its band. */
   onGaugeClick?: (value: number | null, band: GaugeBand | null) => void;
+  /** The center content: `(text, bandLabel, value) => …`. */
+  renderCenter?: RenderCenter;
   className?: string;
   style?: CSSProperties;
 }
@@ -80,6 +83,7 @@ export function GaugeChart({
   loading = false,
   locale,
   onGaugeClick,
+  renderCenter,
   className,
   style: styleProp,
 }: GaugeChartProps) {
@@ -213,21 +217,27 @@ export function GaugeChart({
             )}
           </svg>
           <div className="kc-gauge__center" style={{ bottom: `${layout.centerBottom}%` }}>
-            <span
-              data-kc-part="center-value"
-              className="kc-gauge__number"
-              style={
-                layout.hasValue
-                  ? { fontSize: `var(--kc-gauge-value-size, ${layout.valueFontSize}px)` }
-                  : undefined
-              }
-            >
-              {layout.valueText}
-            </span>
-            {layout.bandLabel && (
-              <div data-kc-part="band-label" className="kc-gauge__band-label">
-                {layout.bandLabel}
-              </div>
+            {renderCenter ? (
+              renderCenter(layout.valueText, layout.bandLabel ?? '', value ?? null)
+            ) : (
+              <>
+                <span
+                  data-kc-part="center-value"
+                  className="kc-gauge__number"
+                  style={
+                    layout.hasValue
+                      ? { fontSize: `var(--kc-gauge-value-size, ${layout.valueFontSize}px)` }
+                      : undefined
+                  }
+                >
+                  {layout.valueText}
+                </span>
+                {layout.bandLabel && (
+                  <div data-kc-part="band-label" className="kc-gauge__band-label">
+                    {layout.bandLabel}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

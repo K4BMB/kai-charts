@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type KeyboardEvent } from 'react';
+import { useMemo, type CSSProperties, type KeyboardEvent, type SyntheticEvent } from 'react';
 import {
   buildTableModel,
   createValueFormatter,
@@ -11,6 +11,12 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
+import {
+  fromInteractiveTemplate,
+  type RenderCell,
+  type RenderEmpty,
+  type RenderHeader,
+} from './templates';
 
 export type SortDirection = 'desc' | 'asc';
 
@@ -70,6 +76,12 @@ export interface RankingTableProps {
   zebra?: boolean;
   /** Numbers in bold (`--kc-table-value-weight`, 700). */
   boldValues?: boolean;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** Own content per column key: `{ total: (value, row, column, index) => … }`. */
+  renderCell?: Readonly<Record<string, RenderCell<TableRow, TableColumn>>>;
+  /** Own header per column key: `{ total: (text, column, index) => … }`. */
+  renderHeader?: Readonly<Record<string, RenderHeader<TableColumn>>>;
   className?: string;
   style?: CSSProperties;
 }
@@ -113,6 +125,9 @@ export function RankingTable({
   cellSize,
   zebra = false,
   boldValues = false,
+  renderEmpty,
+  renderCell,
+  renderHeader,
   className,
   style: styleProp,
 }: RankingTableProps) {
@@ -136,9 +151,14 @@ export function RankingTable({
   );
 
   const clickable = onRowClick !== undefined;
-  const activate = (row: TableRowView, event?: KeyboardEvent<HTMLTableRowElement>) => {
+  const originalIndex = (row: TableRowView) =>
+    rows.findIndex((candidate) => (candidate.id ?? candidate.label) === row.id);
+  const columnOf = (key: string) => columns.find((c) => c.key === key);
+  const activate = (row: TableRowView, event?: SyntheticEvent<HTMLTableRowElement>) => {
+    // A button or link inside a render prop keeps its own click; the row does not emit.
+    if (event && fromInteractiveTemplate(event)) return;
     event?.preventDefault();
-    const index = rows.findIndex((candidate) => (candidate.id ?? candidate.label) === row.id);
+    const index = originalIndex(row);
     if (index >= 0) onRowClick?.(rows[index], index);
   };
   const onRowKeyDown = (row: TableRowView, event: KeyboardEvent<HTMLTableRowElement>) => {
@@ -173,7 +193,12 @@ export function RankingTable({
   if (model.rows.length === 0) {
     return (
       <div className={rootClass} style={rootStyle}>
-        <ChartState kind="empty" height={120} text={emptyText ?? config.emptyText} />
+        <ChartState
+          kind="empty"
+          renderEmpty={renderEmpty}
+          height={120}
+          text={emptyText ?? config.emptyText}
+        />
       </div>
     );
   }
@@ -219,13 +244,17 @@ export function RankingTable({
                       className="kc-ranking-table__sort-btn"
                       onClick={() => sort(header)}
                     >
-                      {header.header}
+                      {renderHeader?.[header.key]
+                        ? renderHeader[header.key](header.header, columnOf(header.key), i)
+                        : header.header}
                       {header.sorted && (
                         <span className="kc-ranking-table__sort" aria-hidden="true">
                           {SORT_GLYPH[header.sorted]}
                         </span>
                       )}
                     </button>
+                  ) : renderHeader?.[header.key] ? (
+                    renderHeader[header.key](header.header, columnOf(header.key), i)
                   ) : (
                     header.header
                   )}
@@ -249,7 +278,7 @@ export function RankingTable({
                 tabIndex={0}
                 aria-label={row.ariaLabel}
                 data-id={row.id}
-                onClick={clickable ? () => activate(row) : undefined}
+                onClick={clickable ? (event) => activate(row, event) : undefined}
                 onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
               >
                 <td className="kc-align--left" data-kc-part="cell" data-kc-column="entity">
@@ -279,7 +308,16 @@ export function RankingTable({
                     data-kc-column={cell.key}
                   >
                     <span data-kc-part="value" className="kc-ranking-table__value">
-                      <span className="kc-ranking-table__text">{cell.text}</span>
+                      {renderCell?.[cell.key] ? (
+                        renderCell[cell.key](
+                          cell.raw,
+                          rows[originalIndex(row)],
+                          columnOf(cell.key),
+                          originalIndex(row),
+                        )
+                      ) : (
+                        <span className="kc-ranking-table__text">{cell.text}</span>
+                      )}
                       {cell.percent !== null && (
                         <i
                           data-kc-part="bar"

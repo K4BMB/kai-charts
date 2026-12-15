@@ -37,6 +37,7 @@ import { ChartTable } from './chart-table';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import type { RenderEmpty, RenderTooltip } from './templates';
 
 /** Payload of `onRegionClick`. `value` is `null` for a region without data. */
 export interface MapRegionClickEvent {
@@ -121,6 +122,10 @@ export interface RegionMapProps {
   tooltipTheme?: TooltipTheme;
   /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
   tooltipRows?: TooltipRowsFn;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** The body of the tooltip (box, position and `aria-hidden` stay). */
+  renderTooltip?: RenderTooltip;
   className?: string;
   style?: CSSProperties;
 }
@@ -181,6 +186,8 @@ export function RegionMap({
   onMarkerClick,
   tooltipTheme: tooltipThemeProp,
   tooltipRows,
+  renderEmpty,
+  renderTooltip,
   className,
   style: styleProp,
 }: RegionMapInternalProps) {
@@ -374,7 +381,14 @@ export function RegionMap({
   if (loading || (!geometry && emptyMessage === undefined)) {
     content = <ChartState kind="loading" height={skeletonHeight} text={config.loadingText} />;
   } else if (emptyMessage !== undefined) {
-    content = <ChartState kind="empty" height={skeletonHeight} text={emptyMessage} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={skeletonHeight}
+        text={emptyMessage}
+      />
+    );
   } else {
     content = (
       <>
@@ -468,7 +482,7 @@ export function RegionMap({
               </g>
             ))}
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {legendPosition !== 'top' && legend}
         {showTable && (

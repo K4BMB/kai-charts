@@ -52,6 +52,7 @@ import { AnnotationList, Annotations, annotationTooltip } from './annotations';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 import { fontStyle, useFontSizes } from './use-font-sizes';
+import type { RenderEmpty, RenderTooltip, RenderLegendItem } from './templates';
 
 export interface LineChartProps {
   /** Category labels along the x axis. */
@@ -136,6 +137,12 @@ export interface LineChartProps {
   showAnnotationList?: boolean;
   /** Called on click, Enter or Space over a flag with its first note and the category index. */
   onAnnotationClick?: (event: { item: ChartAnnotation; index: number }) => void;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** The body of the tooltip (box, position and `aria-hidden` stay). */
+  renderTooltip?: RenderTooltip;
+  /** The content of each legend button (swatch and toggle stay). */
+  renderLegendItem?: RenderLegendItem;
   className?: string;
   style?: CSSProperties;
 }
@@ -203,6 +210,9 @@ export function LineChart({
   annotations = NO_ANNOTATIONS,
   showAnnotationList = false,
   onAnnotationClick,
+  renderEmpty,
+  renderTooltip,
+  renderLegendItem,
   className,
   style: styleProp,
 }: LineChartProps) {
@@ -396,13 +406,21 @@ export function LineChart({
   if (loading) {
     content = <ChartState kind="loading" height={height} text={config.loadingText} />;
   } else if (isEmptyData(categories, series)) {
-    content = <ChartState kind="empty" height={height} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={height}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   } else {
     content = (
       <>
         {legendShown && legendPosition === 'top' && (
           <Legend
             format={legendFormat}
+            render={renderLegendItem}
             items={legendItems}
             onToggle={toggleSeries}
             position="top"
@@ -587,12 +605,13 @@ export function LineChart({
               onFlagClick={activateAnnotation}
             />
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {showAnnotationList && <AnnotationList flags={annotationFlags} />}
         {legendShown && legendPosition === 'bottom' && (
           <Legend
             format={legendFormat}
+            render={renderLegendItem}
             items={legendItems}
             onToggle={toggleSeries}
             align={legendAlign}

@@ -13,6 +13,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
+import type { RenderEmpty } from './templates';
 
 export interface RankingListProps {
   /** Entries: `{ id?, label, sublabel?, value, color? }`. */
@@ -74,6 +75,8 @@ export interface RankingListProps {
    */
   onItemClick?: (item: RankingItem, index: number) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-ranking`). */
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
   className?: string;
   style?: CSSProperties;
 }
@@ -117,6 +120,7 @@ export function RankingList({
   loading = false,
   emptyText,
   onItemClick,
+  renderEmpty,
   className,
   style: styleProp,
 }: RankingListProps) {
@@ -175,7 +179,14 @@ export function RankingList({
       />
     );
   } else if (!showList) {
-    content = <ChartState kind="empty" height={120} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={120}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   } else {
     content = rows.map((row) => {
       const classes = ['kc-ranking__item'];

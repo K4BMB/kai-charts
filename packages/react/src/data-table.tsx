@@ -6,6 +6,8 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
+  type SyntheticEvent,
 } from 'react';
 import {
   buildDataTableModel,
@@ -30,6 +32,12 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
+import {
+  fromInteractiveTemplate,
+  type RenderCell,
+  type RenderEmpty,
+  type RenderHeader,
+} from './templates';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -119,6 +127,14 @@ export interface DataTableProps {
   zebra?: boolean;
   /** Numbers in bold (`--kc-table-value-weight`, 700). */
   boldValues?: boolean;
+  /** Own content per column key: `{ office: (value, row, column, index) => … }`. */
+  renderCell?: Readonly<Record<string, RenderCell<DataTableRow, DataTableColumn>>>;
+  /** Own header per column key: `{ total: (text, column, index) => … }`. */
+  renderHeader?: Readonly<Record<string, RenderHeader<DataTableColumn>>>;
+  /** Content after the search and the export button, inside the toolbar. */
+  toolbar?: ReactNode;
+  /** Replaces the empty row text (the row and `data-kc-part="empty"` stay). */
+  renderEmpty?: RenderEmpty;
   className?: string;
   style?: CSSProperties;
 }
@@ -216,6 +232,10 @@ export function DataTable({
   cellSize,
   zebra = false,
   boldValues = false,
+  renderCell,
+  renderHeader,
+  toolbar,
+  renderEmpty,
   className,
   style: styleProp,
 }: DataTableProps) {
@@ -362,7 +382,10 @@ export function DataTable({
   };
 
   const clickable = onRowClick !== undefined;
-  const activate = (row: DataTableRowView, event?: KeyboardEvent<HTMLTableRowElement>) => {
+  const columnOf = (key: string) => columns.find((c) => c.key === key);
+  const activate = (row: DataTableRowView, event?: SyntheticEvent<HTMLTableRowElement>) => {
+    // A button or link inside a render prop keeps its own click; the row does not emit.
+    if (event && fromInteractiveTemplate(event)) return;
     event?.preventDefault();
     onRowClick?.(row.row, row.index);
   };
@@ -400,7 +423,7 @@ export function DataTable({
   const texts = config.texts;
   return (
     <div className={rootClass} style={rootStyle}>
-      {(exportVisible || searchable) && (
+      {(exportVisible || searchable || toolbar !== undefined) && (
         <div
           className={
             searchable
@@ -443,6 +466,7 @@ export function DataTable({
               {exportLabel}
             </button>
           )}
+          {toolbar}
         </div>
       )}
       <div
@@ -490,13 +514,17 @@ export function DataTable({
                       data-kc-part="sort-button"
                       onClick={() => toggleSort(header)}
                     >
-                      {header.header}
+                      {renderHeader?.[header.key]
+                        ? renderHeader[header.key](header.header, columnOf(header.key), i)
+                        : header.header}
                       {header.sorted && (
                         <span className="kc-data-table__sort-glyph" aria-hidden="true">
                           {SORT_GLYPH[header.sorted]}
                         </span>
                       )}
                     </button>
+                  ) : renderHeader?.[header.key] ? (
+                    renderHeader[header.key](header.header, columnOf(header.key), i)
                   ) : (
                     header.header
                   )}
@@ -525,7 +553,11 @@ export function DataTable({
                 </tr>
               ) : (
                 <tr className="kc-data-table__empty" data-kc-part="empty">
-                  <td colSpan={model.headers.length || 1}>{emptyText ?? config.emptyText}</td>
+                  <td colSpan={model.headers.length || 1}>
+                    {renderEmpty
+                      ? renderEmpty(emptyText ?? config.emptyText)
+                      : (emptyText ?? config.emptyText)}
+                  </td>
                 </tr>
               )
             ) : (
@@ -540,7 +572,7 @@ export function DataTable({
                   tabIndex={clickable ? 0 : undefined}
                   data-kc-part="row"
                   data-key={row.key}
-                  onClick={clickable ? () => activate(row) : undefined}
+                  onClick={clickable ? (event) => activate(row, event) : undefined}
                   onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
                 >
                   {row.cells.map((cell, i) => (
@@ -556,7 +588,14 @@ export function DataTable({
                       data-kc-part={i < stickyCount ? 'cell sticky-cell' : 'cell'}
                       data-kc-column={cell.key}
                     >
-                      {cell.badgeColor ? (
+                      {renderCell?.[cell.key] ? (
+                        renderCell[cell.key](
+                          row.row[cell.key],
+                          row.row,
+                          columnOf(cell.key),
+                          row.index,
+                        )
+                      ) : cell.badgeColor ? (
                         <span
                           className="kc-data-table__badge"
                           data-kc-part="badge"

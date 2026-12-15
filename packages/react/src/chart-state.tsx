@@ -1,13 +1,16 @@
+import type { RenderEmpty } from './templates';
 export interface ChartStateProps {
   kind: 'loading' | 'empty';
   /** Height in px, so the placeholder occupies the same space as the chart it replaces. */
   height?: number;
   /** Visible text (empty state) or screen-reader text (loading state). */
   text?: string;
+  /** `renderEmpty` of the host chart (replaces the text, keeps the box and role). */
+  renderEmpty?: RenderEmpty;
 }
 
 /** Loading skeleton or empty placeholder, sized like the chart it replaces. */
-export function ChartState({ kind, height = 240, text = '' }: ChartStateProps) {
+export function ChartState({ kind, height = 240, text = '', renderEmpty }: ChartStateProps) {
   if (kind === 'loading') {
     return (
       <div
@@ -29,7 +32,7 @@ export function ChartState({ kind, height = 240, text = '' }: ChartStateProps) {
       role="status"
       style={{ height: `${height}px` }}
     >
-      {text}
+      {renderEmpty ? renderEmpty(text) : text}
     </div>
   );
 }

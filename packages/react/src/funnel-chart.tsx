@@ -26,6 +26,7 @@ import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 import { useFontSizes } from './use-font-sizes';
+import type { RenderEmpty, RenderTooltip } from './templates';
 
 export interface FunnelChartProps {
   /** Steps in order. */
@@ -63,6 +64,10 @@ export interface FunnelChartProps {
   tooltipTheme?: TooltipTheme;
   /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
   tooltipRows?: TooltipRowsFn;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** The body of the tooltip (box, position and `aria-hidden` stay). */
+  renderTooltip?: RenderTooltip;
   className?: string;
   style?: CSSProperties;
 }
@@ -101,6 +106,8 @@ export function FunnelChart({
   onStepClick,
   tooltipTheme: tooltipThemeProp,
   tooltipRows,
+  renderEmpty,
+  renderTooltip,
   className,
   style: styleProp,
 }: FunnelChartProps) {
@@ -206,7 +213,14 @@ export function FunnelChart({
   if (loading) {
     content = <ChartState kind="loading" height={stateHeight} text={config.loadingText} />;
   } else if (empty) {
-    content = <ChartState kind="empty" height={stateHeight} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={stateHeight}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   } else {
     content = (
       <>
@@ -279,7 +293,7 @@ export function FunnelChart({
               ),
             )}
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {showTable && (
           <ChartTable

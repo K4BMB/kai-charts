@@ -26,6 +26,7 @@ import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import type { RenderEmpty, RenderTooltip } from './templates';
 
 /** Payload of `onStepClick`. */
 export interface WaterfallStepEvent {
@@ -76,6 +77,10 @@ export interface WaterfallChartProps {
   tooltipTheme?: TooltipTheme;
   /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
   tooltipRows?: TooltipRowsFn;
+  /** Replaces the empty placeholder text (the box and role stay). */
+  renderEmpty?: RenderEmpty;
+  /** The body of the tooltip (box, position and `aria-hidden` stay). */
+  renderTooltip?: RenderTooltip;
   className?: string;
   style?: CSSProperties;
 }
@@ -116,6 +121,8 @@ export function WaterfallChart({
   onStepClick,
   tooltipTheme: tooltipThemeProp,
   tooltipRows,
+  renderEmpty,
+  renderTooltip,
   className,
   style: styleProp,
 }: WaterfallChartProps) {
@@ -220,7 +227,14 @@ export function WaterfallChart({
   if (loading) {
     content = <ChartState kind="loading" height={height} text={config.loadingText} />;
   } else if (empty) {
-    content = <ChartState kind="empty" height={height} text={emptyText ?? config.emptyText} />;
+    content = (
+      <ChartState
+        kind="empty"
+        renderEmpty={renderEmpty}
+        height={height}
+        text={emptyText ?? config.emptyText}
+      />
+    );
   } else {
     content = (
       <>
@@ -336,7 +350,7 @@ export function WaterfallChart({
               </text>
             ))}
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {showTable && (
           <ChartTable
