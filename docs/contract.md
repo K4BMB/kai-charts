@@ -2570,3 +2570,284 @@ categoryCount, KcTexts.projectedLabel)`); `KcChartTable`/`ChartTable` take `cell
   diverging, 40×30 timing, focus moves); renderers (48 cells, groups, legend 5 items, totals,
   mirror table 6 × 9, roving tabindex path with Enter, sequential labels + low-count tooltip,
   empty state).
+
+## Period shortcuts and bounds, horizontal waterfall, tooltip index (v0.21)
+
+Requests C15, C16 and C17 of the dashboard spec. Only optional inputs are added: without them the
+DOM and the layouts are the ones of 0.20 (proved by specs). Same input names in both renderers.
+
+### Period picker: «Hoy», «Ayer», «Últimos 7 días», shortcuts and bounds (C15)
+
+Core (`period.ts`, `calendar.ts`):
+
+- `PeriodPreset` gains `today`, `yesterday` and `last7`; chip texts `KcTexts.presetToday` («Hoy»),
+  `presetYesterday` («Ayer») and `presetLast7` («Últimos 7 días»). `PERIOD_PRESETS` (the default
+  chips) does not change. `PERIOD_RELATIVE_PRESETS` = `today`, `yesterday`, `last7`, `last30`,
+  `last90` (`isRelativePreset`): counted from today. `PERIOD_ROLLING_PRESETS` / `isRollingPreset`
+  gain `last7`.
+- `PeriodShortcut { id, label, range: (today: string) => PeriodValue }` (input `customPresets`).
+  `PeriodBounds { min?, max? }` (ISO days) and `clampPeriod(value, bounds)` → the range cut to the
+  bounds, `null` when none of its days is inside.
+- `PeriodChange` gains `shortcut?: string`: id of the shortcut the range comes from (`preset` is
+  then `custom`); it stays after ‹ ›, which move that range by its length.
+- `PeriodPickerContext` = `PeriodOptions` + `PeriodBounds` + `{ today, presets, shortcuts? }`. The
+  picker's decisions all live in the core, so both renderers only bind them:
+  - `periodChips(current, context, texts)` → `PeriodChip { key, label, preset, shortcut, disabled }`
+    in display order: the presets except `custom`, then the shortcuts, then `custom` when listed.
+    `key` = the preset or `shortcut:<id>`. `disabled` = its range is entirely outside the bounds
+    (never for `custom`).
+  - `periodChipRange(chip, current, context)`: relative presets count from today; calendar
+    presets take the period of today when today is inside `current`, else the one of
+    `current.from` (as in 0.9); a shortcut calls `range(today)`. Always cut to the bounds.
+  - `periodStep(range, preset, ±1, context)` = `shiftPeriod` cut to the bounds; `null` disables
+    the arrow.
+  - `periodSelection(value, context)` → `{ preset, shortcut }` for a range handed in by the host:
+    (1) the `shortcut` it carries when it is a known shortcut; (2) the `preset` it carries when the
+    range has that shape (`today`/`yesterday`: one day; `lastN`: at most N days; calendar presets:
+    that period after the cut; `custom`: any); (3) the today-relative chips, (4) the shortcuts and
+    (5) the calendar periods whose range is exactly the value; else `custom`.
+  - `activePeriodChip(range, selection, context)` → key of the pressed chip or `null`: a relative
+    preset or a shortcut stays pressed only while the range is still its own (after ‹ › it is not);
+    calendar presets and `custom` keep their chip (as before).
+  - `detectPeriodPreset(value, options)` gains `today`, `presets`, `min`, `max`: with `today`, the
+    relative presets (only those in `presets` when given) are recognised first; calendar periods
+    are compared after the cut. Without `today` it answers as in 0.20.
+  - `periodLabel` labels a calendar period cut by the bounds by its days (`1–14 dic 2026`, not
+    `Dic 2026`); whole periods keep `Sem 42`, `Dic 2026`, `T4 2026`, `2026`.
+- Month calendar: `buildMonthGrid` options `min` / `max` → `CalendarDayView.disabled`;
+  `monthNavigation(year, month, { min, max })` → `{ previous, next }` (`false` when that month has
+  no day inside).
+
+| Input / prop                       | Type               | Default | Notes                                                       |
+| ---------------------------------- | ------------------ | ------- | ----------------------------------------------------------- |
+| `kc-period-picker` `customPresets` | `PeriodShortcut[]` | `[]`    | Chips of the app, before «Personalizado»                    |
+| `kc-period-picker` `min` / `max`   | `string` (ISO day) | none    | Chips, arrows and calendar days never go outside            |
+| `kc-month-calendar` `min` / `max`  | `string` (ISO day) | none    | Days outside are disabled; ‹ › stop at the months with days |
+
+DOM and behaviour (both renderers):
+
+- Chips come from `periodChips(range, context, texts)`; each is the same `button.kc-period__chip`
+  as before, with `disabled` when `chip.disabled`, `data-shortcut="<id>"` on shortcut chips only,
+  and `kc-period__chip--active` + `aria-pressed="true"` only on `activePeriodChip(...)`.
+- ‹ / ›: `disabled` when `periodStep(range, preset, -1 | 1, context)` is `null`. Without bounds
+  they are never disabled.
+- A chip click: a disabled chip does nothing; «Personalizado» opens the calendars exactly as
+  before; any other chip applies `periodChipRange` and emits `{ from, to, preset }` plus
+  `shortcut` for a shortcut chip (`preset: 'custom'`). The arrows apply `periodStep` and keep the
+  selection (also its `shortcut`). Ranges longer than `maxRangeDays` keep showing the error.
+- The calendars (and their `min` / `max`) are shown only when `preset === 'custom'` and there is
+  no shortcut: «Personalizado», a day pick, or a range that matches nothing.
+- State from `value`: `periodSelection(value, context)` (it reads the `preset` and `shortcut` of a
+  `PeriodChange` handed back). **The picker re-syncs only when `value` differs from the last range
+  it emitted**: a host that writes back `{ from, to }` keeps the chip it just pressed (in 0.20 a
+  written-back «Últimos 30 días» became «Personalizado» and opened the calendars). Angular: a
+  private `lastEmitted` key (`from|to`) and the `selection` `linkedSignal` keeps `previous.value`
+  when the new key equals it; React: the state remembers `emitted` and only updates `source` then.
+- Default value (no `value`): the month of today cut to the bounds (`currentPeriod` +
+  `clampPeriod`, falling back to the whole month when the cut is `null`).
+- Month calendar: a disabled day is `<button disabled>` with `kc-calendar__day--disabled` (struck
+  through, `cursor: not-allowed`) and emits nothing; its ‹ › are `disabled` when
+  `monthNavigation` says so. CSS in core: `.kc-period__chip:disabled`, `.kc-calendar__nav:disabled`,
+  `.kc-calendar__day--disabled`.
+
+Tests — core (`period-shortcuts.spec.ts`): (1) the three ranges; (2) detection only with `today`,
+only among `presets`, calendar periods still recognised; (3) `clampPeriod` inside / cut / null /
+invalid bounds ignored; (4) cut periods labelled by their days; (5) disabled calendar days and
+`monthNavigation`; (6) chip order and `disabled`; (7) `periodChipRange` anchors and cut; (8)
+`periodStep` returns `null` past the bounds; (9) `periodSelection` order; (10)
+`activePeriodChip` after ‹ ›.
+Tests — renderers (`period-shortcuts.spec.ts(x)`), with `today="2026-12-14"`:
+
+1. `presets=['today','last7','month','custom']` → 4 chips in that order; «Hoy» emits
+   `{ from: '2026-12-14', to: '2026-12-14', preset: 'today' }`.
+2. «Ayer» emits 13–13 and «Últimos 7 días» emits 8–14 (`preset: 'last7'`).
+3. A host that writes back `{ from, to }` after «Últimos 7 días» keeps that chip pressed and no
+   calendar opens; ‹ then un-presses it and emits 1–7 dic with `preset: 'last7'`.
+4. `customPresets=[{ id: 'jornada', label: 'Toda la jornada', range: () => ({ from:
+'2026-12-08', to: '2026-12-15' }) }]` → a chip with `data-shortcut="jornada"` before
+   «Personalizado»; it emits `{ from: '2026-12-08', to: '2026-12-15', preset: 'custom', shortcut:
+'jornada' }` and opens no calendar.
+5. `max="2026-12-14"`: on «Hoy» the › is disabled; «Mes» emits 1–14 dic and the label reads
+   «1–14 dic 2026».
+6. `min="2026-12-14"`: «Ayer» is a disabled chip; the ‹ of «Hoy» is disabled.
+7. «Personalizado» with `max`: the calendar days after the 14th are disabled buttons with
+   `kc-calendar__day--disabled`; clicking one emits nothing.
+8. Without the new inputs the DOM is the one of 0.20: six chips, no `disabled`, no
+   `data-shortcut`, arrows enabled.
+
+### Waterfall: `orientation="horizontal"` (C16)
+
+- Input / prop `orientation: 'vertical' | 'horizontal'` (default `vertical`), core option of the
+  same name; `WaterfallLayout.horizontal` exists (`true`) only in horizontal layouts.
+- Horizontal: one row per step from top to bottom, values along x with the value axis at the
+  bottom (labels thinned like the bars), the full step names at the left — on one line, or in two
+  balanced lines when the row is at least 2.4 × the font size (`splitLines`), else cut at a word;
+  never rotated; the name column takes at most 35 % of the width. Vertical connectors at the
+  running total between consecutive rows (dashed across a step without data), the zero axis is a
+  vertical line, every value label sits at the right end of its bar (`anchor: start`) and
+  «sin dato» at the running level. Give it ~32 px per step (`height = steps × 32 + 40`).
+- `waterfallTooltip(layout, step, valueName, cumulativeName)` (core) builds the tooltip of a step
+  in both orientations — vertical: above the bar, `top` (as in 0.20); horizontal: at the bar end,
+  `right` (`left` past 70 % of the width); a step without data anchors at its «sin dato». Both
+  renderers use it instead of building the state themselves.
+- DOM, mirror table, keyboard and `stepClick` do not change. No new class.
+- Tests — core (`waterfall-horizontal.spec.ts`): 12 long step names + total at 520 px: no rotation,
+  no «…», some in two lines; rows top to bottom and values right of their bars; vertical
+  connectors, grid and zero axis; «sin dato» and tooltip anchors; the vertical layout is identical
+  (`JSON.stringify`) with or without `orientation: 'vertical'`. Renderers
+  (`waterfall-horizontal.spec.ts(x)`): 13 bars; no category tick has `transform`; a wrapped name
+  renders two `tspan`; focusing a bar opens the tooltip with `placement` right at the bar end;
+  mirror table 13 rows; Enter on step 3 emits `index: 3`.
+
+### `tooltipRows` receives the index (C17)
+
+- `TooltipState.index?: number` and `TooltipRowsContext { title, rows, index? }`;
+  `TooltipRowsFn = (context: TooltipRowsContext) => TooltipRow[]`; `applyTooltipRows` passes it.
+- Meaning per chart — bars, lines, shared tooltip, annotation flags: the category index; waterfall
+  and funnel: the step index; ring: the index in `items`; scatter: the point index in its series;
+  heatmap: the column index; maps: the index of the region's datum in `data` (`undefined` without
+  datum) and, for a marker, its index in `markers`.
+- Core builders set it (`barTooltip`, `categoryTooltip`, `sharedCategoryTooltip`, `scatterTooltip`,
+  `waterfallTooltip`); the renderers add `index` where they still build the state (ring, funnel,
+  heatmap, both map tooltips, annotation flags).
+- Tests — core (`tooltip-index.spec.ts`). Renderers (`tooltip-index.spec.ts(x)`): a line chart with
+  categories `lun mar mié jue vie lun mar mié jue vie` and a `tooltipRows` that records `index`:
+  focusing the sixth point gives `5` (the second «lun»); a bar gives its category; the ring and
+  the funnel give their item / step.
+
+### Showcase — the three v0.21 cards (both demos)
+
+Three cards (data identical in both demos; `DEMO_TODAY = '2026-11-18'`). They were first written as
+a last block «Fechas, pasos y detalle»; with the pages below they live in `fechas`, `procesos` and
+`lineas`:
+
+1. «Hoy, ayer y un atajo propio» (C15), wide card: `PeriodPicker` with `today = DEMO_TODAY`,
+   `presets = ['today', 'yesterday', 'last7', 'month', 'custom']`, `customPresets = [{ id:
+'jornada', label: 'Toda la jornada', range: () => ({ from: '2026-11-09', to: '2026-11-18' })
+}]`, `min = '2026-10-01'`, `max = DEMO_TODAY`, initial value `{ from: DEMO_TODAY, to:
+DEMO_TODAY }`, written back on change. Below it, what it filters, like the Playground period
+   sandbox: «Lo que filtra el período: N viajes · X km» and the `BarChart` of `kmByPeriod(value)`.
+   Hint: «“Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde `today`; “Toda la jornada” es un atajo
+   propio (`customPresets`); con `min` y `max` no se sale de los datos: en “Hoy” la flecha ›
+   queda bloqueada y los días después de hoy no se pueden elegir».
+2. «Cómo se suma el tiempo» (C16): `WaterfallChart` `orientation="horizontal"`, `categories =
+TIME_STEPS` (the 13 names of the core spec: «Recepción y verificación de los recaudos» …
+   «Tiempo total del trámite»), `data = TIME_MINUTES` (`[4, 6, 5, 7, 3, 4, 2, 3, 2, 3, 1, 2, 42]`),
+   `totalIndexes = [12]`, `valueFormat` = a formatter that writes the es-VE number plus « min»,
+   `height = 456`, `label = "Cómo se suma el tiempo"`. Hint: «`orientation="horizontal"`: 12 pasos
+   de nombre largo en media tarjeta; los nombres van completos, en una o dos líneas, y el total en
+   la última fila».
+3. «Dos lunes en la misma línea» (C17): `LineChart` `categories = WEEKDAYS_2W` (`lun mar mié jue vie
+lun mar mié jue vie`), one series «Trámites creados» `[112, 128, 121, 135, 98, 117, 131, 126,
+140, 104]`, `height = 240`, `tooltipRows = ({ rows, index }) => [...rows, { name: 'Fecha', value:
+WEEKDAY_DATES[index ?? 0] }]` with `WEEKDAY_DATES = ['30 nov', '1 dic', '2 dic', '3 dic', '4 dic',
+'7 dic', '8 dic', '9 dic', '10 dic', '11 dic']`. Hint: «`tooltipRows` recibe `index`: la fila
+   “Fecha” sale de la posición del punto, así los dos “lun” no se confunden».
+
+Global toggles: `loading`, `empty` and `showTable` apply to the waterfall and the line chart.
+
+### Showcase pages (Vitrina por páginas)
+
+The Vitrina was one page of ~20 000 px (33 000 at 390 px) and the examples of one component were
+spread over thematic blocks (three maps in three blocks). From 0.21 it is **one page per component
+family**, every example of that family on its page, a menu with every page and «anterior /
+siguiente» at the bottom. Demo-only: no library change. Same pages, order, titles and DOM in both
+demos.
+
+Routes (hash):
+
+- `#/vitrina/<page>` shows that page; `#/`, `#/vitrina` and an unknown `<page>` show the first one
+  (`indicadores`). Angular: `''` and `vitrina` redirect to `vitrina/indicadores`; route
+  `vitrina/:page` → `Showcase` with the `page` input (`withComponentInputBinding`), the instance is
+  reused between pages so the global toggles and every card state survive. React: `parseRoute`
+  returns `{ name: 'showcase', page }` (`normalizePage`), `#/playground…` is unchanged.
+- Changing page scrolls the window to the top (`window.scrollTo({ top: 0 })`).
+
+Pages (`SHOWCASE_PAGES`, a shared constant in each demo: `{ id, title, components, cards }`) — in
+this order, with the cards in this order (titles unchanged; «Indicadores» is the KPI grid):
+
+| #   | id            | Title                        | Components (Angular · React)                                                                                  | Cards                                                                                                                                                                                                                                                                                         |
+| --- | ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `indicadores` | Indicadores                  | `kc-kpi-card` · `KpiCard`                                                                                     | Indicadores (grid) · Indicador con tendencia y meta · Indicador compacto                                                                                                                                                                                                                      |
+| 2   | `mapas`       | Mapas                        | `kc-venezuela-map`, `kc-state-map` · `VenezuelaMap`, `StateMap`                                               | Ciudadanos atendidos por estado · Municipios por estado · Clic con tu propio dato · Mapa con escala por tramos                                                                                                                                                                                |
+| 3   | `barras`      | Barras                       | `kc-bar-chart` · `BarChart`                                                                                   | Trámites por tipo · Trámites por día · Estado de sincronización · Rango de edad · Variación mensual · Jornada sin trámites aún · Ejes en pantallas pequeñas · Minutos por etapa: mediana y p90 · Qué pasó ese día · Columnas de 28 px con degradado · Leyenda arriba, con círculos            |
+| 4   | `lineas`      | Líneas                       | `kc-line-chart` · `LineChart`                                                                                 | Ciudadanos atendidos por jornada · Meta por jornada · Hoy, al corte · Acumulado contra la meta · Actas por día (90 días) · Distancia GPS frente a la tabulada · Valores finales que no se pisan · Valores finales según el ancho · Letra de 13 px sin encimarse · Dos lunes en la misma línea |
+| 5   | `listas`      | Listas y rankings            | `kc-ranking-list`, `kc-progress-list`, `kc-ranking-table` · `RankingList`, `ProgressList`, `RankingTable`     | Ranking de eficiencia por unidad móvil · Tabla con cebra y cifras en negrita · Densidad de atención por región · Ciudadanos atendidos por estado · Rendimiento por jornada contra la meta · Avance de las jornadas en curso · Barras de lista de claro a intenso · Listas a tu medida         |
+| 6   | `anillos`     | Anillos y medidores          | `kc-ring-chart`, `kc-gauge-chart` · `RingChart`, `GaugeChart`                                                 | Atención nacional · Anillo: pista, extremos y medio anillo · Precisión de la carga · Dos en una fila del teléfono                                                                                                                                                                             |
+| 7   | `procesos`    | Embudo, cascada y dispersión | `kc-funnel-chart`, `kc-waterfall-chart`, `kc-scatter-chart` · `FunnelChart`, `WaterfallChart`, `ScatterChart` | Actas por etapa · Cuadre: de lo registrado a lo que cuenta · Cómo se suma el tiempo · Tiempos de respuesta                                                                                                                                                                                    |
+| 8   | `matriz`      | Matriz                       | `kc-heatmap` · `Heatmap`                                                                                      | Cuadre diario · Trámites por hora · Actas devueltas por oficina                                                                                                                                                                                                                               |
+| 9   | `fechas`      | Calendario y período         | `kc-period-picker`, `kc-month-calendar` · `PeriodPicker`, `MonthCalendar`                                     | Hoy, ayer y un atajo propio · Calendario de jornadas · Calendario a tu medida                                                                                                                                                                                                                 |
+| 10  | `tablas`      | Tablas                       | `kc-data-table` · `DataTable`                                                                                 | Diccionario de indicadores · Nombre fijo al deslizar · El botón de la tabla, tu propio archivo · Buscar una oficina y ver su avance                                                                                                                                                           |
+| 11  | `reporte`     | Reporte completo             | `kc-period-picker`, `kc-waterfall-chart`, `kc-data-table` · `PeriodPicker`, `WaterfallChart`, `DataTable`     | Reporte de operaciones                                                                                                                                                                                                                                                                        |
+| 12  | `estilo`      | Temas y textos               | `provideKaiCharts` · `KaiChartsProvider`                                                                      | Tema por defecto · Preset «soft» en una línea · Tu marca solo con tokens y partes · Personalizada · Los textos de tu app, en un solo lugar                                                                                                                                                    |
+
+60 cards in total (the 59 titled cards of 0.21 + the KPI grid); none is dropped or duplicated. The
+old block titles («Barras y líneas», «Lectura confiable», «Fechas, pasos y detalle», …) disappear;
+each page shows its `<h2 class="block__title">` with its title and, below it,
+`<p class="block__lead">` «Componentes: » + the `components` of its demo as `<code>` joined by « · ».
+Cards keep their markup, data, hints and the global toggles; only the page they live on changes.
+The two-column grid of a page keeps the cards' own `wide` classes.
+
+DOM, right after the global toggles and before `<main>`:
+
+```html
+<nav class="pages" aria-label="Páginas de la vitrina">
+  <a class="pages__link" href="#/vitrina/indicadores" aria-current="page">
+    Indicadores <span class="pages__count">3</span>
+  </a>
+  …
+</nav>
+```
+
+- One link per page, in order; `aria-current="page"` and class `pages__link--active` on the
+  current one; `pages__count` = its number of cards. Angular uses `routerLink` (`/vitrina/<id>`),
+  React plain `href="#/vitrina/<id>"`.
+- CSS (`showcase.css`, same values in both demos): `.pages` flex, `flex-wrap: wrap`, `gap: 6px`,
+  `margin: 12px 0 20px`; links as chips (`padding: 5px 12px`, `border-radius: 999px`,
+  `border: 1px solid var(--demo-border)` or the demo's border token, `font-size: 13px`,
+  `text-decoration: none`, `color: inherit`); the active one filled with `var(--kc-color-1)` and
+  white text; `pages__count` at 0.7 opacity (0.85 on the active chip). Every link visible at every
+  width (they wrap; no horizontal scroll).
+
+After the cards of the page (and before the «último evento» footer):
+
+```html
+<nav class="pager" aria-label="Anterior y siguiente">
+  <a class="pager__prev" href="#/vitrina/indicadores" rel="prev">‹ Indicadores</a>
+  <span class="pager__position">2 de 12</span>
+  <a class="pager__next" href="#/vitrina/barras" rel="next">Barras ›</a>
+</nav>
+```
+
+- The first page has no `pager__prev` and the last no `pager__next` (an empty
+  `<span class="pager__spacer"></span>` keeps the three-column layout).
+- CSS: grid `1fr auto 1fr`, `pager__next` aligned right, links as the chips of `.pages`, border-top
+  `1px solid` the demo border, `margin-top: 24px`, `padding-top: 16px`.
+
+Header of both demos: `Vitrina · Playground · Demo Angular · Demo React · GitHub`. The current
+demo's link points to its own Vitrina (`#/vitrina/indicadores`) and carries `aria-current="true"`
+and class `current` (bold, underlined; not the filled `active` pill, which stays for Vitrina /
+Playground); the other demo's link is `../react/` or `../angular/`. Vitrina is `active` on every
+`#/vitrina/…` page.
+
+Tests (demo specs):
+
+1. The menu has 12 links in the table order with their counts, and exactly one
+   `aria-current="page"`.
+2. For every page: navigating to `#/vitrina/<id>` shows its title, its lead and exactly its card
+   titles in order.
+3. The union of all pages' card titles has 60 entries, no duplicates, and equals the table.
+4. `#/` and `#/vitrina/nada` show `indicadores`; its pager reads «1 de 12» and has no prev;
+   `estilo` reads «12 de 12» and has no next.
+5. A global toggle (`Tabla espejo`) stays on after moving to another page.
+6. The header shows «Demo Angular» and «Demo React», the current one with `aria-current="true"`.
+
+### Playground
+
+- `period`: three more preset checks «Hoy», «Ayer», «Últimos 7 días» (off by default), a check
+  «Atajo “Toda la jornada”» (off; same shortcut as the Vitrina card), and two date fields `min` and
+  `max` (empty = none). The snippet writes `customPresets`, `min` and `max` only when set.
+- `waterfall`: select «Orientación» (vertical / horizontal); the snippet adds
+  `orientation="horizontal"` when chosen.
+- `line`: check «Fila con la posición (`tooltipRows`)» → `tooltipRows = ({ rows, index }) =>
+[...rows, { name: 'Posición', value: String((index ?? 0) + 1) }]`; the snippet shows it.

@@ -7,6 +7,50 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-15
+
+### Added
+
+- **Period picker: «Hoy», «Ayer», «Últimos 7 días», shortcuts and bounds** (C15). New presets
+  `today`, `yesterday` and `last7` (texts `presetToday`, `presetYesterday`, `presetLast7`); the
+  default chips do not change. `customPresets` adds chips of the app
+  (`{ id, label, range: (today) => ({ from, to }) }`, e.g. «Toda la jornada»): they emit
+  `preset: 'custom'` and their `shortcut` id. `min` / `max` keep chips, arrows and calendar days
+  inside the data: a chip whose range is outside is disabled, ‹ › stop at the bounds and a calendar
+  period cut by them is labelled by its days (`1–14 dic 2026`). Core: `periodChips`,
+  `periodChipRange`, `periodStep`, `periodSelection`, `activePeriodChip`, `clampPeriod`,
+  `PERIOD_RELATIVE_PRESETS`, `isRelativePreset`; `detectPeriodPreset` recognises the presets
+  counted from today when it receives `today` (and the chips).
+- **Month calendar `min` / `max`**: days outside are disabled (struck through, never emitted) and
+  the month arrows stop at the months with a day inside. Core: `CalendarDayView.disabled`,
+  `monthNavigation`.
+- **Horizontal waterfall** (`orientation="horizontal"`, C16): one row per step with the full names
+  at the left (one or two lines, never rotated), values at the end of each bar and the total in the
+  last row. Core: `WaterfallLayout.horizontal`, `waterfallTooltip` (both renderers now build the
+  waterfall tooltip from the core).
+- **`tooltipRows` receives `index`** (C17): `({ title, rows, index }) => rows`, the category, step,
+  item or point the tooltip describes, so two categories with the same title are told apart.
+  Core: `TooltipState.index`, `TooltipRowsContext`.
+
+### Changed
+
+- Period picker: after ‹ ›, a chip counted from today («Últimos 30 días», «Hoy»…) is no longer
+  shown pressed, because the range is not that one any more; the arrows keep moving by its length.
+  Calendar chips (week, month…) stay pressed as before.
+
+### Fixed
+
+- Tooltip `tooltipTheme="light"`: without a `--kc-text` token its text took the white of the dark
+  tooltip (white on white, e.g. on the maps); it now takes `--kc-text` or else the color of the
+  chart. A spec rejects CSS-wide keywords as `var()` fallbacks of custom properties, the cause.
+- Period picker: a host that writes back the emitted `{ from, to }` no longer resets the picker, so
+  «Últimos 30 días» and «Últimos 90 días» stay pressed instead of turning into «Personalizado» with
+  the calendars open. A `PeriodChange` handed back keeps its `preset` and `shortcut`.
+
+### Breaking
+
+- None.
+
 ## [0.20.0] - 2026-12-15
 
 ### Added

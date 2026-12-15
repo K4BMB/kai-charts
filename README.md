@@ -96,6 +96,12 @@ tooltip per category. The core layouts are public API (see «Using the core with
 its legend; row groups, today, partial columns, low-count hatching (`counts` + `minCount`),
 totals, row sorting, a sticky label column and one tab stop with arrow keys.
 
+**Today, shortcuts and bounds; horizontal waterfall (v0.21).** `kc-period-picker` / `PeriodPicker`
+gains the chips «Hoy», «Ayer» and «Últimos 7 días» (`presets`), chips of your own
+(`customPresets`) and `min` / `max`, which keep chips, arrows and calendar days inside your data.
+`kc-waterfall-chart` / `WaterfallChart` takes `orientation="horizontal"` for long step names, and
+every `tooltipRows` receives the `index` of the category, step or point it describes.
+
 **One theme, stable parts, a gauge and table search (v0.17).** `provideKaiCharts({ theme: 'soft' })`
 (or `<KaiChartsProvider config={{ theme }}>`) gives the whole app one look from public `--kc-*`
 tokens and a few input defaults; every piece carries a stable `data-kc-part` name (`KC_PARTS`) to
