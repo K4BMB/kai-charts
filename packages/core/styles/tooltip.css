@@ -28,6 +28,14 @@
   pointer-events: none;
 }
 
+/* `tooltipTheme="light"`: the surface color, the text color, a hairline and a soft shadow. */
+.kc-tooltip--light {
+  --kc-tooltip-bg: var(--kc-surface, #ffffff);
+  --kc-tooltip-text: var(--kc-text, inherit);
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.1);
+}
+
 .kc-tooltip--right {
   transform: translate(8px, -50%);
 }

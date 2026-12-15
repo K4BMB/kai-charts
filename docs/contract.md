@@ -2215,3 +2215,51 @@ inputs are added; the changes of default are listed under «Changed defaults» a
 - New block **Medidor**: «Precisión de la carga» and «Dos en una fila del teléfono».
 - Playground: table «Buscador», «Resaltar», barras en «Km» y «Margen»; KPI, lists and ring with the
   new options; new «Medidor» sandbox.
+
+## Theming, part 4: calendar, tooltip, tables and map scale; forecast, annotations and KPI trend (v0.18)
+
+Fourth slice of the customisation request (calendar, tooltip, tables, map) plus the three chart
+requests that waited behind it (dashed series and forecast, annotations, KPI sparkline and goal).
+Only optional inputs are added; without them every DOM and layout stays as in 0.17 (tested with
+`className` and `getAttribute('style') === null`, and with `JSON.stringify` of the layouts).
+
+### Calendar (`kc-month-calendar` / `MonthCalendar`)
+
+| Input                       | Type                          | Token / class                                             | Default           |
+| --------------------------- | ----------------------------- | --------------------------------------------------------- | ----------------- |
+| `cellSize` (px)             | `number`                      | `--kc-calendar-cell-size` (min height of a day)           | 44                |
+| `dayRadius` (px)            | `number`                      | `--kc-calendar-day-radius` (corners of a day)             | `--kc-radius` (6) |
+| `todayStyle`                | `'ring' \| 'filled'`          | `.kc-calendar--today-filled`                              | `'ring'`          |
+| `navStyle`                  | `'filled' \| 'ghost'`         | `.kc-calendar--nav-ghost`                                 | `'filled'`        |
+| `navSize` (px)              | `number`                      | `--kc-calendar-nav-size`                                  | 32                |
+| `dotSize` (px)              | `number`                      | `--kc-calendar-dot-size`                                  | 6                 |
+| `titleSize` / `weekdaySize` | `number` (px)                 | `--kc-calendar-title-size` / `--kc-calendar-weekday-size` | 1.05em / 0.85em   |
+| `legendPosition`            | `'bottom' \| 'top' \| 'none'` | `.kc-calendar--legend-top` (legend before the grid)       | `'bottom'`        |
+| `showTotals`                | `boolean`                     | — (omits `.kc-calendar__legend-total`)                    | `true`            |
+
+- `todayStyle="filled"` paints today's number like a selected day (`--kc-color-1` on
+  `--kc-surface`) instead of the 1.5 px ring; a selected day keeps its own style.
+- `navStyle="ghost"` draws the month buttons without background (`--kc-color-1` text, 8 % hover).
+- `legendPosition="none"` equals `showLegend=false`; `'top'` renders the legend `<ul>` before the
+  grid table (same DOM otherwise). Tokens also read `--kc-calendar-number-size` (26) for the
+  number pill.
+- Tests (both renderers): (1) without inputs the root has `class="kc-chart kc-calendar"` and no
+  `style`; (2) `cellSize=36 dayRadius=8 navSize=28 dotSize=5 titleSize=15 weekdaySize=11` write
+  the six tokens with `px`; (3) `todayStyle="filled"` adds `kc-calendar--today-filled`;
+  (4) `navStyle="ghost"` adds `kc-calendar--nav-ghost`; (5) `legendPosition="top"` puts the
+  legend before the table and adds `kc-calendar--legend-top`; `'none'` removes it;
+  (6) `showTotals=false` renders no `.kc-calendar__legend-total`.
+- Core: `CalendarTodayStyle`, `CalendarNavStyle`, `CalendarLegendPosition`.
+
+### Tooltip theme (every chart with a tooltip)
+
+| Input / key                                                               | Type                | Token / class                                   | Default              |
+| ------------------------------------------------------------------------- | ------------------- | ----------------------------------------------- | -------------------- |
+| `tooltipTheme` (bar, line, ring, waterfall, funnel, maps, gauge)          | `'dark' \| 'light'` | `.kc-tooltip--light`                            | `'dark'`             |
+| `KcTheme.tooltipTheme`                                                    | `'dark' \| 'light'` | input default (like `legendPosition`)           | `'dark'`             |
+| `--kc-tooltip-radius` / `--kc-tooltip-padding` / `--kc-tooltip-font-size` | tokens (0.17)       | documented as the shape and type of the tooltip | 6 / 8 12 / font-size |
+
+- `light`: surface background (`--kc-surface`), text color, 1 px `--kc-border` and a soft
+  shadow; the opacity token still applies. The DOM of the tooltip does not change.
+- Tests: (1) default tooltip has no `kc-tooltip--light`; (2) `tooltipTheme="light"` adds it
+  (bar and line in both renderers); (3) the theme key sets the default and the input wins.

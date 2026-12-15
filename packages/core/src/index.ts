@@ -181,6 +181,9 @@ export {
   type CalendarEvent,
   type CalendarKind,
   type CalendarKindView,
+  type CalendarLegendPosition,
+  type CalendarNavStyle,
+  type CalendarTodayStyle,
   type MonthGrid,
   type MonthGridOptions,
 } from './calendar.js';

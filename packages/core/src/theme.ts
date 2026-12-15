@@ -1,5 +1,5 @@
 import type { LegendAlign, LegendMarker, LegendPosition } from './bar-chart.js';
-import type { BarFill } from './types.js';
+import type { BarFill, TooltipTheme } from './types.js';
 
 /**
  * App-wide look of kai-charts, in one object (`provideKaiCharts({ theme })` in Angular,
@@ -83,6 +83,8 @@ export interface KcTheme {
   legendPosition?: LegendPosition;
   legendAlign?: LegendAlign;
   legendMarker?: LegendMarker;
+  /** Tooltips: `dark` (default) or `light` (surface, text color, a hairline). */
+  tooltipTheme?: TooltipTheme;
 
   /**
    * Any other public token, written as is (with its unit): `{ '--kc-cell-bar-height': '4px',

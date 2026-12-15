@@ -1,5 +1,12 @@
 import { Tone, toneColor } from './tone.js';
 
+/** How today is marked: a 1.5 px ring around the number (default) or a filled number. */
+export type CalendarTodayStyle = 'ring' | 'filled';
+/** Month buttons: filled with `--kc-color-1` (default) or without background (`ghost`). */
+export type CalendarNavStyle = 'filled' | 'ghost';
+/** Where the legend goes: under the grid (default), above it, or nowhere. */
+export type CalendarLegendPosition = 'bottom' | 'top' | 'none';
+
 /** An event placed on a calendar day. `date` is ISO `YYYY-MM-DD` (local, no time zone math). */
 export interface CalendarEvent {
   date: string;

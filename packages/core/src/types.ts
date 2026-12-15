@@ -18,6 +18,9 @@ export interface ChartSeries {
 /** Bar fill: one solid color (default) or a gradient of the bar color. */
 export type BarFill = 'solid' | 'gradient';
 
+/** Tooltip look: `dark` (default) or `light` (the surface color with a hairline). */
+export type TooltipTheme = 'dark' | 'light';
+
 /** A gradient of the bar color: from a light start (`from` opacity) to its end (`to`). */
 export interface BarGradient {
   /** `along` (default): from the base of the bar to its end; `across`: from side to side. */
