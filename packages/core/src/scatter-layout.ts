@@ -395,7 +395,7 @@ export function computeScatterLayout(o: ScatterLayoutOptions): ScatterLayout {
         x1: plot.x,
         x2: round2(plot.x + plot.w),
         textX: round2(plot.x + plot.w),
-        textY: round2(y - 4),
+        textY: round2(y - 6),
       });
     }
   }
