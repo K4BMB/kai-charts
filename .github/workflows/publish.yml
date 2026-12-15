@@ -54,7 +54,7 @@ jobs:
           for name in kai-charts-core kai-charts kai-charts-react; do
             file=$(ls "$RUNNER_TEMP/packs/$name"-[0-9]*.tgz)
             version=$(tar -xOzf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
-            if npm view "$name@$version" version >/dev/null 2>&1; then
+            if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
               echo "$name@$version is already on npm, skipping"
             else
               npm publish "$file" --access public --tag "$DIST_TAG"
