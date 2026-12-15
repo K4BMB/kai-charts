@@ -35,6 +35,16 @@
   fill: var(--kc-annotation-color, currentColor);
 }
 
+/* `×2` beside a flag that groups several notes. */
+.kc-annotation__count {
+  fill: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-annotation-font-size, 10px);
+  font-weight: 600;
+  text-anchor: start;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
 .kc-annotation:hover .kc-annotation__number,
 .kc-annotation:focus-visible .kc-annotation__number {
   fill: var(--kc-surface, #fff);

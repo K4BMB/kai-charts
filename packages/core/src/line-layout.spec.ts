@@ -1,4 +1,5 @@
-import { LineLayoutOptions, computeLineLayout, linePath } from './line-layout.js';
+import { LineLayoutOptions, computeLineLayout, hasForecast, linePath } from './line-layout.js';
+import { forecastLegendItem, partialLegendItem } from './partial.js';
 
 const format = (value: number) => String(value);
 
@@ -181,5 +182,50 @@ describe('dash and forecast (C2)', () => {
     expect(l.series[0].dash).toBe('dashed');
     expect(l.series[1].forecastFrom).toBeNull();
     expect(l.series[1].forecastD).toBeNull();
+  });
+});
+
+describe('partial and projection in the legend and the end label (C2.1)', () => {
+  const days = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
+  const acc = [260, 590, 940, 1290, 1640, 1990];
+
+  it('the end label of a projected last point says «(proyectado)», in value and both modes', () => {
+    const base = options({
+      categories: days,
+      series: [
+        { index: 0, name: 'Registrados', color: 'red', data: acc, forecastFrom: 4 },
+        { index: 1, name: 'Meta', color: 'blue', data: acc.map((v) => v + 100), dash: 'dashed' },
+      ],
+      showEndValues: true,
+    });
+    const value = computeLineLayout(base);
+    expect(value.endLabels.map((e) => e.text)).toEqual(['1990 (proyectado)', '2090']);
+    const both = computeLineLayout({ ...base, endLabel: 'both' });
+    expect(both.endLabels[0].text).toBe('Registrados · 1990 (proyectado)');
+    // The right margin leaves room for the suffix: the label stays inside the width.
+    expect(both.endLabels[0].x).toBeLessThan(both.width);
+    const custom = computeLineLayout({ ...base, forecastLabel: 'Estimado' });
+    expect(custom.endLabels[0].text).toBe('1990 (estimado)');
+  });
+
+  it('hasForecast only when a series projects inside the categories', () => {
+    expect(hasForecast([{ forecastFrom: 4 }], 6)).toBe(true);
+    expect(hasForecast([{ forecastFrom: 9 }], 6)).toBe(false);
+    expect(hasForecast([{}], 6)).toBe(false);
+  });
+
+  it('the partial and projection legend items are told apart from a dashed series', () => {
+    expect(partialLegendItem('Parcial', 'dashed-hollow')).toEqual({
+      name: 'Parcial',
+      color: 'currentColor',
+      shape: 'dashed-hollow',
+      info: true,
+    });
+    expect(forecastLegendItem('Proyección')).toEqual({
+      name: 'Proyección',
+      color: 'currentColor',
+      shape: 'dotted-hollow',
+      info: true,
+    });
   });
 });

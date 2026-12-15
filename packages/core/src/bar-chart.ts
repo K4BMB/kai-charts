@@ -10,9 +10,10 @@ export interface LegendItem {
   hidden?: boolean;
   /**
    * Swatch: a bar marker (`tick` or `diamond`), the partial categories (`hatch` for bars,
-   * `dashed` for lines); a square otherwise.
+   * `dashed-hollow` for lines: dashed with a hollow dot, like the stroke), a `dashed`/`dotted`
+   * series, the projection (`dotted-hollow`); a square otherwise.
    */
-  shape?: 'tick' | 'diamond' | 'hatch' | 'dashed' | 'dotted';
+  shape?: 'tick' | 'diamond' | 'hatch' | 'dashed' | 'dotted' | 'dashed-hollow' | 'dotted-hollow';
   /** Informative entry (e.g. «Parcial»): drawn, but it does not toggle anything. */
   info?: boolean;
 }

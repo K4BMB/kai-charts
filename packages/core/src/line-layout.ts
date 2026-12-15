@@ -233,10 +233,15 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const endMode = resolveEndLabelMode(o, series, format, valueFont);
   const endText = (name: string, value: string) =>
     endMode === 'name' ? name : endMode === 'both' ? `${name} · ${value}` : value;
+  const forecastLabel = o.forecastLabel ?? 'Proyectado';
   const endLabelTexts = o.showEndValues
     ? series.map((s) => {
         const last = [...s.data].reverse().find(isFiniteValue);
-        return last === undefined ? '' : endText(s.name, format(last));
+        const projected =
+          s.forecastFrom !== undefined && Number.isFinite(s.forecastFrom) && s.forecastFrom < n;
+        return last === undefined
+          ? ''
+          : endText(s.name, format(last)) + (projected ? ` (${forecastLabel.toLowerCase()})` : '');
       })
     : [];
   let left = showValueAxis ? maxWidth(tickLabels, fontSize) + TICK_GAP + 2 : PAD;
@@ -269,7 +274,6 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const baselineY = yFor(clamp(0, domain.min, domain.max));
 
   // 4. Series paths and points
-  const forecastLabel = o.forecastLabel ?? 'Proyectado';
   const shapes: LineSeriesShape[] = series.map((s) => {
     const rawForecast = s.forecastFrom;
     const forecastFrom =
@@ -503,12 +507,14 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     kept.forEach(({ s, last }, i) => {
       const y = round2(ys[i]);
       const x = round2(last.x + pointRadius + 4);
+      // A projected last point says so: `Registrados · 2.144 (proyectado)` (C2.1).
+      const suffix = last.forecast ? ` (${forecastLabel.toLowerCase()})` : '';
       endLabels.push({
         key: `e${s.seriesIndex}`,
         x,
         y,
         anchor: 'start',
-        text: endText(s.name, last.valueLabel),
+        text: endText(s.name, last.valueLabel) + suffix,
       });
       if (Math.abs(y - last.y) > 4) {
         endGuides.push({
@@ -578,6 +584,19 @@ export function spreadPositions(
     }
   }
   return clusters.flatMap((c) => Array.from({ length: c.count }, (_, i) => c.start + i * gap));
+}
+
+/** True when a series projects (`forecastFrom` inside the categories): the legend says «Proyección». */
+export function hasForecast(
+  series: readonly { forecastFrom?: number }[],
+  categoryCount: number,
+): boolean {
+  return series.some(
+    (s) =>
+      s.forecastFrom !== undefined &&
+      Number.isFinite(s.forecastFrom) &&
+      s.forecastFrom < categoryCount,
+  );
 }
 
 /** Tooltip row name of a projected point: `Proyectado` alone, `Nombre · Proyectado` with several series. */

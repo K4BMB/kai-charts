@@ -69,6 +69,7 @@ export {
   END_LABEL_AUTO_SHARE,
   computeLineLayout,
   forecastRowName,
+  hasForecast,
   linePath,
   lineSegments,
   resolveEndLabelMode,
@@ -111,6 +112,7 @@ export {
   ANNOTATION_RADIUS,
   ANNOTATION_ROOM,
   annotationListItems,
+  mostSeriousTone,
   layoutAnnotations,
   resolveAnnotationIndex,
   type AnnotationFlag,
@@ -147,6 +149,7 @@ export {
   partialTooltipRow,
   resolvePartialFrom,
   type PartialPattern,
+  forecastLegendItem,
 } from './partial.js';
 export {
   buildRankingRows,

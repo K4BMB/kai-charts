@@ -2449,3 +2449,27 @@ string`. Replaces the text of each legend item; the swatch and the toggle stay. 
 - `valueFormat` (month calendar): `ValueFormat` for the legend totals (`1.500` / `1500 Bs`).
 - Tests: `formats.spec` in Angular and React (legend text per index, ring without value span,
   tooltip with an added `Total` row, calendar total formatted).
+
+### Annotations: click index, flag numbers and group tone (C3.1)
+
+- `annotationClick` / `onAnnotationClick` emit `index` = position of the flag's **first note in
+  `annotations`** (`AnnotationFlag.firstIndex`; every position in `AnnotationFlag.indices`). Before
+  0.19 it was the category index — a defect against `ItemClickEvent`.
+- Flags are numbered **per flag** (1 to N in category order; `AnnotationFlag.number` = `text`). A
+  grouped flag adds `text.kc-annotation__count` («×2») beside the number. The printed list repeats
+  the flag number on every note of that flag (`annotationListItems(...).number`) and carries the
+  note's input position (`.index`).
+- A grouped flag takes the most serious tone: `danger` > `warning` > `info` > `neutral`
+  (`mostSeriousTone`).
+
+### Partial and projection in the legend and the end label (C2.1)
+
+- Lines: the «Parcial» legend item uses `shape: 'dashed-hollow'` (dashed with a hollow dot, like
+  the stroke); a `dash: 'dashed'` series keeps the plain `dashed` swatch, so the two differ.
+- With `forecastFrom` inside the categories the legend adds an informative item «Proyección»
+  (`KcTexts.projectionLabel`, `shape: 'dotted-hollow'`, `forecastLegendItem`). `hasForecast(series,
+categoryCount)` tells when. `showLegend="auto"` counts it.
+- `showEndValues`: a projected last point ends with «(proyectado)» (`forecastLabel` in lower case),
+  in `value`, `both` and `auto` modes; the right margin reserves the room.
+- New `LegendItem.shape` values: `'dashed-hollow' | 'dotted-hollow'` (`.kc-legend__swatch--dashed-hollow`,
+  `--dotted-hollow`).

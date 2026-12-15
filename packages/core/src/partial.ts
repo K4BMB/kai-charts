@@ -22,8 +22,16 @@ export function resolvePartialFrom(
 }
 
 /** Legend entry of the partial categories: hatched (bars) or dashed (lines); not a toggle. */
-export function partialLegendItem(label: string, shape: 'hatch' | 'dashed'): LegendItem {
+export function partialLegendItem(
+  label: string,
+  shape: 'hatch' | 'dashed' | 'dashed-hollow',
+): LegendItem {
   return { name: label, color: 'currentColor', shape, info: true };
+}
+
+/** Informative legend item of the projection (`forecastFrom`): dotted with a hollow dot. */
+export function forecastLegendItem(label: string): LegendItem {
+  return { name: label, color: 'currentColor', shape: 'dotted-hollow', info: true };
 }
 
 /** Tooltip row of a partial category: `Estado = Parcial · corte 14:00`. */

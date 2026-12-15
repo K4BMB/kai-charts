@@ -27,11 +27,16 @@ export interface AnnotationFlag {
   r: number;
   /** Thin vertical line across the plot (horizontal bars: across the band, drawn horizontally). */
   line: { x1: number; y1: number; x2: number; y2: number };
-  /** `①` style number: the flag number, or the count when several notes share the category. */
+  /** The flag number (1-based, in category order) as drawn: `3`. */
   text: string;
-  /** Running number of the first note in the flag (1-based). */
+  /** The flag number (1-based, in category order); the list repeats it on every note. */
   number: number;
+  /** Position in the `annotations` input of the first note of the flag (what the click emits). */
+  firstIndex: number;
+  /** Positions in `annotations` of every note of the flag. */
+  indices: number[];
   items: ChartAnnotation[];
+  /** Color of the most serious tone among the notes (`danger` > `warning` > `info` > `neutral`). */
   color: string;
   /** `9 dic: Falla del lector…` (several: `9 dic: 2 notas — A; B`). */
   ariaLabel: string;
@@ -73,18 +78,20 @@ export function layoutAnnotations(
   categories: readonly string[],
   o: AnnotationLayoutOptions,
 ): AnnotationLayout {
-  const byIndex = new Map<number, ChartAnnotation[]>();
+  const byIndex = new Map<number, { items: ChartAnnotation[]; indices: number[] }>();
   const unmatched: ChartAnnotation[] = [];
-  for (const a of annotations) {
+  annotations.forEach((a, position) => {
     const i = resolveAnnotationIndex(a.category, categories);
     if (i === null) {
       unmatched.push(a);
-      continue;
+      return;
     }
-    const list = byIndex.get(i);
-    if (list) list.push(a);
-    else byIndex.set(i, [a]);
-  }
+    const group = byIndex.get(i);
+    if (group) {
+      group.items.push(a);
+      group.indices.push(position);
+    } else byIndex.set(i, { items: [a], indices: [position] });
+  });
   if (unmatched.length && (o.warn ?? isDevelopment())) {
     console.warn(
       `kai-charts: ${unmatched.length} annotation(s) point to no category: ${unmatched
@@ -96,10 +103,10 @@ export function layoutAnnotations(
   let number = 1;
   const { plot } = o;
   for (const index of [...byIndex.keys()].sort((a, b) => a - b)) {
-    const items = byIndex.get(index)!;
+    const { items, indices } = byIndex.get(index)!;
     const center = o.centers[index] ?? 0;
-    const text = items.length > 1 ? String(items.length) : String(number);
-    const color = toneColor(items[0].tone ?? 'neutral');
+    const text = String(number);
+    const color = toneColor(mostSeriousTone(items));
     const category = categories[index];
     const ariaLabel =
       items.length === 1
@@ -116,6 +123,8 @@ export function layoutAnnotations(
           line: { x1: plot.x, y1: center, x2: plot.x + plot.w, y2: center },
           text,
           number,
+          firstIndex: indices[0],
+          indices,
           items,
           color,
           ariaLabel,
@@ -130,20 +139,40 @@ export function layoutAnnotations(
           line: { x1: center, y1: plot.y, x2: center, y2: plot.y + plot.h },
           text,
           number,
+          firstIndex: indices[0],
+          indices,
           items,
           color,
           ariaLabel,
         };
     flags.push(flag);
-    number += items.length;
+    number += 1;
   }
   return { flags, unmatched };
 }
 
-/** Lines of the printed list under a chart: `① 9 dic · Falla del lector…`. */
+const TONE_RANK: Record<string, number> = { danger: 3, warning: 2, info: 1, neutral: 0 };
+
+/** The most serious tone among the notes: `danger` > `warning` > `info` > `neutral`. */
+export function mostSeriousTone(items: readonly ChartAnnotation[]): Tone {
+  let best: Tone = 'neutral';
+  for (const a of items) {
+    const tone = a.tone ?? 'neutral';
+    if ((TONE_RANK[tone] ?? 0) > (TONE_RANK[best] ?? 0)) best = tone;
+  }
+  return best;
+}
+
+/**
+ * Lines of the printed list under a chart: `③ 9 dic · Falla del lector…`. Every note repeats the
+ * number of its flag, so the reader matches lines and flags; `index` is the position in the
+ * `annotations` input.
+ */
 export function annotationListItems(flags: readonly AnnotationFlag[]): {
   key: string;
   number: number;
+  /** Position of the note in the `annotations` input. */
+  index: number;
   category: string;
   label: string;
   detail?: string;
@@ -154,7 +183,8 @@ export function annotationListItems(flags: readonly AnnotationFlag[]): {
     flag.items.forEach((a, i) => {
       items.push({
         key: `${flag.key}-${i}`,
-        number: flag.number + i,
+        number: flag.number,
+        index: flag.indices[i],
         category: flag.category,
         label: a.label,
         ...(a.detail ? { detail: a.detail } : {}),

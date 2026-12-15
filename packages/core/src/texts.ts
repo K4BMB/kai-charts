@@ -47,6 +47,8 @@ export interface KcTexts {
   /** Gauge: said after a value below `min`. */
   belowMin: string;
   projectedLabel: string;
+  /** Legend item of the projection (`forecastFrom`): `Proyección`. */
+  projectionLabel: string;
   /** Tooltip row of a reference band (`Banda = 90 – 110`). */
   bandLabel: string;
   // Funnel
@@ -147,6 +149,7 @@ export const KC_TEXTS: KcTexts = {
   aboveMax: 'por encima del máximo',
   belowMin: 'por debajo del mínimo',
   projectedLabel: 'Proyectado',
+  projectionLabel: 'Proyección',
   bandLabel: 'Banda',
   stepHeader: 'Paso',
   fromStartHeader: 'Del inicio',
