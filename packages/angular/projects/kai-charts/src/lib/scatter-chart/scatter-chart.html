@@ -70,6 +70,46 @@
           </text>
         }
       </g>
+      <g
+        class="kc-scatter__points"
+        role="group"
+        tabindex="0"
+        [attr.aria-label]="label() || null"
+        [attr.aria-activedescendant]="activeKey() ? 'kc-scatter-' + activeKey() : null"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+        (keydown)="onKeydown($event)"
+      >
+        @for (p of l.points; track p.key) {
+          @if (p.d) {
+            <path
+              data-kc-part="point"
+              class="kc-scatter__point kc-scatter__point--clickable"
+              [class.kc-scatter__point--active]="p.key === activeKey()"
+              [attr.id]="'kc-scatter-' + p.key"
+              [attr.d]="p.d"
+              [style.fill]="p.color"
+              [attr.data-series]="p.seriesIndex"
+              role="img"
+              [attr.aria-label]="p.ariaLabel"
+            />
+          } @else {
+            <circle
+              data-kc-part="point"
+              class="kc-scatter__point kc-scatter__point--clickable"
+              [class.kc-scatter__point--active]="p.key === activeKey()"
+              [attr.id]="'kc-scatter-' + p.key"
+              [attr.cx]="p.x"
+              [attr.cy]="p.y"
+              [attr.r]="p.r"
+              [style.fill]="p.color"
+              [attr.data-series]="p.seriesIndex"
+              role="img"
+              [attr.aria-label]="p.ariaLabel"
+            />
+          }
+        }
+      </g>
       @for (m of l.medians; track m.key) {
         <line
           data-kc-part="median"
@@ -111,46 +151,6 @@
           {{ r.text }}
         </text>
       }
-      <g
-        class="kc-scatter__points"
-        role="group"
-        tabindex="0"
-        [attr.aria-label]="label() || null"
-        [attr.aria-activedescendant]="activeKey() ? 'kc-scatter-' + activeKey() : null"
-        (focus)="onFocus()"
-        (blur)="onBlur()"
-        (keydown)="onKeydown($event)"
-      >
-        @for (p of l.points; track p.key) {
-          @if (p.d) {
-            <path
-              data-kc-part="point"
-              class="kc-scatter__point kc-scatter__point--clickable"
-              [class.kc-scatter__point--active]="p.key === activeKey()"
-              [attr.id]="'kc-scatter-' + p.key"
-              [attr.d]="p.d"
-              [style.fill]="p.color"
-              [attr.data-series]="p.seriesIndex"
-              role="img"
-              [attr.aria-label]="p.ariaLabel"
-            />
-          } @else {
-            <circle
-              data-kc-part="point"
-              class="kc-scatter__point kc-scatter__point--clickable"
-              [class.kc-scatter__point--active]="p.key === activeKey()"
-              [attr.id]="'kc-scatter-' + p.key"
-              [attr.cx]="p.x"
-              [attr.cy]="p.y"
-              [attr.r]="p.r"
-              [style.fill]="p.color"
-              [attr.data-series]="p.seriesIndex"
-              role="img"
-              [attr.aria-label]="p.ariaLabel"
-            />
-          }
-        }
-      </g>
     </svg>
     <kc-tooltip
       [state]="tooltip()"

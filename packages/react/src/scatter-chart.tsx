@@ -441,51 +441,6 @@ export function ScatterChart({
                 </text>
               ))}
             </g>
-            {l.medians.map((m) => [
-              <line
-                key={m.key}
-                data-kc-part="median"
-                className="kc-scatter__median"
-                x1={m.x1}
-                y1={m.y}
-                x2={m.x2}
-                y2={m.y}
-                style={{ stroke: m.color }}
-              />,
-              <text
-                key={`${m.key}-t`}
-                data-kc-part="median-label"
-                className="kc-scatter__median-label"
-                x={m.textX}
-                y={m.textY}
-                style={{ fill: m.color }}
-              >
-                {m.text}
-              </text>,
-            ])}
-            {l.referenceLines.map((r) => [
-              <line
-                key={r.key}
-                data-kc-part="reference-line"
-                className="kc-reference"
-                x1={r.x1}
-                y1={r.y1}
-                x2={r.x2}
-                y2={r.y2}
-                style={{ stroke: r.color }}
-              />,
-              <text
-                key={`${r.key}-t`}
-                data-kc-part="reference-label"
-                className="kc-reference__label"
-                x={r.textX}
-                y={r.textY}
-                textAnchor={r.anchor}
-                style={{ fill: r.color }}
-              >
-                {r.text}
-              </text>,
-            ])}
             <g
               className="kc-scatter__points"
               role="group"
@@ -532,6 +487,51 @@ export function ScatterChart({
                 );
               })}
             </g>
+            {l.medians.map((m) => [
+              <line
+                key={m.key}
+                data-kc-part="median"
+                className="kc-scatter__median"
+                x1={m.x1}
+                y1={m.y}
+                x2={m.x2}
+                y2={m.y}
+                style={{ stroke: m.color }}
+              />,
+              <text
+                key={`${m.key}-t`}
+                data-kc-part="median-label"
+                className="kc-scatter__median-label"
+                x={m.textX}
+                y={m.textY}
+                style={{ fill: m.color }}
+              >
+                {m.text}
+              </text>,
+            ])}
+            {l.referenceLines.map((r) => [
+              <line
+                key={r.key}
+                data-kc-part="reference-line"
+                className="kc-reference"
+                x1={r.x1}
+                y1={r.y1}
+                x2={r.x2}
+                y2={r.y2}
+                style={{ stroke: r.color }}
+              />,
+              <text
+                key={`${r.key}-t`}
+                data-kc-part="reference-label"
+                className="kc-reference__label"
+                x={r.textX}
+                y={r.textY}
+                textAnchor={r.anchor}
+                style={{ fill: r.color }}
+              >
+                {r.text}
+              </text>,
+            ])}
           </svg>
           <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
