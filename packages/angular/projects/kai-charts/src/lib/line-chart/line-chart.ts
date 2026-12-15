@@ -38,6 +38,7 @@ import {
   toLegendItems,
   toggleHidden,
   type TooltipTheme,
+  forecastRowName,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -234,6 +235,7 @@ export class KcLineChart {
       consecutiveAlert: this.consecutiveAlert(),
       partialFrom: this.partialFrom(),
       partialLabel: this.partialLabel(),
+      forecastLabel: this.config.texts.projectedLabel,
       fontSize: this.tickFontSize() ?? this.fonts().tick,
       valueFontSize: Math.max(
         this.valueFontSize() ?? this.fonts().value,
@@ -286,7 +288,22 @@ export class KcLineChart {
         ? [partialTooltipRow(this.layout().partialLabel, this.config.texts.partialRowName)]
         : []),
     ];
-    this.tooltip.set(extra.length ? { ...tip, rows: [...tip.rows, ...extra] } : tip);
+    // A projected point says so in its own row: `Proyectado = 2.690` (several series: `Nombre · Proyectado`).
+    const rows = point.forecast
+      ? tip.rows.map((row) =>
+          row.active
+            ? {
+                ...row,
+                name: forecastRowName(
+                  row.name,
+                  this.config.texts.projectedLabel,
+                  this.series().length,
+                ),
+              }
+            : row,
+        )
+      : tip.rows;
+    this.tooltip.set(extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip);
   }
 
   protected hideTooltip(): void {

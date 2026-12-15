@@ -45,6 +45,7 @@ import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
               [class.kc-legend__swatch--diamond]="item.shape === 'diamond'"
               [class.kc-legend__swatch--hatch]="item.shape === 'hatch'"
               [class.kc-legend__swatch--dashed]="item.shape === 'dashed'"
+              [class.kc-legend__swatch--dotted]="item.shape === 'dotted'"
               [style.background]="item.color"
               aria-hidden="true"
             ></span>

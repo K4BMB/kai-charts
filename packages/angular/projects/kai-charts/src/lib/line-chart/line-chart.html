@@ -93,15 +93,35 @@
             [attr.data-series]="s.seriesIndex"
           />
         }
+        @if (s.forecastAreaD) {
+          <path
+            data-kc-part="area"
+            class="kc-area kc-area--forecast"
+            [attr.d]="s.forecastAreaD"
+            [style.fill]="s.color"
+            [attr.data-series]="s.seriesIndex"
+          />
+        }
       }
       @for (s of l.series; track s.key) {
         <path
           data-kc-part="line"
           class="kc-line"
+          [class.kc-line--dashed]="s.dash === 'dashed'"
+          [class.kc-line--dotted]="s.dash === 'dotted'"
           [attr.d]="s.d"
           [style.stroke]="s.color"
           [attr.data-series]="s.seriesIndex"
         />
+        @if (s.forecastD) {
+          <path
+            data-kc-part="line"
+            class="kc-line kc-line--forecast"
+            [attr.d]="s.forecastD"
+            [style.stroke]="s.color"
+            [attr.data-series]="s.seriesIndex"
+          />
+        }
         @if (s.partialD) {
           <path
             data-kc-part="line"
@@ -122,11 +142,12 @@
             class="kc-point"
             [class.kc-point--outside]="highlightOutside() && p.outside"
             [class.kc-point--partial]="p.partial"
+            [class.kc-point--forecast]="p.forecast"
             [attr.cx]="p.x"
             [attr.cy]="p.y"
             [attr.r]="highlightOutside() && p.outside ? pointRadius() + 1.5 : pointRadius()"
-            [style.fill]="p.partial ? null : p.color"
-            [style.stroke]="p.partial ? p.color : null"
+            [style.fill]="p.partial || p.forecast ? null : p.color"
+            [style.stroke]="p.partial || p.forecast ? p.color : null"
             [attr.data-series]="p.seriesIndex"
             [attr.data-category]="p.categoryIndex"
             role="img"
