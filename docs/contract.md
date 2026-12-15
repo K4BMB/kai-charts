@@ -2026,3 +2026,192 @@ Only optional inputs are added; the one default that changes is listed under «C
 - Playground: bars and lines «Posición / Alineación / Marcador de la leyenda», «Letra de los ejes /
   de los valores en px»; lines «Automático según el ancho»; table «Columnas fijas», «Formato del
   CSV», «Quién arma el archivo».
+
+## Theming, part 3: theme, public parts, compact KPI, lists, ring, gauge and table search (v0.17)
+
+Third slice of the customisation request (theme provider, KPI, lists, ring) plus the second
+reporting batch of the other team (table search, bar in a cell, stable parts, gauge). Only optional
+inputs are added; the changes of default are listed under «Changed defaults» and «Breaking».
+
+### Theme — `provideKaiCharts({ theme })`, `<KaiChartsProvider config={{ theme }}>`
+
+- `theme` is a `KcTheme` object or the name of a preset (`'soft'`). Nested providers merge it by key
+  (`mergeTheme`; `gradient` merges too). Without a theme nothing changes.
+- **Style keys** become the public `--kc-*` tokens on the root of every component (`themeStyle`;
+  `themeCss` gives the same as a CSS declaration list for HTML strings and PDFs). Numbers are px.
+
+| Key                                                                                 | Token                                                                                                                             |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `fontFamily`, `fontSize`                                                            | `--kc-font-family`, `--kc-font-size`                                                                                              |
+| `tickFontSize`, `valueFontSize`, `legendFontSize`, `tooltipFontSize`                | `--kc-tick-font-size`, `--kc-value-font-size`, `--kc-legend-font-size`, `--kc-tooltip-font-size`                                  |
+| `fontWeightStrong`                                                                  | `--kc-font-weight-strong` (KPI value, ring center; 700)                                                                           |
+| `palette` (up to 10)                                                                | `--kc-color-1` … `--kc-color-10`                                                                                                  |
+| `success`, `warning`, `danger`, `info`, `positive`, `negative`                      | `--kc-success` … `--kc-negative`                                                                                                  |
+| `text`, `muted`, `tickColor`, `axis`, `grid`, `border`, `surface`, `track`, `focus` | `--kc-text`, `--kc-muted`, `--kc-tick-color`, `--kc-axis`, `--kc-grid`, `--kc-border`, `--kc-surface`, `--kc-track`, `--kc-focus` |
+| `radius`                                                                            | `--kc-radius`                                                                                                                     |
+| `lineWidth`, `lineShadow`, `areaOpacity`                                            | `--kc-line-width`, `--kc-line-shadow` (CSS `filter`), `--kc-area-opacity`                                                         |
+| `gridDash`, `axisWidth`                                                             | `--kc-grid-dash`, `--kc-axis-width`                                                                                               |
+| `gradient: { from, to }`                                                            | `--kc-gradient-from-opacity`, `--kc-gradient-to-opacity`                                                                          |
+| `legendMarkerSize`, `legendGap`                                                     | `--kc-legend-marker-size`, `--kc-legend-gap`                                                                                      |
+| `tooltipBg`, `tooltipText`, `tooltipOpacity`, `tooltipRadius`, `tooltipPadding`     | `--kc-tooltip-bg`, `--kc-tooltip-text`, `--kc-tooltip-opacity`, `--kc-tooltip-radius`, `--kc-tooltip-padding`                     |
+
+- `tokens` passes any other public token through the provider, as is (`{ '--kc-cell-bar-height':
+'4px', '--kc-gauge-track': '#e5e7eb' }`), after the named keys: every token of every component
+  can be set from the theme.
+- **Input defaults** that cannot be tokens because they change the layout: `showGrid`,
+  `showValueAxis`, `barRadius`, `fill` (bars), `barFill` (lists), `legendPosition`, `legendAlign`,
+  `legendMarker`.
+- **Precedence**: theme < component input < the element's own `style`. Angular: the host directive
+  `KcThemed` (exported) writes the tokens once; tokens that a component also binds from an input
+  fall back to the element's style and then to the theme (`KcThemed.token`), so a `null` input never
+  clears them. React: `useThemedStyle` (the component `style` wins) and `withTokens`.
+- **Preset `soft`** (`KC_THEME_SOFT`): no grid nor value axis, grey 12 px ticks (`#98a2b3`), bars
+  with 6 px corners and a gradient, gradient lists, 4 px lines with `drop-shadow(0 13px 10px rgb(0 0
+0 / 0.1))`, legend on top at the start with circles, a faint track (`rgb(152 162 179 / 0.15)`)
+  and a solid dark tooltip with 8 px corners.
+- Core: `KcTheme`, `KcThemeInput`, `KC_THEME_SOFT`, `KC_THEMES`, `resolveTheme`, `mergeTheme`,
+  `themeStyle`, `themeCss`, `inputTokens`; `KaiChartsDefaults.theme` (`{}`).
+- Table tokens: `--kc-table-header-bg` (header and fixed corner) and `--kc-table-row-hover`.
+
+### Stable parts — `data-kc-part`, `KC_PARTS`
+
+- Every component marks its pieces with `data-kc-part`: a public API since 0.17, like the tokens
+  (renamed or removed only in a major version, announced one minor version before). The `.kc-*`
+  classes stay internal.
+- The attribute is a space-separated list, like `part`: select with `~=`
+  (`[data-kc-part~="cell"]`). Table cells also carry `data-kc-column="<key>"`.
+- `KC_PARTS` (core) lists the parts of each component; `kcParts(attr)` splits the attribute. A test
+  per component in both renderers fails when a part appears undocumented or disappears.
+
+### Table search and a bar under the number (data table)
+
+| Input / output            | Type                                 | Default                      |
+| ------------------------- | ------------------------------------ | ---------------------------- |
+| `searchable`              | `boolean`                            | `false`                      |
+| `searchKeys`              | `string[]`                           | the `text` / `badge` columns |
+| `search` / `searchChange` | `string` (controlled)                | —                            |
+| `highlightMatches`        | `boolean`                            | `true`                       |
+| `DataTableColumn.bar`     | `boolean \| { max?, color?, tone? }` | —                            |
+| `DataTableColumn.toneFor` | `(value, row) => Tone \| undefined`  | —                            |
+
+- Search: case and accent insensitive, every word must start a word of the row in any order, numbers
+  ignore leading zeros («oficina 1» finds 01 and 10–19); the index is cached per `rows` array (5 000
+  rows: under 16 ms per key in the test, best of five runs; on the development laptop ≤ 4.5 ms per
+  key, and 14–34 ms for the very first search, which also warms up the JavaScript engine). The
+  status `N resultados` is announced (`aria-live`), Escape or «Limpiar» clears. Totals `auto` follow
+  the search (`totalFiltered`); the export event carries the search and the filtered rows. Core:
+  `normalizeSearchText`, `filterDataTableRows`, `highlightDataTableText`.
+- `bar`: a thin decorative bar under the number (`aria-hidden`), 0–100 for `percent`, else 0 to
+  `max` or the column maximum; `toneFor` decides its traffic light. CSV, mirror table and sorting
+  keep the number.
+- Texts: `searchPlaceholder`, `searchLabel`, `searchResults`, `noResults`, `clearSearch`,
+  `totalFiltered`, `totalAll`, `pageRangeFiltered`.
+
+### Compact KPI and its sizes (`kc-kpi-card` / `KpiCard`)
+
+| Input                                       | Type                             | Token                                                                | Default                                           |
+| ------------------------------------------- | -------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------- |
+| `variant`                                   | `'plain' \| 'card' \| 'compact'` | —                                                                    | `'plain'`                                         |
+| `iconCircleSize` (px)                       | `number`                         | `--kc-kpi-icon-circle-size`                                          | 48 (compact 46)                                   |
+| `iconSize` (px)                             | `number`                         | `--kc-kpi-icon-size`                                                 | 22                                                |
+| `accentSurface`                             | `string`                         | `--kc-kpi-accent-surface`                                            | the accent at 12 %                                |
+| `labelSize` / `valueSize` / `metaSize` (px) | `number`                         | `--kc-kpi-label-size` / `--kc-kpi-value-size` / `--kc-kpi-meta-size` | inherit / 1.7rem / inherit (compact 14 / 24 / 12) |
+| `truncate`                                  | `boolean`                        | —                                                                    | `true` in compact                                 |
+
+- `compact`: one row, the circle centered with the texts 16 px apart; `truncate` keeps the label
+  and the note in one line with «…» and puts the full text in `title`.
+- More tokens: `--kc-kpi-gap` (14, compact 16), `--kc-kpi-label-color`, `--kc-kpi-meta-color`
+  (both `--kc-muted`) and `--kc-kpi-value-color` (the text color).
+
+### Lists (`kc-ranking-list` / `RankingList`, `kc-progress-list` / `ProgressList`)
+
+| Input                                                         | Lists   | Token                                                                       | Default                                                 |
+| ------------------------------------------------------------- | ------- | --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `trackHeight` / `trackRadius` (px)                            | both    | `--kc-list-track-height` / `--kc-list-track-radius`                         | 6 / round                                               |
+| `labelSize` / `valueSize` / `sublabelSize` (px)               | both    | `--kc-list-label-size` / `--kc-list-value-size` / `--kc-list-sublabel-size` | inherit (sublabel 0.9em in rankings)                    |
+| `rowGapPx`                                                    | both    | `--kc-list-row-gap`                                                         | 16                                                      |
+| `dividers`                                                    | both    | —                                                                           | `true`                                                  |
+| `valueColor`                                                  | both    | —                                                                           | ranking `'text'`, progress `'row'`                      |
+| `rankStyle`                                                   | ranking | —                                                                           | `'circle'` (`'plain'`, `'none'`)                        |
+| `rankSize` (px), `rankFirstColor`, `rankColor`, `rankSurface` | ranking | `--kc-rank-size`, `--kc-rank-first-bg`, `--kc-rank-color`, `--kc-rank-bg`   | 24, the row color, the row color, the row color at 10 % |
+
+- More tokens: `--kc-list-label-weight` (600), `--kc-list-value-weight` (700), and for the rank
+  circle `--kc-rank-font-size` (0.85em), `--kc-rank-border` (1 px of the rank color at 35 %) and
+  `--kc-rank-first-text` (`--kc-surface`). The rank tokens also style the ranks of
+  `kc-ranking-table` (its defaults: 28 px, no border, 0.9em, the row color at 12 %), so one rule on
+  a container sets both.
+
+### Ring (`kc-ring-chart` / `RingChart`)
+
+| Input                                      | Type                            | Token                                           | Default                  |
+| ------------------------------------------ | ------------------------------- | ----------------------------------------------- | ------------------------ |
+| `startAngle` / `endAngle`                  | degrees from the top, clockwise | —                                               | `0` / `startAngle + 360` |
+| `trackColor`                               | `string`                        | `--kc-ring-track`                               | the ring color at 14 %   |
+| `trackOpacity`                             | `number` 0–1                    | —                                               | `0.14`                   |
+| `lineCap`                                  | `'round' \| 'butt'`             | `--kc-ring-line-cap`                            | `'round'`                |
+| `centerLabelSize` / `centerValueSize` (px) | `number`                        | `--kc-ring-label-size` / `--kc-ring-value-size` | inherit / 1.5rem         |
+| `centerValueColor`                         | `string`                        | `--kc-ring-value-color`                         | the text color           |
+| `legendPosition`                           | `'bottom' \| 'right' \| 'none'` | —                                               | `'bottom'`               |
+
+- `startAngle` / `endAngle` draw part of a ring (`-90` → `90` is a half ring); the track gets the
+  same length and start. Core: `RingLayoutOptions.startAngle/endAngle/trackColor/trackOpacity`,
+  `RingLayoutOptions.lineCap`, `RingLayout.partial/transform`, `RingShape.trackLength/trackStroke`.
+- Partial rings crop the drawing to their arcs (`viewBox`) and seat the center text on its base
+  (`centerBottom`, % of the drawing height). Their rings share 35 % of the radius instead of 55 %,
+  so the label, the value and the trend fit in half a circle (with three rings, the hole goes from
+  44 to 64 px in a 200 px ring). One ring keeps its 18 px; an explicit `thickness` wins.
+- The track follows `--kc-ring-track`, then the theme `--kc-track`, then the ring color at
+  `trackOpacity`. `--kc-ring-label-color` colors `centerLabel` (default `--kc-muted`).
+
+### Gauge — `kc-gauge-chart` / `GaugeChart`
+
+| Input / output                            | Type                                    | Default                            |
+| ----------------------------------------- | --------------------------------------- | ---------------------------------- |
+| `value`                                   | `number \| null`                        | — (`null`: «Sin datos»)            |
+| `min`, `max`                              | `number`                                | `0`, `100`                         |
+| `sweep`                                   | `180 \| 240`                            | `180`                              |
+| `bands`                                   | `{ from, to, label?, tone?, color? }[]` | none                               |
+| `target`                                  | `{ value, label? }`                     | —                                  |
+| `valueFormat` / `valueText`               | `ValueFormat` / `string`                | percent of 0–100 (`72,5%`)         |
+| `caption`                                 | `string`                                | —                                  |
+| `thickness`                               | `number` (px)                           | 10 % of the side                   |
+| `maxSizePx`                               | `number`                                | `280`                              |
+| `color`, `trackColor`                     | `string`                                | the band color, `--kc-gauge-track` |
+| `label`, `showTable`, `loading`, `locale` | as the other charts                     | —                                  |
+| `gaugeClick` / `onGaugeClick`             | `{ value, band }` / `(value, band)`     | —                                  |
+
+- The arc fills from `min` to the value with the color of its band; out of range it stops at the
+  edge while the number, `aria-valuetext` and the mirror table say the real value
+  (`112%, Bueno, por encima del máximo`); `aria-valuenow` is clamped as ARIA requires.
+- Bands are a thin outer track (the value's one stands out) and their `label` is written under the
+  number, so it reads in grayscale. The goal is a mark across the arc and a `Meta 80%` line.
+- Size: the container width up to `maxSizePx`; the number grows with it
+  (`--kc-gauge-value-size` wins); `--kc-gauge-thickness` changes the stroke, `--kc-gauge-track` the
+  track. Parts: `plot`, `track`, `band`, `value-arc`, `target`, `center-value`, `band-label`,
+  `caption`, `target-label`, `mirror-table`, `loading`. Texts: `aboveMax`, `belowMin` (and
+  `emptyText`, `targetLabel`, `valueHeader`, `bandLabel`).
+- Core: `computeGaugeLayout`, `gaugeBandOf`, `gaugePercentFormatter` and the arc geometry shared
+  with the ring (`arc.ts`: `polarPoint`, `arcPath`, `arcLength`, `arcSweep`, `valueAngle`).
+
+### Changed defaults
+
+- The ring track is drawn with `color-mix(in srgb, <ring color> 14%, transparent)` instead of the
+  ring color at `stroke-opacity: 0.14`: it looks the same and now follows `--kc-ring-track` and the
+  theme `--kc-track`.
+- Angular: a token bound from an input (`tickFontSize`, `gradient`, `color` of the KPI) no longer
+  clears the same token written in the element's `style` when the input is not set.
+
+### Breaking
+
+- `data-kc-part` is now a space-separated list, so cells that carried exactly
+  `data-kc-part="sticky-cell"` in 0.16 now read `data-kc-part="cell sticky-cell"`: select
+  `[data-kc-part~="sticky-cell"]`.
+
+### Demos (both, same wording)
+
+- Block **Tablas en el teléfono y en Excel** gains «Buscar una oficina y ver su avance».
+- New block **Temas**: «Tema por defecto», «Preset «soft» en una línea», «Tu marca solo con tokens y
+  partes», «Indicador compacto», «Listas a tu medida» and «Anillo: pista, extremos y medio anillo».
+- New block **Medidor**: «Precisión de la carga» and «Dos en una fila del teléfono».
+- Playground: table «Buscador», «Resaltar», barras en «Km» y «Margen»; KPI, lists and ring with the
+  new options; new «Medidor» sandbox.

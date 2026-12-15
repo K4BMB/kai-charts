@@ -41,6 +41,7 @@ editable data panel (categories, series, every number) and generates the code to
 | Waterfall      | `kc-waterfall-chart` | `WaterfallChart` | ✅ v0.9  |
 | Period picker  | `kc-period-picker`   | `PeriodPicker`   | ✅ v0.9  |
 | Funnel         | `kc-funnel-chart`    | `FunnelChart`    | ✅ v0.11 |
+| Gauge          | `kc-gauge-chart`     | `GaugeChart`     | ✅ v0.17 |
 
 Every component exists in both renderers with the same inputs, the same DOM and the same `.kc-*`
 CSS. The DOM/props/tests contract each pair follows lives in [`docs/contract.md`](docs/contract.md).
@@ -74,6 +75,14 @@ codes and seats from GeoNames (CC BY 4.0).
 **Your style without your own CSS (v0.15).** Bars with a fixed thickness and gap in pixels
 (`barThicknessPx`, `barGapPx`) and gradients from light to full color in bars (`fill="gradient"`,
 per chart or per series) and in ranking and progress lists (`barFill="gradient"`).
+
+**One theme, stable parts, a gauge and table search (v0.17).** `provideKaiCharts({ theme: 'soft' })`
+(or `<KaiChartsProvider config={{ theme }}>`) gives the whole app one look from public `--kc-*`
+tokens and a few input defaults; every piece carries a stable `data-kc-part` name (`KC_PARTS`) to
+style it without internal classes. New `kc-gauge-chart` / `GaugeChart` with traffic-light bands,
+a goal and `role="meter"`; a compact KPI; rank styles, track height and font sizes in lists; half
+rings, track color and center sizes in the ring. Data tables search as you type (any word order,
+no accents) and draw a bar under a number.
 
 **Measured fonts, legend, tables for the phone and Excel, every text (v0.16).** Charts lay out
 with the font they are drawn with (`--kc-font-size`, `--kc-tick-font-size`, `--kc-value-font-size`,
@@ -152,7 +161,11 @@ export class Procedures {
 ```
 
 Styles are embedded in the components (`ViewEncapsulation.None`, `.kc-` prefixed): nothing to
-import. Global defaults and texts: `provideKaiCharts({ locale: 'en-US', texts: { emptyText: 'No data' } })`.
+import. Global defaults, texts and theme:
+
+```ts
+provideKaiCharts({ locale: 'en-US', texts: { emptyText: 'No data' }, theme: 'soft' });
+```
 
 ### React
 
@@ -175,8 +188,8 @@ export function Procedures() {
 }
 ```
 
-Global defaults and texts: wrap the app in
-`<KaiChartsProvider config={{ locale: 'en-US', texts: { emptyText: 'No data' } }}>`.
+Global defaults, texts and theme: wrap the app in
+`<KaiChartsProvider config={{ locale: 'en-US', texts: { emptyText: 'No data' }, theme: 'soft' }}>`.
 
 Charts are presentation-only: they receive data already shaped by your presenters/view models
 (`categories` + `series`) and never call services, so they fit a hexagonal architecture as a

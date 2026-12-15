@@ -7,6 +7,62 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-15
+
+### Breaking
+
+- `data-kc-part` is a space-separated list now (like `part`): fixed table cells read
+  `data-kc-part="cell sticky-cell"` instead of `sticky-cell`. Select with
+  `[data-kc-part~="sticky-cell"]`.
+
+### Added
+
+- **Theme**: `provideKaiCharts({ theme })` / `<KaiChartsProvider config={{ theme }}>` with a
+  `KcTheme` object or the preset `'soft'`: style keys (and `tokens`, any other `--kc-*` token)
+  become the public tokens on every root, plus defaults for `showGrid`, `showValueAxis`,
+  `barRadius`, `fill`, `barFill` and the legend inputs. New tokens `--kc-tick-color`, `--kc-grid-dash`, `--kc-axis-width`,
+  `--kc-line-shadow`, `--kc-area-opacity`, `--kc-legend-marker-size`, `--kc-legend-gap`,
+  `--kc-tooltip-radius`, `--kc-tooltip-padding`, `--kc-font-weight-strong`,
+  `--kc-table-header-bg`, `--kc-table-row-hover`. Core: `KcTheme`, `KC_THEME_SOFT`, `KC_THEMES`,
+  `resolveTheme`, `mergeTheme`, `themeStyle`, `themeCss`, `inputTokens`; Angular `KcThemed`.
+- **Stable parts**: `data-kc-part` on every piece of every component and `data-kc-column` on table
+  cells; `KC_PARTS` / `kcParts` in the core, checked by a test per component in both renderers.
+- **Gauge**: `kc-gauge-chart` / `GaugeChart` (`value`, `min`, `max`, `sweep` 180 / 240, `bands`
+  with labels, `target`, `caption`, `valueText`, `thickness`, `maxSizePx`, `showTable`,
+  `gaugeClick`), `role="meter"`; tokens `--kc-gauge-track`, `--kc-gauge-thickness`,
+  `--kc-gauge-value-size`. Core: `computeGaugeLayout`, `gaugeBandOf`, `gaugePercentFormatter` and
+  the shared arc geometry (`polarPoint`, `arcPath`, `arcLength`, `arcSweep`, `valueAngle`).
+- **Data table**: `searchable`, `searchKeys`, `search` / `searchChange`, `highlightMatches`;
+  `DataTableColumn.bar` and `toneFor`. Core: `normalizeSearchText`, `filterDataTableRows`,
+  `highlightDataTableText`.
+- **KPI**: `variant="compact"`, `iconCircleSize`, `iconSize`, `accentSurface`, `labelSize`,
+  `valueSize`, `metaSize`, `truncate`; tokens `--kc-kpi-gap`, `--kc-kpi-label-color`,
+  `--kc-kpi-value-color`, `--kc-kpi-meta-color`.
+- **Lists**: `trackHeight`, `trackRadius`, `labelSize`, `valueSize`, `sublabelSize`, `rowGapPx`,
+  `dividers`, `valueColor`; rankings also `rankStyle` (`circle` / `plain` / `none`), `rankSize`,
+  `rankFirstColor`, `rankColor`, `rankSurface`. Tokens `--kc-list-label-weight`,
+  `--kc-list-value-weight`, `--kc-rank-font-size`, `--kc-rank-border`, `--kc-rank-first-text`; the
+  rank tokens also style the ranks of `kc-ranking-table`.
+- **Ring**: `startAngle` / `endAngle` (partial rings crop their drawing and keep a larger hole for
+  the center text), `trackColor`,
+  `trackOpacity`, `lineCap`, `centerLabelSize`, `centerValueSize`, `centerValueColor`,
+  `legendPosition` (`bottom` / `right` / `none`); token `--kc-ring-label-color`.
+- **Texts**: `searchPlaceholder`, `searchLabel`, `searchResults`, `noResults`, `clearSearch`,
+  `totalFiltered`, `totalAll`, `pageRangeFiltered`, `aboveMax`, `belowMin`.
+- Showcase blocks «Temas» and «Medidor», the search card and playground options for every new
+  input, plus a «Medidor» sandbox.
+
+### Changed
+
+- The ring track is drawn with `color-mix(… 14%, transparent)` instead of `stroke-opacity: 0.14`
+  (same look) and follows `--kc-ring-track` and the theme `--kc-track`.
+
+### Fixed
+
+- Angular: a token bound from an input (`tickFontSize`, `valueFontSize`, `gradient`, the KPI
+  `color`) no longer clears the same token written in the element's `style` when the input is not
+  set.
+
 ## [0.16.0] - 2026-12-14
 
 From this version on every release lists **Breaking** changes, even when there are none:
