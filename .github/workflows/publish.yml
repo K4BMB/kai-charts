@@ -1,8 +1,11 @@
-# Manual release: builds everything and publishes the three packages to npm.
-# Requires the repository secret NPM_TOKEN (npm access token with publish rights).
+# Release: builds, tests and publishes the three packages to npm with trusted publishing (OIDC).
+# npm trusts this workflow (K4BMB/kai-charts, publish.yml) for each package: no token and no 2FA
+# prompt; npm adds a provenance attestation. Runs on a version tag (v0.16.0) or by hand.
 name: Publish to npm
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -10,30 +13,50 @@ on:
         default: latest
         required: true
 
+permissions:
+  contents: read
+  id-token: write # OIDC token for npm trusted publishing
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      DIST_TAG: ${{ inputs.tag || 'latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1 && npm --version
+      - name: Tag matches the package versions
+        if: github.ref_type == 'tag'
+        run: |
+          for f in packages/core/package.json packages/angular/projects/kai-charts/package.json packages/react/package.json; do
+            v="v$(node -p "require('./$f').version")"
+            [ "$v" = "$GITHUB_REF_NAME" ] || { echo "::error::$f is $v, tag is $GITHUB_REF_NAME"; exit 1; }
+          done
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
-      - name: Publish kai-charts-core
-        run: pnpm --filter kai-charts-core publish --access public --no-git-checks --tag ${{ inputs.tag }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Publish kai-charts (Angular)
-        run: pnpm publish --access public --no-git-checks --tag ${{ inputs.tag }}
-        working-directory: packages/angular/dist/kai-charts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Publish kai-charts-react
-        run: pnpm --filter kai-charts-react publish --access public --no-git-checks --tag ${{ inputs.tag }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # pnpm pack turns workspace:^ into the real version; npm publish does the OIDC exchange.
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/packs"
+          (cd packages/core && pnpm pack --pack-destination "$RUNNER_TEMP/packs")
+          (cd packages/angular/dist/kai-charts && npm pack --pack-destination "$RUNNER_TEMP/packs")
+          (cd packages/react && pnpm pack --pack-destination "$RUNNER_TEMP/packs")
+          ls -l "$RUNNER_TEMP/packs"
+      - name: Publish (skips versions already on npm)
+        run: |
+          for name in kai-charts-core kai-charts kai-charts-react; do
+            file=$(ls "$RUNNER_TEMP/packs/$name"-[0-9]*.tgz)
+            version=$(tar -xOzf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping"
+            else
+              npm publish "$file" --access public --tag "$DIST_TAG"
+            fi
+          done
