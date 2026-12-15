@@ -68,6 +68,8 @@ export class WaterfallSandbox {
   protected readonly compactAxis = signal(false);
   protected readonly showTable = signal(false);
   protected readonly height = signal(280);
+  /** Steps as columns or as rows (long step names). */
+  protected readonly orientation = signal<'vertical' | 'horizontal'>('vertical');
   protected readonly colors = signal<WaterfallColors>({});
   protected readonly loading = signal(false);
   protected readonly label = signal('Resultado del viaje');
@@ -135,6 +137,7 @@ export class WaterfallSandbox {
     if (!this.showValues()) attrs.push(bind('showValues', false));
     if (this.axisFormat()) attrs.push(bind('axisFormat', tsLiteral(this.axisFormat())));
     if (this.showTable()) attrs.push(bind('showTable', true));
+    if (this.orientation() === 'horizontal') attrs.push(attr('orientation', 'horizontal'));
     if (this.height() !== 280) attrs.push(attr('height', String(this.height())));
     if (this.customColors()) attrs.push(bind('colors', tsLiteral(this.customColors())));
     if (this.label()) attrs.push(attr('label', this.label()));

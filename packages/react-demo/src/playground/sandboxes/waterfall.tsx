@@ -1,10 +1,20 @@
 import { useMemo, useState } from 'react';
-import { WaterfallChart, type WaterfallColors, type WaterfallStepEvent } from 'kai-charts-react';
+import {
+  WaterfallChart,
+  type WaterfallColors,
+  type WaterfallOrientation,
+  type WaterfallStepEvent,
+} from 'kai-charts-react';
 import { BALANCE_DATA, BALANCE_STEPS, WATERFALL_PENDING } from '../../sample-data';
 import { Check, ColorField, RangeField, SelectField, TextField } from '../fields';
 import { RowsEditor, type RowsColumn } from '../rows-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import { constLine, defaultColor, jsx, literal, randomInt, snippet } from '../shared';
+
+const ORIENTATIONS: readonly { value: WaterfallOrientation; label: string }[] = [
+  { value: 'vertical', label: 'Vertical' },
+  { value: 'horizontal', label: 'Horizontal' },
+];
 
 type StepRow = { step: string; value: number | null };
 type CurrencyKey = 'none' | 'USD' | 'VES';
@@ -64,6 +74,7 @@ export function WaterfallSandbox() {
   const [compactAxis, setCompactAxis] = useState(false);
   const [showTable, setShowTable] = useState(false);
   const [height, setHeight] = useState(280);
+  const [orientation, setOrientation] = useState<WaterfallOrientation>('vertical');
   const [up, setUp] = useState('');
   const [down, setDown] = useState('');
   const [total, setTotal] = useState('');
@@ -101,6 +112,7 @@ export function WaterfallSandbox() {
     if (!showValues) props.push('showValues={false}');
     if (axisFormat) props.push(`axisFormat={${literal(axisFormat)}}`);
     if (showTable) props.push('showTable');
+    if (orientation === 'horizontal') props.push('orientation="horizontal"');
     if (height !== 280) props.push(`height={${height}}`);
     if (colors) props.push(`colors={${literal(colors)}}`);
     if (label) props.push(`label="${label}"`);
@@ -118,6 +130,7 @@ export function WaterfallSandbox() {
     showValues,
     axisFormat,
     showTable,
+    orientation,
     height,
     colors,
     label,
@@ -164,6 +177,12 @@ export function WaterfallSandbox() {
             options={CURRENCIES}
             onChange={setCurrency}
           />
+          <SelectField
+            label="Orientación"
+            value={orientation}
+            options={ORIENTATIONS}
+            onChange={setOrientation}
+          />
           <Check label="Valores" checked={showValues} onChange={setShowValues} />
           <Check
             label="Eje compacto (axisFormat)"
@@ -202,6 +221,7 @@ export function WaterfallSandbox() {
           showValues={showValues}
           axisFormat={axisFormat}
           showTable={showTable}
+          orientation={orientation}
           height={height}
           colors={colors}
           loading={loading}

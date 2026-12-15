@@ -1353,6 +1353,80 @@
       </section>
     </div>
   </section>
+
+  <section class="block">
+    <h2 class="block__title">Fechas, pasos y detalle</h2>
+    <section class="card">
+      <h2>Hoy, ayer y un atajo propio</h2>
+      <p class="hint">
+        “Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde <code>today</code>; “Toda la jornada” es
+        un atajo propio (<code>customPresets</code>); con <code>min</code> y <code>max</code> no se
+        sale de los datos: en “Hoy” la flecha › queda bloqueada y los días después de hoy no se
+        pueden elegir
+      </p>
+      <kc-period-picker
+        [value]="recentPeriod()"
+        [today]="demoToday"
+        [presets]="recentPresets"
+        [customPresets]="jornada"
+        [min]="recentMin"
+        [max]="demoToday"
+        (valueChange)="onRecentChange($event)"
+      />
+      <div class="period-preview">
+        <p class="period-preview__title">
+          Lo que filtra el período: <strong>{{ recentPreview().trips }} viajes</strong> ·
+          <strong>{{ recentKm() }} km</strong>
+        </p>
+        <kc-bar-chart
+          [categories]="recentPreview().categories"
+          [series]="recentPreview().series"
+          [height]="220"
+          [showValues]="recentPreview().categories.length <= 12"
+          label="Km recorridos en el período"
+        />
+      </div>
+    </section>
+    <div class="grid">
+      <section class="card">
+        <h2>Cómo se suma el tiempo</h2>
+        <p class="hint">
+          <code>orientation="horizontal"</code>: 12 pasos de nombre largo en media tarjeta; los
+          nombres van completos, en una o dos líneas, y el total en la última fila
+        </p>
+        <kc-waterfall-chart
+          orientation="horizontal"
+          [categories]="timeSteps"
+          [data]="empty() ? [] : timeMinutes"
+          [totalIndexes]="timeTotals"
+          [valueFormat]="timeFormat"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          height="456"
+          label="Cómo se suma el tiempo"
+          (stepClick)="onTimeStepClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Dos lunes en la misma línea</h2>
+        <p class="hint">
+          <code>tooltipRows</code> recibe <code>index</code>: la fila “Fecha” sale de la posición
+          del punto, así los dos “lun” no se confunden
+        </p>
+        <kc-line-chart
+          [categories]="weekdays"
+          [series]="empty() ? noData : weekdaySeries"
+          [tooltipRows]="weekdayRows"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          height="240"
+          label="Trámites creados por día"
+          categoryHeader="Día"
+          (pointClick)="onPointClick($event)"
+        />
+      </section>
+    </div>
+  </section>
 </main>
 
 <footer class="status" aria-live="polite">

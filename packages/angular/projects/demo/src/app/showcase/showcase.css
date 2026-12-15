@@ -219,3 +219,13 @@ code {
   display: block;
   color: var(--muted);
 }
+
+/* «Hoy, ayer y un atajo propio»: what the period filters, under the picker. */
+.period-preview {
+  margin-top: 16px;
+}
+
+.period-preview__title {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}

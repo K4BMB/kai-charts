@@ -23,7 +23,7 @@ describe('App', () => {
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the fourteen blocks', async () => {
+  it('renders every showcase chart inside the fifteen blocks', async () => {
     await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
     const fixture = TestBed.createComponent(Showcase);
     await fixture.whenStable();
@@ -46,6 +46,7 @@ describe('Showcase', () => {
       'Temas',
       'Medidor',
       'Matriz',
+      'Fechas, pasos y detalle',
     ]);
     expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(11);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(9);
@@ -62,7 +63,7 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(18);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(19);
     // «Tu estilo»: one gradient for the 28 px columns, one gradient list.
     expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(2);
@@ -80,10 +81,10 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('.kc-legend--top.kc-legend--marker-circle')).toHaveLength(3);
     expect(compiled.querySelectorAll('.phone-frame kc-line-chart')).toHaveLength(1);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
-    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(12);
+    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(13);
     // 2 lines in «Ciudadanos atendidos», 1 in the goal card, 1 in the 90 days, 2 in the GPS card,
     // 3 in the end-labels card, 1 + its dashed stretch in «Hoy, al corte»
-    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(27);
+    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(28);
     expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-line-chart .kc-line__band')).toHaveLength(1);
     expect(
@@ -143,7 +144,7 @@ describe('Showcase', () => {
     // fit) write them too.
     expect(endLabels).toHaveLength(12);
     expect(compiled.querySelectorAll('.kc-waterfall__bar--zero')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-waterfall-chart')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-waterfall-chart')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table.kc-data-table--wrap')).toHaveLength(6);
     // + the search card (5 rows and its totals cell) and the brand card of «Temas» (4 + 1).
     expect(compiled.querySelectorAll('td.kc-data-table__cell--wrap')).toHaveLength(55);
@@ -215,6 +216,23 @@ describe('Showcase', () => {
     expect(catalogMap.querySelector('.kc-map__legend-empty')?.textContent?.trim()).toBe(
       'Sin datos: 19 de 26',
     );
+    // 0.21 «Fechas, pasos y detalle»: shortcuts and bounds, horizontal waterfall, tooltip index.
+    const dates = compiled.querySelectorAll<HTMLElement>('.block')[14];
+    const recent = dates.querySelector('kc-period-picker')!;
+    expect(
+      Array.from(recent.querySelectorAll('.kc-period__chip')).map((c) => c.textContent?.trim()),
+    ).toEqual(['Hoy', 'Ayer', 'Últimos 7 días', 'Mes', 'Toda la jornada', 'Personalizado']);
+    expect(recent.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe('Hoy');
+    expect(recent.querySelector('[data-shortcut="jornada"]')).not.toBeNull();
+    const [previous, next] = Array.from(
+      recent.querySelectorAll<HTMLButtonElement>('.kc-period__step'),
+    );
+    expect([previous.disabled, next.disabled]).toEqual([false, true]);
+    expect(dates.querySelector('.period-preview kc-bar-chart')).not.toBeNull();
+    const time = dates.querySelector('kc-waterfall-chart')!;
+    expect(time.querySelectorAll('.kc-waterfall__bar')).toHaveLength(13);
+    expect(time.querySelector('text.kc-tick[transform]')).toBeNull();
+    expect(dates.querySelectorAll('kc-line-chart circle.kc-point')).toHaveLength(10);
   });
 
   it('filters the report card by the selected period', async () => {
@@ -292,11 +310,11 @@ describe('Showcase', () => {
     await fixture.whenStable();
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(5);
-    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(10);
+    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(11);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(3);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
@@ -312,13 +330,13 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(10);
+    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(11);
     expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-gauge-chart [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
-    expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(6);
     expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(3);
   });

@@ -58,6 +58,8 @@ import {
   KcTooltipTpl,
   ScatterPointEvent,
   TooltipState,
+  type PeriodShortcut,
+  type TooltipRowsFn,
 } from 'kai-charts';
 import {
   AGE_RANGE,
@@ -125,6 +127,13 @@ import {
   HEATMAP_HOURS,
   HEATMAP_RETURNS,
   HEATMAP_STATUS,
+  JORNADA_SHORTCUT,
+  TIME_MINUTES,
+  TIME_STEPS,
+  WEEKDAYS_2W,
+  WEEKDAY_DATES,
+  WEEKDAY_PROCEDURES,
+  kmByPeriod,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
@@ -329,6 +338,39 @@ export class Showcase {
   protected readonly waterfallSteps = WATERFALL_STEPS;
   /** "Today" inside the demo data, so the preset chips land on days with trips. */
   protected readonly demoToday = DEMO_TODAY;
+
+  /* «Fechas, pasos y detalle» (0.21). */
+  /** Period card: chips counted from today, an own shortcut and bounds on the data. */
+  protected readonly recentPresets: PeriodPreset[] = [
+    'today',
+    'yesterday',
+    'last7',
+    'month',
+    'custom',
+  ];
+  protected readonly jornada: PeriodShortcut[] = [JORNADA_SHORTCUT];
+  protected readonly recentMin = '2026-10-01';
+  /** Starts on today and is written back on every change. */
+  protected readonly recentPeriod = signal<PeriodValue>({ from: DEMO_TODAY, to: DEMO_TODAY });
+  /** What the period filters: km of the demo trips per day, week or month. */
+  protected readonly recentPreview = computed(() => kmByPeriod(this.recentPeriod()));
+  protected readonly recentKm = computed(() =>
+    new Intl.NumberFormat('es-VE').format(this.recentPreview().km),
+  );
+  /** Horizontal waterfall: 12 long step names and the total in the last row. */
+  protected readonly timeSteps = TIME_STEPS;
+  protected readonly timeMinutes = TIME_MINUTES;
+  protected readonly timeTotals = [12];
+  /** The es-VE number plus « min». */
+  protected readonly timeFormat = (value: number) =>
+    `${new Intl.NumberFormat('es-VE').format(value)} min`;
+  /** Two «lun» in one line: the «Fecha» row comes from the point index. */
+  protected readonly weekdays = WEEKDAYS_2W;
+  protected readonly weekdaySeries = WEEKDAY_PROCEDURES;
+  protected readonly weekdayRows: TooltipRowsFn = ({ rows, index }) => [
+    ...rows,
+    { name: 'Fecha', value: WEEKDAY_DATES[index ?? 0] },
+  ];
 
   constructor() {
     // The map starts grey and fills in by itself shortly after the page shows up: that is the
@@ -550,6 +592,18 @@ export class Showcase {
     this.lastClick.set({
       category: step.category,
       series: 'Resultado',
+      value: step.value ?? 'sin dato',
+    });
+  }
+
+  protected onRecentChange({ from, to }: PeriodChange): void {
+    this.recentPeriod.set({ from, to });
+  }
+
+  protected onTimeStepClick(step: WaterfallStepEvent): void {
+    this.lastClick.set({
+      category: step.category,
+      series: 'Minutos',
       value: step.value ?? 'sin dato',
     });
   }

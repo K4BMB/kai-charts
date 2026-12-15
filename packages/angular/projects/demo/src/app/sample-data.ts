@@ -27,6 +27,7 @@ import {
   HeatmapCategory,
   HeatmapRowGroup,
   type ChartAnnotation,
+  type PeriodShortcut,
 } from 'kai-charts';
 
 export interface BarSample {
@@ -965,6 +966,9 @@ export const EN_TEXTS = {
   nextPeriod: 'Next period',
   fromLabel: 'From',
   toLabel: 'To',
+  presetToday: 'Today',
+  presetYesterday: 'Yesterday',
+  presetLast7: 'Last 7 days',
   presetWeek: 'Week',
   presetFortnight: 'Fortnight',
   presetMonth: 'Month',
@@ -1185,3 +1189,54 @@ export const HEATMAP_RETURNS: HeatmapSample & { counts: (number | null)[][]; min
     counts[9][1] = 2;
     return { rows, columns, data, counts, minCount: 30 };
   })();
+
+/* «Fechas, pasos y detalle» (0.21): shortcuts and bounds, horizontal waterfall, tooltip index. */
+
+/** The app's own chip of the period card and the period sandbox (`customPresets`). */
+export const JORNADA_SHORTCUT: PeriodShortcut = {
+  id: 'jornada',
+  label: 'Toda la jornada',
+  range: () => ({ from: '2026-11-09', to: '2026-11-18' }),
+};
+
+/** Steps of a birth registration, long names on purpose (horizontal waterfall). */
+export const TIME_STEPS = [
+  'Recepción y verificación de los recaudos',
+  'Captura de los datos del recién nacido',
+  'Datos de la madre y del padre',
+  'Comparecencia y declaración de los testigos',
+  'Toma de huellas y fotografía',
+  'Revisión de la transcripción',
+  'Firma del registrador y de los comparecientes',
+  'Impresión del acta en el libro',
+  'Digitalización del documento',
+  'Validación de calidad',
+  'Envío a la oficina central',
+  'Entrega de la copia certificada',
+  'Tiempo total del trámite',
+];
+
+/** Minutes of each step; the last one is the total (`totalIndexes = [12]`). */
+export const TIME_MINUTES = [4, 6, 5, 7, 3, 4, 2, 3, 2, 3, 1, 2, 42];
+
+/** Two working weeks: the same weekday names twice (`tooltipRows` tells them apart by index). */
+export const WEEKDAYS_2W = ['lun', 'mar', 'mié', 'jue', 'vie', 'lun', 'mar', 'mié', 'jue', 'vie'];
+
+/** The date of each point of `WEEKDAYS_2W`. */
+export const WEEKDAY_DATES = [
+  '30 nov',
+  '1 dic',
+  '2 dic',
+  '3 dic',
+  '4 dic',
+  '7 dic',
+  '8 dic',
+  '9 dic',
+  '10 dic',
+  '11 dic',
+];
+
+/** Procedures created on each day of `WEEKDAYS_2W`. */
+export const WEEKDAY_PROCEDURES: ChartSeries[] = [
+  { name: 'Trámites creados', data: [112, 128, 121, 135, 98, 117, 131, 126, 140, 104] },
+];

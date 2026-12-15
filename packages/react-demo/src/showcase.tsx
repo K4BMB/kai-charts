@@ -30,6 +30,7 @@ import {
   type MapRegionClickEvent,
   type MonthChangeEvent,
   type PeriodChange,
+  type PeriodShortcut,
   type PeriodValue,
   type ProgressItem,
   type RankingItem,
@@ -41,6 +42,7 @@ import {
   type WaterfallStepEvent,
   type GaugeBand,
   type HeatmapCellEvent,
+  type TooltipRowsFn,
 } from 'kai-charts-react';
 import { KpiIcon } from './kpi-icon';
 import {
@@ -110,8 +112,30 @@ import {
   HEATMAP_RETURNS,
   HEATMAP_STATUS,
   RETURN_PERCENT,
+  CREATED_2W,
+  JORNADA_SHORTCUT,
+  MINUTES_FORMAT,
+  TIME_MINUTES,
+  TIME_STEPS,
+  WEEKDAY_DATES,
+  WEEKDAYS_2W,
+  kmByPeriod,
 } from './sample-data';
 import './showcase.css';
+
+/** «Fechas, pasos y detalle»: the period card starts on the demo's today. */
+const DATES_PERIOD_START: PeriodValue = { from: DEMO_TODAY, to: DEMO_TODAY };
+const DATES_PRESETS: PeriodPreset[] = ['today', 'yesterday', 'last7', 'month', 'custom'];
+const DATES_SHORTCUTS: PeriodShortcut[] = [JORNADA_SHORTCUT];
+/** First day of the demo trips: the picker never leaves the data. */
+const DATES_MIN = '2026-10-01';
+const TIME_TOTALS = [12];
+const DATES_KM = new Intl.NumberFormat('es-VE');
+/** The «Fecha» row comes from the point's position: the two «lun» are told apart. */
+const WEEKDAY_DATE_ROW: TooltipRowsFn = ({ rows, index }) => [
+  ...rows,
+  { name: 'Fecha', value: WEEKDAY_DATES[index ?? 0] },
+];
 
 export interface ShowcaseProps {
   loading: boolean;
@@ -266,6 +290,9 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   // Report card: the period filters the trips; the waterfall bridges the period's result.
   const [reportPeriod, setReportPeriod] = useState<PeriodValue>(REPORT_PERIOD_START);
   const report = useMemo(() => reportFor(reportPeriod), [reportPeriod]);
+  // «Fechas, pasos y detalle»: the picker's value is written back and filters the demo trips.
+  const [datesPeriod, setDatesPeriod] = useState<PeriodValue>(DATES_PERIOD_START);
+  const datesPreview = useMemo(() => kmByPeriod(datesPeriod), [datesPeriod]);
 
   // The simulation starts by itself shortly after the page shows up: that behaviour is what the
   // map exists for, so the visitor sees it without clicking anything.
@@ -320,6 +347,7 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const onDayClick = (day: CalendarDayView) =>
     setLastEvent({ label: day.iso, source: 'Día', value: day.events.length });
   const onPeriodChange = ({ from, to }: PeriodChange) => setReportPeriod({ from, to });
+  const onDatesChange = ({ from, to }: PeriodChange) => setDatesPeriod({ from, to });
   const onTripClick = (row: DataTableRow) =>
     setLastEvent({ label: String(row['route']), source: 'Viaje', value: String(row['id']) });
   /** `onRegionClick` brings the consumer's own object (`datum`), catalog id included. */
@@ -1755,6 +1783,80 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 label="Actas devueltas por oficina y semana"
                 rowHeader="Oficina"
                 onCellClick={onHeatmapClick}
+              />
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Fechas, pasos y detalle</h2>
+          <section className="card">
+            <h2>Hoy, ayer y un atajo propio</h2>
+            <p className="hint">
+              “Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde <code>today</code>; “Toda la
+              jornada” es un atajo propio (<code>customPresets</code>); con <code>min</code> y{' '}
+              <code>max</code> no se sale de los datos: en “Hoy” la flecha › queda bloqueada y los
+              días después de hoy no se pueden elegir
+            </p>
+            <PeriodPicker
+              value={datesPeriod}
+              today={DEMO_TODAY}
+              presets={DATES_PRESETS}
+              customPresets={DATES_SHORTCUTS}
+              min={DATES_MIN}
+              max={DEMO_TODAY}
+              onValueChange={onDatesChange}
+            />
+            <div className="period-preview">
+              <p className="period-preview__title">
+                Lo que filtra el período: <strong>{datesPreview.trips} viajes</strong> ·{' '}
+                <strong>{DATES_KM.format(datesPreview.km)} km</strong>{' '}
+                {`(km por ${datesPreview.bucket})`}
+              </p>
+              <BarChart
+                categories={datesPreview.categories}
+                series={datesPreview.series}
+                height={220}
+                showValues={datesPreview.categories.length <= 12}
+                label="Km recorridos en el período"
+              />
+            </div>
+          </section>
+          <div className="grid">
+            <section className="card">
+              <h2>Cómo se suma el tiempo</h2>
+              <p className="hint">
+                <code>orientation="horizontal"</code>: 12 pasos de nombre largo en media tarjeta;
+                los nombres van completos, en una o dos líneas, y el total en la última fila
+              </p>
+              <WaterfallChart
+                orientation="horizontal"
+                categories={TIME_STEPS}
+                data={empty ? [] : TIME_MINUTES}
+                totalIndexes={TIME_TOTALS}
+                valueFormat={MINUTES_FORMAT}
+                height={456}
+                loading={loading}
+                showTable={showTable}
+                label="Cómo se suma el tiempo"
+                onStepClick={onStepClick}
+              />
+            </section>
+            <section className="card">
+              <h2>Dos lunes en la misma línea</h2>
+              <p className="hint">
+                <code>tooltipRows</code> recibe <code>index</code>: la fila “Fecha” sale de la
+                posición del punto, así los dos “lun” no se confunden
+              </p>
+              <LineChart
+                categories={WEEKDAYS_2W}
+                series={empty ? NO_DATA : CREATED_2W}
+                height={240}
+                tooltipRows={WEEKDAY_DATE_ROW}
+                loading={loading}
+                showTable={showTable}
+                label="Trámites creados en dos semanas"
+                onPointClick={onBarClick}
               />
             </section>
           </div>

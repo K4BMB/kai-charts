@@ -169,6 +169,14 @@
           />
         </label>
         <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="positionRow()"
+            (change)="positionRow.set(!positionRow())"
+          />
+          Fila con la posición (<code>tooltipRows</code>)</label
+        >
+        <label class="check"
           ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin
           datos</label
         >
@@ -232,6 +240,7 @@
         [showTable]="showTable()"
         [loading]="loading()"
         [label]="label()"
+        [tooltipRows]="positionRow() ? positionRows : undefined"
         [locale]="locale()"
         [valueFormat]="valueFormat()"
         [referenceLines]="referenceLines()"

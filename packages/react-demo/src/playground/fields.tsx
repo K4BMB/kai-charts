@@ -124,6 +124,24 @@ export function TextField({
   );
 }
 
+/** ISO date input (`YYYY-MM-DD`); an empty value means none. */
+export function DateField({
+  label,
+  value,
+  onChange,
+}: {
+  label: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="field">
+      {label}
+      <input type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
 /** Number input where an empty value means `null` (component default / automatic). */
 export function NumberField({
   label,

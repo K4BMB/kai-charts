@@ -3,14 +3,14 @@ import {
   BarChart,
   PERIOD_PRESETS,
   PERIOD_PRESET_LABELS,
-  PERIOD_ROLLING_PRESETS,
   PeriodPicker,
   type PeriodChange,
   type PeriodPreset,
+  type PeriodShortcut,
   type PeriodValue,
 } from 'kai-charts-react';
-import { DEMO_TODAY, REPORT_PERIOD_START, kmByPeriod } from '../../sample-data';
-import { Check, NumberField, SelectField } from '../fields';
+import { DEMO_TODAY, JORNADA_SHORTCUT, REPORT_PERIOD_START, kmByPeriod } from '../../sample-data';
+import { Check, DateField, NumberField, SelectField } from '../fields';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import { DEFAULT_LOCALE, LOCALES, constLine, jsx, literal, snippet } from '../shared';
 
@@ -26,12 +26,26 @@ const fortnightDay = (value: number | null, fallback: number) =>
 
 const KM = new Intl.NumberFormat('es-VE');
 
-/** Every preset the picker knows: the default chips plus the rolling ones (off by default). */
+/**
+ * Every preset the picker knows: «Hoy», «Ayer», «Últimos 7 días», the default chips and the
+ * rolling ones. Only the default chips start checked.
+ */
 const ALL_PRESETS: PeriodPreset[] = [
+  'today',
+  'yesterday',
+  'last7',
   ...PERIOD_PRESETS.filter((p) => p !== 'custom'),
-  ...PERIOD_ROLLING_PRESETS,
+  'last30',
+  'last90',
   'custom',
 ];
+/** The shortcut of the Vitrina card, as a chip of the app (`customPresets`). */
+const JORNADA: PeriodShortcut[] = [JORNADA_SHORTCUT];
+const JORNADA_CODE = `const jornada: PeriodShortcut = {
+  id: 'jornada',
+  label: 'Toda la jornada',
+  range: () => ({ from: '2026-11-09', to: '2026-11-18' }),
+};`;
 const isDefaultPresets = (presets: readonly PeriodPreset[]) =>
   presets.length === PERIOD_PRESETS.length && presets.every((p) => PERIOD_PRESETS.includes(p));
 
@@ -44,6 +58,10 @@ const isDefaultPresets = (presets: readonly PeriodPreset[]) =>
 export function PeriodSandbox() {
   const [value, setValue] = useState<PeriodValue>(REPORT_PERIOD_START);
   const [preset, setPreset] = useState<PeriodPreset>('month');
+  const [shortcut, setShortcut] = useState<string | undefined>(undefined);
+  const [jornada, setJornada] = useState(false);
+  const [min, setMin] = useState('');
+  const [max, setMax] = useState('');
   const [enabled, setEnabled] = useState<ReadonlySet<PeriodPreset>>(() => new Set(PERIOD_PRESETS));
   const [maxRangeDays, setMaxRangeDays] = useState<number | null>(366);
   const [weekStartsOn, setWeekStartsOn] = useState<'1' | '0'>('1');
@@ -77,10 +95,14 @@ export function PeriodSandbox() {
     if (fortnightStart !== 1 || fortnightMiddle !== 16)
       props.push(`fortnightStartDays={${literal(fortnightStartDays)}}`);
     if (locale !== DEFAULT_LOCALE) props.push(`locale="${locale}"`);
+    if (jornada) props.push('customPresets={[jornada]}');
+    if (min) props.push(`min="${min}"`);
+    if (max) props.push(`max="${max}"`);
     props.push('onValueChange={({ from, to }) => setPeriod({ from, to })}');
     return snippet(
       [
         constLine('period', value),
+        ...(jornada ? [JORNADA_CODE] : []),
         '// Filtra tus datos con el rango emitido (fechas ISO: se comparan como texto):\n' +
           '// trips.filter((t) => t.date >= period.from && t.date <= period.to)',
       ],
@@ -95,11 +117,15 @@ export function PeriodSandbox() {
     fortnightMiddle,
     fortnightStartDays,
     locale,
+    jornada,
+    min,
+    max,
   ]);
 
   const onValueChange = (change: PeriodChange) => {
     setValue({ from: change.from, to: change.to });
     setPreset(change.preset);
+    setShortcut(change.shortcut);
     setLastEvent({
       name: 'onValueChange',
       summary: (
@@ -107,7 +133,8 @@ export function PeriodSandbox() {
           <strong>
             {change.from} → {change.to}
           </strong>{' '}
-          ({change.preset})
+          ({change.preset}
+          {change.shortcut ? ` · ${change.shortcut}` : ''})
         </>
       ),
     });
@@ -131,6 +158,9 @@ export function PeriodSandbox() {
               onChange={() => toggle(p)}
             />
           ))}
+          <Check label="Atajo “Toda la jornada”" checked={jornada} onChange={setJornada} />
+          <DateField label="Primer día (min)" value={min} onChange={setMin} />
+          <DateField label="Último día (max)" value={max} onChange={setMax} />
           <NumberField
             label="Rango máximo (maxRangeDays)"
             value={maxRangeDays}
@@ -175,6 +205,9 @@ export function PeriodSandbox() {
           <PeriodPicker
             value={value}
             presets={presets}
+            customPresets={jornada ? JORNADA : undefined}
+            min={min || undefined}
+            max={max || undefined}
             maxRangeDays={limit}
             weekStartsOn={Number(weekStartsOn)}
             fortnightStartDays={fortnightStartDays}
@@ -195,7 +228,9 @@ export function PeriodSandbox() {
               label="Km recorridos en el período"
             />
           </div>
-          <pre className="period-json">{JSON.stringify({ ...value, preset }, null, 2)}</pre>
+          <pre className="period-json">
+            {JSON.stringify({ ...value, preset, ...(shortcut ? { shortcut } : {}) }, null, 2)}
+          </pre>
         </>
       }
       lastEvent={lastEvent}

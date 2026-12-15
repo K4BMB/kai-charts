@@ -10,6 +10,7 @@ import {
   LegendAlign,
   LegendMarker,
   LegendPosition,
+  TooltipRowsFn,
 } from 'kai-charts';
 import { LINE_SAMPLE } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
@@ -84,6 +85,12 @@ export class LineSandbox {
     this.band() ? { series: 0, tolerancePercent: 10 } : null,
   );
   protected readonly showTable = signal(false);
+  /** «Fila con la posición»: a `tooltipRows` that reads the point index. */
+  protected readonly positionRow = signal(false);
+  protected readonly positionRows: TooltipRowsFn = ({ rows, index }) => [
+    ...rows,
+    { name: 'Posición', value: String((index ?? 0) + 1) },
+  ];
   protected readonly loading = signal(false);
   protected readonly empty = signal(false);
   protected readonly label = signal('Ciudadanos atendidos por jornada');
@@ -147,6 +154,7 @@ export class LineSandbox {
     if (this.height() !== 280) attrs.push(attr('height', String(this.height())));
     if (this.pointRadius() !== 3) attrs.push(attr('pointRadius', String(this.pointRadius())));
     if (this.showTable()) attrs.push('showTable');
+    if (this.positionRow()) attrs.push(bind('tooltipRows', 'positionRows'));
     if (this.referenceLines().length)
       attrs.push(bind('referenceLines', tsLiteral(this.referenceLines())));
     if (this.reference()) attrs.push(bind('reference', tsLiteral(this.reference())));
@@ -165,6 +173,14 @@ export class LineSandbox {
       '',
       `const categories = ${tsLiteral(this.categories())};`,
       tsConst('series', 'ChartSeries', toChartSeries(this.series(), this.categories())),
+      ...(this.positionRow()
+        ? [
+            'const positionRows: TooltipRowsFn = ({ rows, index }) => [',
+            '  ...rows,',
+            "  { name: 'Posición', value: String((index ?? 0) + 1) },",
+            '];',
+          ]
+        : []),
     ].join('\n');
   }
 }

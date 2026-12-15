@@ -21,6 +21,13 @@
           />
         </label>
         <label class="field">
+          Orientación
+          <select [value]="orientation()" (change)="orientation.set($any(text($event)))">
+            <option value="vertical">Vertical</option>
+            <option value="horizontal">Horizontal</option>
+          </select>
+        </label>
+        <label class="field">
           Moneda (currency)
           <select [value]="currency()" (change)="currency.set($any(text($event)))">
             <option value="none">Ninguna</option>
@@ -97,6 +104,7 @@
         [axisFormat]="axisFormat()"
         [showTable]="showTable()"
         [height]="height()"
+        [orientation]="orientation()"
         [colors]="customColors()"
         [loading]="loading()"
         [label]="label()"

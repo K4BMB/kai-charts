@@ -13,6 +13,18 @@
             {{ p.label }}</label
           >
         }
+        <label class="check"
+          ><input type="checkbox" [checked]="jornada()" (change)="jornada.set(!jornada())" /> Atajo
+          “Toda la jornada”</label
+        >
+        <label class="field">
+          Desde el día (min)
+          <input type="date" [value]="min()" (input)="min.set(text($event))" />
+        </label>
+        <label class="field">
+          Hasta el día (max)
+          <input type="date" [value]="max()" (input)="max.set(text($event))" />
+        </label>
         <label class="field">
           Rango máximo (maxRangeDays)
           <input
@@ -75,6 +87,9 @@
       <kc-period-picker
         [value]="value()"
         [presets]="presets()"
+        [customPresets]="customPresets()"
+        [min]="min() || undefined"
+        [max]="max() || undefined"
         [maxRangeDays]="maxRangeDays()"
         [weekStartsOn]="weekStartsOn()"
         [fortnightStartDays]="fortnightStartDays()"

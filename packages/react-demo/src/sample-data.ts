@@ -12,6 +12,7 @@ import type {
   HeatmapCategory,
   HeatmapRowGroup,
   MapDatum,
+  PeriodShortcut,
   PeriodValue,
   ProgressItem,
   RankingItem,
@@ -1222,3 +1223,52 @@ export const HEATMAP_RETURNS: MatrixSample & { counts: number[][]; minCount: num
 /** Percent with no decimals for the return-rate heatmap (values are already 0–100). */
 export const RETURN_PERCENT = (value: number) =>
   `${new Intl.NumberFormat('es-VE').format(value)} %`;
+
+// «Fechas, pasos y detalle» (0.21): «Hoy» / «Ayer» / «Últimos 7 días», a shortcut of the app,
+// a horizontal waterfall with long step names and a tooltip row read from the point's index.
+
+/** Shortcut chip of the period cards (Vitrina and Playground): the whole field day so far. */
+export const JORNADA_SHORTCUT: PeriodShortcut = {
+  id: 'jornada',
+  label: 'Toda la jornada',
+  range: () => ({ from: '2026-11-09', to: '2026-11-18' }),
+};
+
+/** Twelve steps of a birth registration with long names, then the total (minutes). */
+export const TIME_STEPS = [
+  'Recepción y verificación de los recaudos',
+  'Captura de los datos del recién nacido',
+  'Datos de la madre y del padre',
+  'Comparecencia y declaración de los testigos',
+  'Toma de huellas y fotografía',
+  'Revisión de la transcripción',
+  'Firma del registrador y de los comparecientes',
+  'Impresión del acta en el libro',
+  'Digitalización del documento',
+  'Validación de calidad',
+  'Envío a la oficina central',
+  'Entrega de la copia certificada',
+  'Tiempo total del trámite',
+];
+export const TIME_MINUTES = [4, 6, 5, 7, 3, 4, 2, 3, 2, 3, 1, 2, 42];
+/** es-VE number plus « min» for the time waterfall. */
+export const MINUTES_FORMAT = (value: number) =>
+  `${new Intl.NumberFormat('es-VE').format(value)} min`;
+
+/** Two working weeks: the same weekday names twice, told apart by `WEEKDAY_DATES`. */
+export const WEEKDAYS_2W = ['lun', 'mar', 'mié', 'jue', 'vie', 'lun', 'mar', 'mié', 'jue', 'vie'];
+export const WEEKDAY_DATES = [
+  '30 nov',
+  '1 dic',
+  '2 dic',
+  '3 dic',
+  '4 dic',
+  '7 dic',
+  '8 dic',
+  '9 dic',
+  '10 dic',
+  '11 dic',
+];
+export const CREATED_2W: ChartSeries[] = [
+  { name: 'Trámites creados', data: [112, 128, 121, 135, 98, 117, 131, 126, 140, 104] },
+];

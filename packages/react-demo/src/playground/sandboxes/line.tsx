@@ -9,6 +9,7 @@ import {
   type LegendAlign,
   type LegendMarker,
   type LegendPosition,
+  type TooltipRowsFn,
 } from 'kai-charts-react';
 import { LINE_SAMPLE, NO_DATA } from '../../sample-data';
 import {
@@ -33,6 +34,14 @@ import {
   type FormatKey,
   type LegendMode,
 } from '../shared';
+
+/** «Fila con la posición»: `tooltipRows` adds the point's position (1-based) from `index`. */
+const POSITION_ROW: TooltipRowsFn = ({ rows, index }) => [
+  ...rows,
+  { name: 'Posición', value: String((index ?? 0) + 1) },
+];
+const POSITION_ROW_CODE =
+  "tooltipRows={({ rows, index }) => [...rows, { name: 'Posición', value: String((index ?? 0) + 1) }]}";
 
 const END_LABELS = [
   { value: 'value', label: 'Valor' },
@@ -85,6 +94,7 @@ export function LineSandbox() {
   const [label, setLabel] = useState('Ciudadanos atendidos por jornada');
   const [locale, setLocale] = useState('es-VE');
   const [format, setFormat] = useState<FormatKey>('number');
+  const [positionRow, setPositionRow] = useState(false);
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const { categories, chartSeries } = matrix;
@@ -129,6 +139,7 @@ export function LineSandbox() {
     if (reference) props.push(`reference={${literal(reference)}}`);
     if (highlightOutside) props.push('highlightOutside');
     if (consecutiveAlert !== null) props.push(`consecutiveAlert={${consecutiveAlert}}`);
+    if (positionRow) props.push(POSITION_ROW_CODE);
     props.push('onPointClick={onPointClick}');
     if (reference) props.push('onOutsideChange={onOutsideChange}');
     return snippet(
@@ -161,6 +172,7 @@ export function LineSandbox() {
     reference,
     highlightOutside,
     consecutiveAlert,
+    positionRow,
     label,
     locale,
     format,
@@ -230,6 +242,15 @@ export function LineSandbox() {
             onChange={setValueFont}
             placeholder="La del tema"
             min={8}
+          />
+          <Check
+            label={
+              <>
+                Fila con la posición (<code>tooltipRows</code>)
+              </>
+            }
+            checked={positionRow}
+            onChange={setPositionRow}
           />
           <Check
             label="Última categoría parcial (partialFrom)"
@@ -335,6 +356,7 @@ export function LineSandbox() {
           reference={reference}
           highlightOutside={highlightOutside}
           consecutiveAlert={consecutiveAlert}
+          tooltipRows={positionRow ? POSITION_ROW : undefined}
           onPointClick={onPointClick}
           onOutsideChange={onOutsideChange}
         />
