@@ -17,6 +17,7 @@ import {
   type WaterfallColors,
   type WaterfallStepKind,
   type WaterfallStepView,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -70,6 +71,8 @@ export interface WaterfallChartProps {
   /** Called on click, Enter or Space over a bar. */
   onStepClick?: (event: WaterfallStepEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-waterfall-chart`). */
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  tooltipTheme?: TooltipTheme;
   className?: string;
   style?: CSSProperties;
 }
@@ -108,11 +111,13 @@ export function WaterfallChart({
   emptyText,
   locale,
   onStepClick,
+  tooltipTheme: tooltipThemeProp,
   className,
   style: styleProp,
 }: WaterfallChartProps) {
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  const tooltipTheme = tooltipThemeProp ?? config.theme.tooltipTheme ?? 'dark';
   const valueName = valueNameProp ?? config.texts.valueHeader;
   const missingText = missingTextProp ?? config.texts.missingText;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -327,7 +332,7 @@ export function WaterfallChart({
               </text>
             ))}
           </svg>
-          <Tooltip state={tooltip} />
+          <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
         {showTable && (
           <ChartTable

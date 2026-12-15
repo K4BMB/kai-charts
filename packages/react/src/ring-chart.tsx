@@ -18,6 +18,7 @@ import {
   type RingShape,
   type TooltipState,
   type ValueFormat,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
@@ -75,6 +76,8 @@ export interface RingChartProps {
   /** Called on click, Enter or Space over a ring with the item and its index in `items`. */
   onRingClick?: (item: RingItem, index: number) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-ring`). */
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  tooltipTheme?: TooltipTheme;
   className?: string;
   style?: CSSProperties;
 }
@@ -116,11 +119,13 @@ export function RingChart({
   loading = false,
   emptyText,
   onRingClick,
+  tooltipTheme: tooltipThemeProp,
   className,
   style: styleProp,
 }: RingChartProps) {
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  const tooltipTheme = tooltipThemeProp ?? config.theme.tooltipTheme ?? 'dark';
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
   // The figure is `max-width: size`, so its rendered side is the container width capped at size.
@@ -278,7 +283,7 @@ export function RingChart({
               {trendView && <Trend trend={trendView} />}
             </div>
           )}
-          <Tooltip state={tooltip} />
+          <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
         {showLegend && legendPosition !== 'none' && (
           <ul data-kc-part="legend" className="kc-ring__legend">

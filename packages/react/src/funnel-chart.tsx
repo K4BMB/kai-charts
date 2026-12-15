@@ -17,6 +17,7 @@ import {
   type TooltipState,
   type ValueFormat,
   type ValueFormatter,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -57,6 +58,8 @@ export interface FunnelChartProps {
   /** Called on click, Enter or Space over a step, with the original step and its index. */
   onStepClick?: (step: FunnelStep, index: number) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-funnel-chart`). */
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  tooltipTheme?: TooltipTheme;
   className?: string;
   style?: CSSProperties;
 }
@@ -93,11 +96,13 @@ export function FunnelChart({
   emptyText,
   locale,
   onStepClick,
+  tooltipTheme: tooltipThemeProp,
   className,
   style: styleProp,
 }: FunnelChartProps) {
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  const tooltipTheme = tooltipThemeProp ?? config.theme.tooltipTheme ?? 'dark';
   const valueName = valueNameProp ?? config.texts.valueHeader;
   const stepHeader = stepHeaderProp ?? config.texts.stepHeader;
   const missingText = missingTextProp ?? config.texts.missingText;
@@ -270,7 +275,7 @@ export function FunnelChart({
               ),
             )}
           </svg>
-          <Tooltip state={tooltip} />
+          <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
         {showTable && (
           <ChartTable

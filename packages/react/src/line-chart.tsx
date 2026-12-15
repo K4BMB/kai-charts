@@ -33,6 +33,7 @@ import {
   type ReferenceLine,
   type TooltipState,
   type ValueFormat,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -115,6 +116,8 @@ export interface LineChartProps {
   /** Called on click, Enter or Space over a point. */
   onPointClick?: (event: ChartPointEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-line-chart`). */
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  tooltipTheme?: TooltipTheme;
   className?: string;
   style?: CSSProperties;
 }
@@ -173,11 +176,13 @@ export function LineChart({
   consecutiveAlert = null,
   onOutsideChange,
   onPointClick,
+  tooltipTheme: tooltipThemeProp,
   className,
   style: styleProp,
 }: LineChartProps) {
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  const tooltipTheme = tooltipThemeProp ?? config.theme.tooltipTheme ?? 'dark';
   // Theme defaults (`provideKaiCharts({ theme })`); the prop wins.
   const legendPosition = legendPositionProp ?? config.theme.legendPosition ?? 'bottom';
   const legendAlign = legendAlignProp ?? config.theme.legendAlign ?? 'center';
@@ -489,7 +494,7 @@ export function LineChart({
             ))}
             <ReferenceLines lines={layout.referenceLines} />
           </svg>
-          <Tooltip state={tooltip} />
+          <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
         {legendShown && legendPosition === 'bottom' && (
           <Legend

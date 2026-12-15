@@ -25,6 +25,7 @@ import {
   type RegionMapGeometry,
   type TooltipState,
   type ValueFormat,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -93,6 +94,8 @@ export interface RegionMapProps {
   /** Called on click, Enter or Space over a marker, with the original `MapMarker`. */
   onMarkerClick?: (marker: MapMarker) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-map`). */
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  tooltipTheme?: TooltipTheme;
   className?: string;
   style?: CSSProperties;
 }
@@ -142,11 +145,13 @@ export function RegionMap({
   loading = false,
   onRegionClick,
   onMarkerClick,
+  tooltipTheme: tooltipThemeProp,
   className,
   style: styleProp,
 }: RegionMapInternalProps) {
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  const tooltipTheme = tooltipThemeProp ?? config.theme.tooltipTheme ?? 'dark';
   const capitalHeader = capitalHeaderProp ?? config.texts.capitalHeader;
   const municipalitiesHeader = municipalitiesHeaderProp ?? config.texts.municipalitiesHeader;
   const valueHeader = valueHeaderProp ?? config.texts.valueHeader;
@@ -362,7 +367,7 @@ export function RegionMap({
               </g>
             ))}
           </svg>
-          <Tooltip state={tooltip} />
+          <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
         {showLegend && model.legend.visible && (
           <div data-kc-part="legend" className="kc-map__legend">

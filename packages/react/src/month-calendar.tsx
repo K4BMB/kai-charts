@@ -5,9 +5,12 @@ import {
   type CalendarDayView,
   type CalendarEvent,
   type CalendarKind,
+  type CalendarLegendPosition,
+  type CalendarNavStyle,
+  type CalendarTodayStyle,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig, useThemedStyle } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 
 /** Payload of `onMonthChange`: the month the host should navigate to (`month` is 1–12). */
 export interface MonthChangeEvent {
@@ -36,6 +39,26 @@ export interface MonthCalendarProps {
   showLegend?: boolean;
   /** Show the previous/next month buttons. */
   showNav?: boolean;
+  /** Legend under the grid (default), above it, or none (same as `showLegend=false`). */
+  legendPosition?: CalendarLegendPosition;
+  /** Show the total per kind in the legend (default `true`). */
+  showTotals?: boolean;
+  /** Today's number: a ring (default) or filled like a selected day. */
+  todayStyle?: CalendarTodayStyle;
+  /** Month buttons: filled (default) or without background (`ghost`). */
+  navStyle?: CalendarNavStyle;
+  /** Minimum height of a day, px (`--kc-calendar-cell-size`; 44). */
+  cellSize?: number;
+  /** Corner radius of a day, px (`--kc-calendar-day-radius`; `--kc-radius`). */
+  dayRadius?: number;
+  /** Side of the month buttons, px (`--kc-calendar-nav-size`; 32). */
+  navSize?: number;
+  /** Diameter of the event dots, px (`--kc-calendar-dot-size`; 6). */
+  dotSize?: number;
+  /** Font size of the month title, px (`--kc-calendar-title-size`; 1.05em). */
+  titleSize?: number;
+  /** Font size of the weekday headers, px (`--kc-calendar-weekday-size`; 0.85em). */
+  weekdaySize?: number;
   /** Free text under the legend; the part after the first `:` is rendered in bold. */
   footer?: string;
   /** Accessible name of the grid table. */
@@ -109,6 +132,16 @@ export function MonthCalendar({
   weekStartsOn = 1,
   showLegend = true,
   showNav = true,
+  legendPosition = 'bottom',
+  showTotals = true,
+  todayStyle = 'ring',
+  navStyle = 'filled',
+  cellSize,
+  dayRadius,
+  navSize,
+  dotSize,
+  titleSize,
+  weekdaySize,
   footer = '',
   label = '',
   locale,
@@ -170,18 +203,47 @@ export function MonthCalendar({
   const navigate = (delta: -1 | 1) =>
     onMonthChange?.(shiftMonth(resolvedYear, resolvedMonth, delta));
 
-  const rootClass = className ? `kc-chart kc-calendar ${className}` : 'kc-chart kc-calendar';
+  const rootClasses = ['kc-chart', 'kc-calendar'];
+  if (todayStyle === 'filled') rootClasses.push('kc-calendar--today-filled');
+  if (navStyle === 'ghost') rootClasses.push('kc-calendar--nav-ghost');
+  if (legendPosition === 'top') rootClasses.push('kc-calendar--legend-top');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(style, [
+    ['--kc-calendar-cell-size', cellSize, 'px'],
+    ['--kc-calendar-day-radius', dayRadius, 'px'],
+    ['--kc-calendar-nav-size', navSize, 'px'],
+    ['--kc-calendar-dot-size', dotSize, 'px'],
+    ['--kc-calendar-title-size', titleSize, 'px'],
+    ['--kc-calendar-weekday-size', weekdaySize, 'px'],
+  ]);
+  const legendShown = showLegend && legendPosition !== 'none' && grid.kinds.length > 0;
+  const legend = legendShown ? (
+    <ul data-kc-part="legend" className="kc-calendar__legend">
+      {grid.kinds.map((kind) => (
+        <li key={kind.kind} data-kc-part="legend-item" className="kc-calendar__legend-item">
+          <i
+            data-kc-part="legend-marker"
+            className="kc-calendar__legend-swatch"
+            style={{ background: kind.color }}
+          />
+          {kind.name}
+          {showTotals && <span className="kc-calendar__legend-total">{kind.total}</span>}
+        </li>
+      ))}
+    </ul>
+  ) : null;
 
   if (loading) {
     return (
-      <div className={rootClass} style={style}>
+      <div className={rootClass} style={rootStyle}>
         <ChartState kind="loading" height={LOADING_HEIGHT} text={config.loadingText} />
       </div>
     );
   }
 
   return (
-    <div className={rootClass} style={style}>
+    <div className={rootClass} style={rootStyle}>
       <div className="kc-calendar__head">
         {showNav && (
           <button
@@ -229,6 +291,7 @@ export function MonthCalendar({
           </button>
         )}
       </div>
+      {legendPosition === 'top' && legend}
       <table className="kc-calendar__grid" role="grid" aria-label={label || undefined}>
         <thead>
           <tr>
@@ -293,21 +356,7 @@ export function MonthCalendar({
           ))}
         </tbody>
       </table>
-      {showLegend && grid.kinds.length > 0 && (
-        <ul data-kc-part="legend" className="kc-calendar__legend">
-          {grid.kinds.map((kind) => (
-            <li key={kind.kind} data-kc-part="legend-item" className="kc-calendar__legend-item">
-              <i
-                data-kc-part="legend-marker"
-                className="kc-calendar__legend-swatch"
-                style={{ background: kind.color }}
-              />
-              {kind.name}
-              <span className="kc-calendar__legend-total">{kind.total}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {legendPosition !== 'top' && legend}
       {footer !== '' && (
         <p data-kc-part="caption" className="kc-calendar__footer">
           {footerParts.text}
