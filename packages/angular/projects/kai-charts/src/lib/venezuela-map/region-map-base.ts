@@ -28,9 +28,15 @@ import {
   regionAnchor,
   seriesColor,
   type TooltipTheme,
+  type MapColorScale,
+  type MapHoverStyle,
+  type MapLegendPosition,
+  type MapScaleType,
 } from 'kai-charts-core';
+import { optionalNumberAttribute } from '../core/attributes';
 import { KC_CONFIG } from '../core/config';
 import { observeWidth } from '../core/resize';
+import { KcThemed } from '../core/themed';
 
 /** Payload of `regionClick`: `value` is `null` for a region without data. */
 export interface MapRegionClickEvent {
@@ -100,6 +106,29 @@ export abstract class KcRegionMapBase {
   );
   /** Opacity of the lowest value; the highest is always 1. */
   readonly minOpacity = input(0.18, { transform: numberAttribute });
+
+  /** Real colors from light to intense (`{ from, to }`), or the color of each class (array). */
+  readonly colorScale = input<MapColorScale | undefined>(undefined);
+  /** `linear` (default), `steps` (equal ranges) or `quantile` (equal counts). */
+  readonly scaleType = input<MapScaleType | undefined>(undefined);
+  /** Number of classes of a stepped scale (default: the array length, else 5). */
+  readonly steps = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Formats the legend texts (default: `valueFormat`). */
+  readonly legendFormat = input<ValueFormat | undefined>(undefined);
+  /** Legend under the map (default), above it, or none (same as `showLegend=false`). */
+  readonly legendPosition = input<MapLegendPosition>('bottom');
+  /** Fill of regions without data (`--kc-map-empty`). */
+  readonly emptyColor = input<string | undefined>(undefined);
+  /** Border between regions (`--kc-map-border`; the surface color). */
+  readonly borderColor = input<string | undefined>(undefined);
+  /** Border width in px (`--kc-map-border-width`; 1). */
+  readonly borderWidth = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Region under the pointer: darker fill (default) or an outline. */
+  readonly hoverStyle = input<MapHoverStyle>('darken');
   /** Accessible name of the svg; also used as the table caption. */
   readonly label = input('');
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */
@@ -120,6 +149,15 @@ export abstract class KcRegionMapBase {
   protected readonly formatter = computed(() =>
     createValueFormatter(this.locale() ?? this.config.locale, this.valueFormat()),
   );
+  private readonly legendFormatter = computed(() => {
+    const format = this.legendFormat();
+    return format ? createValueFormatter(this.locale() ?? this.config.locale, format) : undefined;
+  });
+  private readonly themed = inject(KcThemed);
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
   protected readonly emptyLabel = computed(() => this.emptyText() ?? this.config.emptyText);
   protected readonly loadingText = this.config.loadingText;
   protected readonly minPercent = computed(() => `${Math.round(this.minOpacity() * 100)}%`);
@@ -153,7 +191,14 @@ export abstract class KcRegionMapBase {
       emptyText: this.emptyLabel(),
       minOpacity: this.minOpacity(),
       geometry: this.frame(),
+      colorScale: this.colorScale(),
+      scaleType: this.scaleType(),
+      steps: this.steps(),
+      legendFormat: this.legendFormatter(),
     }),
+  );
+  protected readonly legendShown = computed(
+    () => this.showLegend() && this.legendPosition() !== 'none' && this.model().legend.visible,
   );
 
   /** Regions without data, with data, highlighted: drawn in that order so outlines stay visible. */

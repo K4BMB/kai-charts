@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { KC_CONFIG } from '../core/config';
 import {
   ChangeDetectionStrategy,
@@ -32,7 +33,7 @@ import { KcThemed } from '../core/themed';
 @Component({
   selector: 'kc-state-map',
   hostDirectives: [KcThemed],
-  imports: [KcChartState, KcChartTable, KcTooltip],
+  imports: [KcChartState, KcChartTable, KcTooltip, NgTemplateOutlet],
   templateUrl: '../venezuela-map/venezuela-map.html',
   styles: `
     @import 'kai-charts-core/styles/venezuela-map.css';
@@ -43,6 +44,11 @@ import { KcThemed } from '../core/themed';
     class: 'kc-chart kc-map',
     '[style.--kc-map-fill]': 'color()',
     '[style.--kc-map-min]': 'minPercent()',
+    '[class.kc-map--hover-outline]': "hoverStyle() === 'outline'",
+    '[class.kc-map--legend-top]': "legendPosition() === 'top'",
+    '[style.--kc-map-empty]': "token('--kc-map-empty', emptyColor())",
+    '[style.--kc-map-border]': "token('--kc-map-border', borderColor())",
+    '[style.--kc-map-border-width]': "token('--kc-map-border-width', borderWidth())",
   },
 })
 export class KcStateMap extends KcRegionMapBase {

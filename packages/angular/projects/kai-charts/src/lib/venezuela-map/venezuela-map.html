@@ -7,6 +7,30 @@
   }
   @default {
     @let m = model();
+    <ng-template #legend>
+      <div data-kc-part="legend" class="kc-map__legend">
+        @if (m.legend.classes; as classes) {
+          @for (c of classes; track $index) {
+            <span class="kc-map__legend-class"
+              ><i class="kc-map__legend-class-swatch" [style.background]="c.color"></i
+              >{{ c.label }}</span
+            >
+          }
+        } @else {
+          <span class="kc-map__legend-min">{{ m.legend.minText }}</span>
+          <span class="kc-map__legend-bar" [style.background]="m.legend.gradient"></span>
+          <span class="kc-map__legend-max">{{ m.legend.maxText }}</span>
+        }
+        @if (m.empty > 0) {
+          <span class="kc-map__legend-empty"
+            ><i class="kc-map__legend-swatch"></i>{{ emptyLegendText() }}</span
+          >
+        }
+      </div>
+    </ng-template>
+    @if (legendShown() && legendPosition() === 'top') {
+      <ng-container *ngTemplateOutlet="legend" />
+    }
     <div data-kc-part="plot" class="kc-plot">
       <svg
         class="kc-svg kc-map__svg"
@@ -23,7 +47,7 @@
               [class.kc-map__region--empty]="!r.hasData"
               [class.kc-map__region--highlighted]="r.highlighted"
               [attr.d]="r.path"
-              [style.fill]="r.hasData ? color() : null"
+              [style.fill]="r.hasData ? (r.fill ?? color()) : null"
               [attr.fill-opacity]="r.hasData ? r.opacity : null"
               role="img"
               tabindex="0"
@@ -93,17 +117,8 @@
       </svg>
       <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
     </div>
-    @if (showLegend() && m.legend.visible) {
-      <div data-kc-part="legend" class="kc-map__legend">
-        <span class="kc-map__legend-min">{{ m.legend.minText }}</span>
-        <span class="kc-map__legend-bar"></span>
-        <span class="kc-map__legend-max">{{ m.legend.maxText }}</span>
-        @if (m.empty > 0) {
-          <span class="kc-map__legend-empty"
-            ><i class="kc-map__legend-swatch"></i>{{ emptyLegendText() }}</span
-          >
-        }
-      </div>
+    @if (legendShown() && legendPosition() !== 'top') {
+      <ng-container *ngTemplateOutlet="legend" />
     }
     @if (showTable()) {
       <kc-chart-table

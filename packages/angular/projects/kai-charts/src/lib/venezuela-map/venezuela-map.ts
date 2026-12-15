@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,7 +30,7 @@ export type { MapRegionClickEvent } from './region-map-base';
 @Component({
   selector: 'kc-venezuela-map',
   hostDirectives: [KcThemed],
-  imports: [KcChartState, KcChartTable, KcTooltip],
+  imports: [KcChartState, KcChartTable, KcTooltip, NgTemplateOutlet],
   templateUrl: './venezuela-map.html',
   styles: `
     @import 'kai-charts-core/styles/venezuela-map.css';
@@ -40,6 +41,11 @@ export type { MapRegionClickEvent } from './region-map-base';
     class: 'kc-chart kc-map',
     '[style.--kc-map-fill]': 'color()',
     '[style.--kc-map-min]': 'minPercent()',
+    '[class.kc-map--hover-outline]': "hoverStyle() === 'outline'",
+    '[class.kc-map--legend-top]': "legendPosition() === 'top'",
+    '[style.--kc-map-empty]': "token('--kc-map-empty', emptyColor())",
+    '[style.--kc-map-border]': "token('--kc-map-border', borderColor())",
+    '[style.--kc-map-border-width]': "token('--kc-map-border-width', borderWidth())",
   },
 })
 export class KcVenezuelaMap extends KcRegionMapBase {
