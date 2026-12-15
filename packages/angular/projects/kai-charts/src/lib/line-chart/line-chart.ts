@@ -39,6 +39,10 @@ import {
   toggleHidden,
   type TooltipTheme,
   forecastRowName,
+  layoutAnnotations,
+  ANNOTATION_ROOM,
+  type AnnotationFlag,
+  type ChartAnnotation,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -48,6 +52,8 @@ import { KcLegend } from '../core/legend';
 import { observeFontSizes } from '../core/fonts';
 import { optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
+import { KcAnnotationList, KcAnnotations, annotationTooltip } from '../core/annotations';
+import { ItemClickEvent } from '../core/events';
 import { KcTooltip } from '../core/tooltip';
 import { KcThemed } from '../core/themed';
 
@@ -64,7 +70,7 @@ import { KcThemed } from '../core/themed';
 @Component({
   selector: 'kc-line-chart',
   hostDirectives: [KcThemed],
-  imports: [KcChartState, KcChartTable, KcLegend, KcTooltip],
+  imports: [KcChartState, KcChartTable, KcLegend, KcTooltip, KcAnnotations, KcAnnotationList],
   templateUrl: './line-chart.html',
   styles: `
     @import 'kai-charts-core/styles/line-chart.css';
@@ -144,6 +150,13 @@ export class KcLineChart {
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
   /** Accessible name of the chart; also used as the table caption. */
   readonly label = input('');
+
+  /** Notes on categories (by label or index): a thin line and a numbered flag above the plot (C3). */
+  readonly annotations = input<readonly ChartAnnotation[]>([]);
+  /** List the notes under the chart (`① 9 dic · …`), for print. */
+  readonly showAnnotationList = input(false, { transform: booleanAttribute });
+  /** Emitted on click, Enter or Space over a flag with its first note and the category index. */
+  readonly annotationClick = output<ItemClickEvent<ChartAnnotation>>();
   /** Header of the category column in the table (defaults to the global config). */
   readonly categoryHeader = input<string | undefined>(undefined);
   /** Empty-state text (defaults to the global config). */
@@ -235,6 +248,7 @@ export class KcLineChart {
       consecutiveAlert: this.consecutiveAlert(),
       partialFrom: this.partialFrom(),
       partialLabel: this.partialLabel(),
+      annotationRoom: this.annotations().length ? ANNOTATION_ROOM : 0,
       forecastLabel: this.config.texts.projectedLabel,
       fontSize: this.tickFontSize() ?? this.fonts().tick,
       valueFontSize: Math.max(
@@ -304,6 +318,22 @@ export class KcLineChart {
         )
       : tip.rows;
     this.tooltip.set(extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip);
+  }
+
+  protected readonly annotationFlags = computed(() => {
+    const annotations = this.annotations();
+    if (annotations.length === 0) return [];
+    const l = this.layout();
+    return layoutAnnotations(annotations, this.categories(), {
+      centers: l.categoryCenters,
+      plot: l.plot,
+    }).flags;
+  });
+  protected showAnnotation(flag: AnnotationFlag): void {
+    this.tooltip.set(annotationTooltip(flag));
+  }
+  protected activateAnnotation(flag: AnnotationFlag): void {
+    this.annotationClick.emit({ item: flag.items[0], index: flag.index });
   }
 
   protected hideTooltip(): void {

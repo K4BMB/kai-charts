@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Component, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KcBarChart } from './bar-chart/bar-chart';
@@ -182,6 +183,40 @@ class Forecast {
   days = DAYS;
   series = FORECAST_SERIES;
   plain = [{ name: 'A', data: [1, 2, 3, 4, 5, 6, 7, 8] }];
+}
+
+const NOTES = [
+  {
+    category: '9 dic',
+    label: 'Falla del lector de huellas (estación 6)',
+    tone: 'warning' as const,
+  },
+  { category: '11 dic', label: 'Inician 2 jornadas', tone: 'info' as const },
+  { category: '11 dic', label: 'Llega el kit 0.1.69', detail: 'Estación 2' },
+  { category: 'nunca', label: 'Ignorada' },
+];
+const NOTE_DAYS = ['7 dic', '8 dic', '9 dic', '10 dic', '11 dic'];
+
+@Component({
+  imports: [KcBarChart, KcLineChart],
+  template: `
+    <kc-bar-chart
+      id="bar-notes"
+      [categories]="days"
+      [series]="series"
+      [annotations]="notes"
+      showAnnotationList
+      (annotationClick)="clicked = $event"
+    />
+    <kc-line-chart id="line-notes" [categories]="days" [series]="series" [annotations]="notes" />
+    <kc-bar-chart id="bar-none" [categories]="days" [series]="series" />
+  `,
+})
+class Annotated {
+  days = NOTE_DAYS;
+  series = [{ name: 'Trámites', data: [10, 12, 6, 7, 20] }];
+  notes = NOTES;
+  clicked: unknown = null;
 }
 
 @Component({
@@ -417,5 +452,42 @@ describe('dashed series and forecast (C2)', () => {
     expect(plain.querySelector('.kc-line--forecast')).toBeNull();
     expect(plain.querySelector('.kc-line--dashed')).toBeNull();
     expect(plain.querySelector('.kc-point--forecast')).toBeNull();
+  });
+});
+
+describe('annotations (C3)', () => {
+  it('two flags (one shared), lines, tooltip, list, click; nothing without annotations', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { root, fixture } = await mount(Annotated);
+    const bar = root.querySelector('#bar-notes')!;
+    const flags = bar.querySelectorAll('.kc-annotation');
+    expect(flags).toHaveLength(2);
+    expect(bar.querySelectorAll('.kc-annotation__line')).toHaveLength(2);
+    expect(flags[0].querySelector('.kc-annotation__number')!.textContent).toBe('1');
+    expect(flags[1].querySelector('.kc-annotation__number')!.textContent).toBe('2');
+    expect(flags[0].getAttribute('aria-label')).toBe(
+      '9 dic: Falla del lector de huellas (estación 6)',
+    );
+    expect(flags[0].getAttribute('role')).toBe('img');
+    expect(flags[0].getAttribute('tabindex')).toBe('0');
+    expect(warn).toHaveBeenCalled();
+    flags[1].dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    const tooltip = bar.querySelector('.kc-tooltip')!;
+    expect(tooltip.querySelector('.kc-tooltip__title')!.textContent).toBe('11 dic');
+    expect(tooltip.querySelectorAll('.kc-tooltip__row')).toHaveLength(2);
+    const list = bar.querySelectorAll('.kc-annotation-list__item');
+    expect(list).toHaveLength(3);
+    expect(list[2].textContent).toContain('Estación 2');
+    flags[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    const host = fixture.componentInstance as Annotated;
+    expect(host.clicked).toEqual({ item: NOTES[0], index: 2 });
+
+    expect(root.querySelector('#line-notes')!.querySelectorAll('.kc-annotation')).toHaveLength(2);
+    const none = root.querySelector('#bar-none')!;
+    expect(none.querySelector('.kc-annotation')).toBeNull();
+    expect(none.querySelector('.kc-annotation-list')).toBeNull();
+    warn.mockRestore();
   });
 });

@@ -204,9 +204,20 @@
           {{ r.text }}
         </text>
       }
+      <svg:g
+        kcAnnotations
+        [flags]="annotationFlags()"
+        [clickable]="true"
+        (enter)="showAnnotation($event)"
+        (leave)="hideTooltip()"
+        (flagClick)="activateAnnotation($event)"
+      />
     </svg>
     <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
   </div>
+  @if (showAnnotationList() && annotationFlags().length) {
+    <kc-annotation-list [flags]="annotationFlags()" />
+  }
   @if (legendVisible() && legendPosition() === 'bottom') {
     <kc-legend
       [items]="legendItems()"

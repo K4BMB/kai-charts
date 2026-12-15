@@ -12,6 +12,7 @@ export { type ItemClickEvent } from './core/events';
 export { observeWidth } from './core/resize';
 export { KcLegend } from './core/legend';
 export { KcTooltip } from './core/tooltip';
+export { KcAnnotationList, KcAnnotations, annotationTooltip } from './core/annotations';
 export { KcChartTable } from './core/chart-table';
 export { KcChartState } from './core/chart-state';
 export { KcTrendChip } from './core/trend-chip';
