@@ -91,6 +91,11 @@ content inside the components: Angular `<ng-template kcCell="office" let-value l
 `tooltipRows` and `legendFormat` rewrite the texts without a template; `tooltipShared` opens one
 tooltip per category. The core layouts are public API (see «Using the core without components»).
 
+**Heatmap (v0.20).** `kc-heatmap` / `Heatmap` draws a matrix: categorical cells with a symbol
+(`✓ ! – ·`) so a traffic light reads in black and white, or a sequential/diverging gradient with
+its legend; row groups, today, partial columns, low-count hatching (`counts` + `minCount`),
+totals, row sorting, a sticky label column and one tab stop with arrow keys.
+
 **One theme, stable parts, a gauge and table search (v0.17).** `provideKaiCharts({ theme: 'soft' })`
 (or `<KaiChartsProvider config={{ theme }}>`) gives the whole app one look from public `--kc-*`
 tokens and a few input defaults; every piece carries a stable `data-kc-part` name (`KC_PARTS`) to

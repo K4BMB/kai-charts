@@ -2521,3 +2521,52 @@ categoryCount, KcTexts.projectedLabel)`); `KcChartTable`/`ChartTable` take `cell
   the row).
 - Without a template the DOM is identical to 0.18 (tests compare the sort headers and the table
   rows).
+
+## Heatmap (v0.20)
+
+### `kc-heatmap` / `Heatmap` (C10, R14)
+
+| Input / output                                                                                                   | Type                                                                                              | Default                                            |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `rows`, `columns`                                                                                                | `string[]`                                                                                        | —                                                  |
+| `data`                                                                                                           | `(number \| null)[][]` (`[row][col]`; `null` = no data)                                           | —                                                  |
+| `scale`                                                                                                          | `'sequential' \| 'diverging' \| 'categorical'`                                                    | `categorical` with `categories`, else `sequential` |
+| `categories`                                                                                                     | `{ value, label, color?, tone?, symbol? }[]`                                                      | symbols by order: `✓ ! – · ◐ ×`                    |
+| `colorScale`, `domain`, `center`                                                                                 | `{ from, to }` / `{ from, center, to }`, `[min, max]`, `number`                                   | surface → color-1; data min/max; `0`               |
+| `valueFormat`, `cellLabel`                                                                                       | `ValueFormat`, `boolean` (print the value in the cell)                                            | locale number, `false`                             |
+| `rowTotals`, `columnTotals`                                                                                      | `boolean` — categorical: counts per category (`1 descuadre`); numeric: sums                       | `false`                                            |
+| `rowGroups`                                                                                                      | `{ label, rows }[]` (consecutive rows under a header)                                             | —                                                  |
+| `details`                                                                                                        | `(string \| null)[][]` — tooltip and aria text per cell                                           | —                                                  |
+| `today`, `partialFrom`                                                                                           | column index highlighted / first hatched column                                                   | —                                                  |
+| `counts`, `minCount`                                                                                             | sample per cell; under `minCount` the cell is hatched and the tooltip says `n = 2 (poca muestra)` | —                                                  |
+| `rowSort`                                                                                                        | `'none' \| 'total-desc' \| 'label'` (inside each group)                                           | `none`                                             |
+| `wrap`, `cellSize`                                                                                               | long row labels wrap; cell px (`--kc-heatmap-cell`)                                               | `false`, 28                                        |
+| `showLegend`, `showTable`, `label`, `loading`, `emptyText`, `locale`, `tooltipTheme`, `tooltipRows`, `rowHeader` | as the other charts                                                                               | `true`, `false`, …                                 |
+| `cellClick` / `onCellClick`                                                                                      | `{ row, col, value, rowLabel, colLabel, category }` (input indices)                               | —                                                  |
+| Templates                                                                                                        | `kcEmpty`, `kcTooltip` / `renderEmpty`, `renderTooltip`                                           |                                                    |
+
+- DOM: `.kc-heatmap > .kc-plot > .kc-heatmap__scroll > table.kc-heatmap__table[role=grid]`:
+  `thead th.kc-heatmap__col-label` (`--today`), `tr.kc-heatmap__group > th[colspan]`,
+  `th.kc-heatmap__row-label` (sticky left, opaque), `td > button.kc-heatmap__cell` with
+  `data-r/data-c` (displayed position) and `data-row/data-col` (input indices) and the modifiers
+  `--empty`, `--partial`, `--low`, `--today`, `--light`, `--active`; `td.kc-heatmap__total`,
+  `tfoot td.kc-heatmap__col-total`; legend `ul.kc-heatmap__legend` (symbol inside the swatch, plus
+  «Parcial» when hatched) or `div.kc-heatmap__gradient` (min, bar, max, «poca muestra (n < 30)»).
+- Nothing only by color: every category prints its symbol in the cell; partial and low-count
+  cells carry a hatch (`::after`), so the matrix reads in black and white.
+- Keyboard: the matrix is one tab stop (roving `tabindex`); ←/→/↑/↓, Home, End move the active
+  cell inside the displayed grid and never leave it (`moveHeatmapFocus`); Enter/Space emit; Escape
+  closes the tooltip. Focus and hover open the tooltip `Estación 4 · 8 dic`, `Valor = Descuadre`,
+  the detail, `n = 2 (poca muestra)`, «Parcial».
+- Mirror table: one row per row label, one column per column, the category name in categorical
+  cells; `rowHeader` names the first column.
+- Core: `computeHeatmapLayout(options)` returns rows (displayed order), groups, columns, cells
+  (`fill`, `symbol`, `text`, `valueText`, `ariaLabel`, `tooltipRows`), legend or gradient, domain.
+  40 × 30 categorical with totals: < 1 ms on the development laptop. Texts: `KcTexts.lowCount`,
+  `noData`, `todayLabel`, `countOf`.
+- Tokens: `--kc-heatmap-cell`, `--kc-heatmap-gap`, `--kc-heatmap-radius`, `--kc-heatmap-empty`,
+  `--kc-heatmap-cell-text`, `--kc-heatmap-label-width`.
+- Tests: core (categories/symbols/details, totals, groups/today/partial, low counts, rowSort,
+  diverging, 40×30 timing, focus moves); renderers (48 cells, groups, legend 5 items, totals,
+  mirror table 6 × 9, roving tabindex path with Enter, sequential labels + low-count tooltip,
+  empty state).

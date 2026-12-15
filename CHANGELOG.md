@@ -7,6 +7,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
+### Added
+
+- **Heatmap** (`kc-heatmap` / `Heatmap`): a matrix of rows × columns, categorical (traffic lights
+  with a symbol per category: `✓ ! – ·`), sequential or diverging (gradient with its legend);
+  `rowGroups`, `details`, `today`, `partialFrom` (hatched), `counts` + `minCount` (hatched,
+  `n = 2 (poca muestra)`), `rowSort`, `rowTotals` (`1 descuadre`) and `columnTotals`, `cellLabel`,
+  `wrap`, `cellSize`, mirror table and `cellClick`. The label column sticks while the matrix
+  scrolls; one tab stop with arrow keys that never leave the matrix. Core: `computeHeatmapLayout`,
+  `moveHeatmapFocus`, `HEATMAP_SYMBOLS`; texts `lowCount`, `noData`, `todayLabel`, `countOf`;
+  tokens `--kc-heatmap-*`.
+
+### Breaking
+
+- None.
+
 ## [0.19.0] - 2026-12-15
 
 ### Added
