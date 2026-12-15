@@ -1,16 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { ItemClickEvent, KcRingChart, RingItem, ValueFormat } from 'kai-charts';
+import {
+  ItemClickEvent,
+  KcRingChart,
+  RingItem,
+  RingLegendPosition,
+  RingLineCap,
+  ValueFormat,
+} from 'kai-charts';
 import { RINGS } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
+import { ColorField } from '../editors/color-field';
 import { inputValue, setOptionalNumber } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
 import { FormatFields } from '../editors/format-fields';
 import { DEFAULT_LOCALE, FORMATS, FormatKey, formatLiteral } from '../editors/formats';
+import { RangeField } from '../editors/range-field';
 import { EditorRow, RowsColumn, RowsEditor, cellNumber, cellString } from '../editors/rows-editor';
 import { attr, bind, element, tsConst } from '../editors/snippet';
 
 /** The ring chart formats ratios as percentages with one decimal by default. */
 const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
+/** Opacity of the track when it takes the ring color (component default). */
+const TRACK_OPACITY = 0.14;
 
 const COLUMNS: readonly RowsColumn[] = [
   { key: 'name', header: 'Nombre', type: 'text' },
@@ -22,7 +33,7 @@ const COLUMNS: readonly RowsColumn[] = [
 /** Sandbox of `kc-ring-chart`: one editable row per ring, center texts, `ringClick`. */
 @Component({
   selector: 'app-ring-sandbox',
-  imports: [KcRingChart, RowsEditor, CodeBox, EventStatus, FormatFields],
+  imports: [KcRingChart, RowsEditor, CodeBox, ColorField, EventStatus, FormatFields, RangeField],
   templateUrl: './ring-sandbox.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,6 +57,25 @@ export class RingSandbox {
   protected readonly label = signal('Atención nacional');
   protected readonly locale = signal(DEFAULT_LOCALE);
   protected readonly format = signal<FormatKey>('percent');
+  protected readonly legendPosition = signal<RingLegendPosition>('bottom');
+  /** `undefined` = the component default (`0` and `startAngle + 360`: a full ring). */
+  protected readonly startAngle = signal<number | undefined>(undefined);
+  protected readonly endAngle = signal<number | undefined>(undefined);
+  protected readonly trackColor = signal('');
+  protected readonly trackOpacity = signal(TRACK_OPACITY);
+  protected readonly lineCap = signal<RingLineCap>('round');
+  /** Sizes in px; `0` leaves the option unset (the stylesheet default). */
+  protected readonly centerLabelSize = signal(0);
+  protected readonly centerValueSize = signal(0);
+  protected readonly centerValueColor = signal('');
+
+  /** Where the sliders sit while the angles are unset. */
+  protected readonly startShown = computed(() => this.startAngle() ?? 0);
+  protected readonly endShown = computed(() => this.endAngle() ?? this.startShown() + 360);
+  /** `trackOpacity` only matters while the track takes the ring color (no `trackColor`). */
+  protected readonly chartTrackOpacity = computed(() =>
+    this.trackColor() || this.trackOpacity() === TRACK_OPACITY ? undefined : this.trackOpacity(),
+  );
 
   protected readonly lastEvent = signal<SandboxEvent | null>(null);
 
@@ -72,6 +102,22 @@ export class RingSandbox {
 
   protected readonly setOptionalNumber = setOptionalNumber;
 
+  protected angleText(angle: number | undefined): string {
+    return angle === undefined ? 'auto' : `${angle}°`;
+  }
+
+  /** «Completo»: both angles back to the default (a closed ring from the top). */
+  protected fullRing(): void {
+    this.startAngle.set(undefined);
+    this.endAngle.set(undefined);
+  }
+
+  /** «Medio anillo»: from -90° to 90°, the upper half. */
+  protected halfRing(): void {
+    this.startAngle.set(-90);
+    this.endAngle.set(90);
+  }
+
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastEvent.set({ name: 'ringClick', summary: `${item.name} = ${item.value}` });
   }
@@ -86,6 +132,21 @@ export class RingSandbox {
     if (this.centerTrend() !== undefined) attrs.push(bind('centerTrend', this.centerTrend()!));
     if (this.invertTrend()) attrs.push('invertTrend');
     if (!this.showLegend()) attrs.push(bind('showLegend', false));
+    if (this.legendPosition() !== 'bottom')
+      attrs.push(attr('legendPosition', this.legendPosition()));
+    const start = this.startAngle();
+    const end = this.endAngle();
+    if (start !== undefined && start !== 0) attrs.push(attr('startAngle', String(start)));
+    if (end !== undefined && end !== (start ?? 0) + 360) attrs.push(attr('endAngle', String(end)));
+    if (this.trackColor()) attrs.push(attr('trackColor', this.trackColor()));
+    const opacity = this.chartTrackOpacity();
+    if (opacity !== undefined) attrs.push(attr('trackOpacity', String(opacity)));
+    if (this.lineCap() !== 'round') attrs.push(attr('lineCap', this.lineCap()));
+    if (this.centerLabelSize() > 0)
+      attrs.push(attr('centerLabelSize', String(this.centerLabelSize())));
+    if (this.centerValueSize() > 0)
+      attrs.push(attr('centerValueSize', String(this.centerValueSize())));
+    if (this.centerValueColor()) attrs.push(attr('centerValueColor', this.centerValueColor()));
     if (this.label()) attrs.push(attr('label', this.label()));
     if (this.locale() !== DEFAULT_LOCALE) attrs.push(attr('locale', this.locale()));
     if (this.format() !== 'percent')

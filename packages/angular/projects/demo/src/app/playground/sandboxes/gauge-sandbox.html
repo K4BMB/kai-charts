@@ -1,0 +1,148 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Datos</h2>
+      <app-rows-editor [columns]="columns" [(rows)]="rows" [json]="bands()" [newRow]="newBand" />
+    </section>
+
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        <label class="field">
+          Valor
+          <input
+            type="number"
+            step="any"
+            [value]="value() ?? ''"
+            [disabled]="noData()"
+            (input)="setOptionalNumber(value, $event)"
+          />
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="noData()" (change)="noData.set(!noData())" /> Sin dato
+          (null)</label
+        >
+        <label class="field">
+          Mínimo
+          <input
+            type="number"
+            step="any"
+            placeholder="0"
+            [value]="min() ?? ''"
+            (input)="setOptionalNumber(min, $event)"
+          />
+        </label>
+        <label class="field">
+          Máximo
+          <input
+            type="number"
+            step="any"
+            placeholder="100"
+            [value]="max() ?? ''"
+            (input)="setOptionalNumber(max, $event)"
+          />
+        </label>
+        <label class="field wide">
+          Forma
+          <select [value]="sweep()" (change)="sweep.set(+text($event) === 240 ? 240 : 180)">
+            <option value="180">Medio círculo 180°</option>
+            <option value="240">Arco de 240°</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="hasTarget()" (change)="hasTarget.set(!hasTarget())" />
+          Meta</label
+        >
+        <label class="field">
+          Valor de la meta
+          <input
+            type="number"
+            step="any"
+            [value]="targetValue() ?? ''"
+            [disabled]="!hasTarget()"
+            (input)="setOptionalNumber(targetValue, $event)"
+          />
+        </label>
+        <label class="field wide">
+          Rótulo
+          <input
+            type="text"
+            [value]="targetLabel()"
+            [disabled]="!hasTarget()"
+            (input)="targetLabel.set(text($event))"
+          />
+        </label>
+        <label class="field wide">
+          Texto bajo el número (caption)
+          <input type="text" [value]="caption()" (input)="caption.set(text($event))" />
+        </label>
+        <label class="field wide">
+          Texto propio del valor (valueText)
+          <input
+            type="text"
+            placeholder="El valor con su formato"
+            [value]="valueText()"
+            (input)="valueText.set(text($event))"
+          />
+        </label>
+        <label appRange text="Grosor" max="40" auto [(value)]="thickness"></label>
+        <label
+          appRange
+          text="Tamaño máximo"
+          min="120"
+          max="400"
+          step="10"
+          [(value)]="maxSizePx"
+        ></label>
+        <label appColor text="Color del arco" [fallback]="arcSwatch()" [(value)]="color"></label>
+        <label appColor text="Color de la pista" fallback="#e5e7eb" [(value)]="trackColor"></label>
+        <label class="check"
+          ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
+          Tabla espejo</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
+          Cargando</label
+        >
+        <label class="field wide">
+          Etiqueta accesible (label)
+          <input type="text" [value]="label()" (input)="label.set(text($event))" />
+        </label>
+        <app-format-fields [(locale)]="locale" [showFormat]="false" />
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-gauge-chart
+        [value]="chartValue()"
+        [min]="minValue()"
+        [max]="maxValue()"
+        [sweep]="sweep()"
+        [bands]="bands()"
+        [target]="target()"
+        [caption]="caption()"
+        [valueText]="valueText() || undefined"
+        [thickness]="thickness() || undefined"
+        [maxSizePx]="maxSizePx()"
+        [color]="color() || undefined"
+        [trackColor]="trackColor() || undefined"
+        [showTable]="showTable()"
+        [loading]="loading()"
+        [label]="label()"
+        [locale]="locale()"
+        (gaugeClick)="onGaugeClick($event)"
+      />
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Edita el valor, las bandas y la meta del panel y el medidor se actualiza al instante. Clic en
+      el medidor para ver <code>gaugeClick</code>.
+    </p>
+  </div>
+</div>

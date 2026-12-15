@@ -7,6 +7,8 @@ import type {
   DataTableColumn,
   DataTableRow,
   FunnelStep,
+  GaugeBand,
+  GaugeTarget,
   MapDatum,
   PeriodValue,
   ProgressItem,
@@ -191,6 +193,16 @@ export const RINGS: RingItem[] = [
   { name: 'Emitidas', value: 0.942 },
   { name: 'Recibidas', value: 0.871 },
 ];
+
+/** Bandas del medidor (semáforo): el centro escribe la de su valor. */
+export const GAUGE_BANDS: GaugeBand[] = [
+  { from: 0, to: 50, label: 'Bajo', tone: 'danger' },
+  { from: 50, to: 80, label: 'Aceptable', tone: 'warning' },
+  { from: 80, to: 100, label: 'Bueno', tone: 'success' },
+];
+
+/** Meta del medidor. */
+export const GAUGE_TARGET: GaugeTarget = { value: 80, label: 'Meta' };
 
 /** Tipos de evento del calendario de jornadas (leyenda y color de los puntos). */
 export const CALENDAR_KINDS: CalendarKind[] = [
@@ -964,4 +976,20 @@ export const EN_OFFICE_COLUMNS: DataTableColumn[] = [
   { key: 'recibidas', header: 'Received', type: 'number', total: true },
   { key: 'finalizadas', header: 'Completed', type: 'number', total: true },
   { key: 'avance', header: 'Progress', type: 'percent', decimals: 1 },
+];
+
+/** Offices searched by name, with a bar under the progress (search card, 0.17). */
+export const OFFICE_SEARCH_COLUMNS: DataTableColumn[] = [
+  { key: 'oficina', header: 'Oficina', wrap: true, maxWidth: '14rem' },
+  { key: 'recibidas', header: 'Recibidas', type: 'number', total: true },
+  {
+    key: 'avance',
+    header: 'Avance',
+    type: 'percent',
+    decimals: 1,
+    bar: true,
+    // The traffic light is the app's: below 50 % late, below 80 % on the way.
+    toneFor: (value) =>
+      value === null ? undefined : value < 50 ? 'danger' : value < 80 ? 'warning' : 'success',
+  },
 ];

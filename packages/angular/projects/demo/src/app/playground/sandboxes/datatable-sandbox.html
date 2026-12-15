@@ -89,6 +89,22 @@
           </select>
         </label>
         <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="searchable()"
+            (change)="searchable.set(!searchable())"
+          />
+          Caja de búsqueda (searchable)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="highlight()" (change)="highlight.set(!highlight())" />
+          Marcar lo encontrado (highlightMatches)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="bars()" (change)="bars.set(!bars())" /> Barra bajo «Km»
+          y «Margen» (bar)</label
+        >
+        <label class="check"
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
@@ -132,6 +148,9 @@
         [stickyColumns]="stickyColumns()"
         [exportPreset]="exportPreset()"
         [exportMode]="exportMode()"
+        [searchable]="searchable()"
+        [highlightMatches]="highlight()"
+        (searchChange)="onSearchChange($event)"
         [caption]="caption()"
         [currencyLabels]="currencyLabels()"
         [loading]="loading()"

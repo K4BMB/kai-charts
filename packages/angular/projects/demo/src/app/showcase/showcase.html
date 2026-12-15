@@ -840,6 +840,24 @@
         />
       </section>
       <section class="card">
+        <h2>Buscar una oficina y ver su avance</h2>
+        <p class="hint">
+          Escribe «parroquia san» o «hosp ejemplo»: quedan las oficinas con palabras que empiezan
+          así, sin importar mayúsculas ni tildes, y lo encontrado se marca (<code>searchable</code>,
+          <code>highlightMatches</code>). La barra bajo «Avance» dice de un vistazo cuáles van
+          atrasadas; el color lo decide la app (<code>toneFor</code>).
+        </p>
+        <kc-data-table
+          [columns]="officeSearchColumns"
+          [rows]="empty() ? [] : officeRows"
+          searchable
+          highlightMatches
+          [pageSize]="5"
+          [loading]="loading()"
+          caption="Oficinas"
+        />
+      </section>
+      <section class="card">
         <h2>Los textos de tu app, en un solo lugar</h2>
         <p class="hint">
           Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips del
@@ -848,6 +866,180 @@
           sigue en español.
         </p>
         <app-english-texts />
+      </section>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="block__title">Temas</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Tema por defecto</h2>
+        <p class="hint">Los mismos datos sin configurar nada.</p>
+        <app-theme-sample />
+      </section>
+      <section class="card">
+        <h2>Preset «soft» en una línea</h2>
+        <p class="hint">
+          <code>provideKaiCharts(&#123; theme: 'soft' &#125;)</code>: sin cuadrícula ni eje de
+          valores, ejes grises de 12 px, barras redondeadas con degradado, línea de 4 px con sombra,
+          leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico puede cambiar cualquier
+          cosa con sus entradas.
+        </p>
+        <app-soft-theme-sample />
+      </section>
+      <section class="card">
+        <h2>Tu marca solo con tokens y partes</h2>
+        <p class="hint">
+          Una tabla, unas barras y un anillo cambian de aspecto con tokens <code>--kc-*</code> y
+          selectores <code>[data-kc-part~="…"]</code>, sin ninguna clase <code>.kc-*</code> en el
+          CSS de la app. Tokens y partes son API pública estable.
+        </p>
+        <div class="brand-parts">
+          <kc-data-table
+            [columns]="officeSearchColumns"
+            [rows]="officeRows"
+            [pageSize]="4"
+            caption="Oficinas"
+          />
+          <kc-bar-chart
+            [categories]="byDay.categories"
+            [series]="byDay.series"
+            [height]="180"
+            label="Trámites por día"
+          />
+          <kc-ring-chart [items]="rings" centerLabel="Avance" centerValue="72%" [size]="150" />
+        </div>
+      </section>
+      <section class="card">
+        <h2>Indicador compacto</h2>
+        <p class="hint">
+          <code>variant="compact"</code>: círculo de 46 px, etiqueta de 14 px, valor de 24 px y la
+          nota en una línea con «…» (el texto completo queda en <code>title</code>).
+        </p>
+        <div class="compact-kpis">
+          @for (k of compactKpis; track k.label) {
+            <kc-kpi-card
+              variant="compact"
+              [label]="k.label"
+              [value]="k.value"
+              [subtext]="k.subtext"
+              [trend]="k.trend"
+              [valueFormat]="k.valueFormat"
+              [loading]="loading()"
+            >
+              <app-kpi-icon kcIcon [name]="k.icon" />
+            </kc-kpi-card>
+          }
+        </div>
+      </section>
+      <section class="card">
+        <h2>Listas a tu medida</h2>
+        <p class="hint">
+          Puesto sin círculo, pista de 8 px, valor del color de su fila y sin líneas entre filas:
+          todo con entradas (<code>rankStyle</code>, <code>trackHeight</code>,
+          <code>valueColor</code>, <code>dividers</code>), sin CSS propio.
+        </p>
+        <kc-ranking-list
+          [items]="empty() ? [] : citizensTop"
+          [loading]="loading()"
+          [limit]="4"
+          rankStyle="plain"
+          valueColor="row"
+          [trackHeight]="8"
+          [dividers]="false"
+          [rowGapPx]="12"
+          label="Ciudadanos atendidos por estado"
+        />
+        <kc-progress-list
+          [items]="empty() ? [] : densityTop"
+          [loading]="loading()"
+          valueColor="text"
+          [trackHeight]="8"
+          [trackRadius]="2"
+          [labelSize]="13"
+          label="Densidad de atención por región"
+        />
+      </section>
+      <section class="card">
+        <h2>Anillo: pista, extremos y medio anillo</h2>
+        <p class="hint">
+          <code>trackColor</code> gris tenue, <code>lineCap="butt"</code>, leyenda a la derecha y
+          tamaños del centro; con <code>startAngle</code> y <code>endAngle</code>, medio anillo.
+        </p>
+        <kc-ring-chart
+          [items]="empty() ? [] : rings"
+          [loading]="loading()"
+          trackColor="rgb(152 162 179 / 0.2)"
+          lineCap="butt"
+          legendPosition="right"
+          centerLabel="Saldo"
+          [centerValue]="0.917"
+          [centerValueSize]="20"
+          centerValueColor="#4f46e5"
+          [size]="150"
+          label="Atención nacional"
+        />
+        <kc-ring-chart
+          [items]="empty() ? [] : rings"
+          [loading]="loading()"
+          [startAngle]="-90"
+          [endAngle]="90"
+          trackColor="rgb(152 162 179 / 0.2)"
+          centerLabel="Avance"
+          centerValue="72%"
+          [size]="180"
+          label="Avance nacional"
+        />
+      </section>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="block__title">Medidor</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Precisión de la carga</h2>
+        <p class="hint">
+          Semáforo con su rótulo bajo el número (no se comunica solo con color), marca de meta y
+          <code>role="meter"</code> con el valor real en <code>aria-valuetext</code>.
+        </p>
+        <kc-gauge-chart
+          [value]="empty() ? null : 72.5"
+          [bands]="gaugeBands"
+          [target]="gaugeTarget"
+          caption="terminan sin ir a la Sala"
+          label="Precisión de la carga"
+          [showTable]="showTable()"
+          [loading]="loading()"
+          (gaugeClick)="onGaugeClick($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Dos en una fila del teléfono</h2>
+        <p class="hint">
+          Arco de 240°. Fuera de rango el arco llega al borde y el número dice el valor real; sin
+          dato, solo la pista.
+        </p>
+        <div class="gauge-pair">
+          <kc-gauge-chart
+            [value]="empty() ? null : 112"
+            [bands]="gaugeBands"
+            [sweep]="240"
+            caption="sobre el plazo"
+            label="Cumplimiento del plazo"
+            [loading]="loading()"
+            (gaugeClick)="onGaugeClick($event)"
+          />
+          <kc-gauge-chart
+            [value]="null"
+            [bands]="gaugeBands"
+            [sweep]="240"
+            caption="sin plazo definido"
+            label="Tiempo legal resolutorio"
+            [loading]="loading()"
+          />
+        </div>
       </section>
     </div>
   </section>
@@ -861,6 +1053,6 @@
     mapa, una fila de las listas o de la tabla o un día del calendario para ver el evento
     <code>barClick</code> / <code>pointClick</code> / <code>ringClick</code> /
     <code>regionClick</code> / <code>itemClick</code> / <code>rowClick</code> /
-    <code>dayClick</code> / <code>stepClick</code> (cascada y embudo).
+    <code>dayClick</code> / <code>stepClick</code> (cascada y embudo) / <code>gaugeClick</code>.
   }
 </footer>

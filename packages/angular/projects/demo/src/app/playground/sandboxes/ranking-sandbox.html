@@ -43,6 +43,10 @@
           Posición</label
         >
         <label class="check"
+          ><input type="checkbox" [checked]="dividers()" (change)="dividers.set(!dividers())" />
+          Divisores (dividers)</label
+        >
+        <label class="check"
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
@@ -50,6 +54,96 @@
           ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin
           datos</label
         >
+        <label class="field">
+          Estilo de la posición (rankStyle)
+          <select [value]="rankStyle()" (change)="rankStyle.set($any(text($event)))">
+            <option value="circle">Círculo (circle)</option>
+            <option value="plain">Número (plain)</option>
+            <option value="none">Ninguna (none)</option>
+          </select>
+        </label>
+        <label class="field">
+          Color del valor (valueColor)
+          <select [value]="valueColor()" (change)="valueColor.set($any(text($event)))">
+            <option value="text">Texto (text)</option>
+            <option value="row">Fila (row)</option>
+          </select>
+        </label>
+        <label
+          appRange
+          text="Tamaño de la posición (rankSize)"
+          max="40"
+          auto
+          [(value)]="rankSize"
+        ></label>
+        <label
+          appColor
+          text="Primera posición (rankFirstColor)"
+          [fallback]="rowColor"
+          [(value)]="rankFirstColor"
+        ></label>
+        <label
+          appColor
+          text="Demás posiciones (rankColor)"
+          [fallback]="rowColor"
+          [(value)]="rankColor"
+        ></label>
+        <label
+          appColor
+          text="Fondo de la posición (rankSurface)"
+          [fallback]="rowSurface"
+          [(value)]="rankSurface"
+        ></label>
+        <label
+          appRange
+          text="Alto de la pista (trackHeight)"
+          max="24"
+          auto
+          [(value)]="trackHeight"
+        ></label>
+        <label class="field">
+          Radio de la pista (trackRadius)
+          <input
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Redonda"
+            [value]="trackRadius() ?? ''"
+            (input)="setOptionalNumber(trackRadius, $event)"
+          />
+        </label>
+        <label
+          appRange
+          text="Letra de la etiqueta (labelSize)"
+          max="24"
+          auto
+          [(value)]="labelSize"
+        ></label>
+        <label
+          appRange
+          text="Letra del valor (valueSize)"
+          max="28"
+          auto
+          [(value)]="valueSize"
+        ></label>
+        <label
+          appRange
+          text="Letra de la subetiqueta (sublabelSize)"
+          max="20"
+          auto
+          [(value)]="sublabelSize"
+        ></label>
+        <label class="field">
+          Separación entre filas (rowGapPx)
+          <input
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Por defecto"
+            [value]="rowGapPx() ?? ''"
+            (input)="setOptionalNumber(rowGapPx, $event)"
+          />
+        </label>
         <label class="field wide">
           Etiqueta accesible (label)
           <input type="text" [value]="label()" (input)="label.set(text($event))" />
@@ -73,6 +167,19 @@
         [showBars]="showBars()"
         [barFill]="gradient() ? 'gradient' : 'solid'"
         [showRank]="showRank()"
+        [rankStyle]="rankStyle()"
+        [rankSize]="rankSize() || undefined"
+        [rankFirstColor]="rankFirstColor() || undefined"
+        [rankColor]="rankColor() || undefined"
+        [rankSurface]="rankSurface() || undefined"
+        [valueColor]="valueColor()"
+        [trackHeight]="trackHeight() || undefined"
+        [trackRadius]="trackRadius()"
+        [labelSize]="labelSize() || undefined"
+        [valueSize]="valueSize() || undefined"
+        [sublabelSize]="sublabelSize() || undefined"
+        [dividers]="dividers()"
+        [rowGapPx]="rowGapPx()"
         [loading]="loading()"
         [label]="label()"
         [locale]="locale()"

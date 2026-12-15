@@ -42,6 +42,52 @@
           />
         </label>
         <label class="field">
+          Extremos de los arcos (lineCap)
+          <select [value]="lineCap()" (change)="lineCap.set($any(text($event)))">
+            <option value="round">Redondos (round)</option>
+            <option value="butt">Rectos (butt)</option>
+          </select>
+        </label>
+        <label
+          appRange
+          text="Ángulo inicial (startAngle)"
+          min="-180"
+          max="180"
+          step="5"
+          [valueText]="angleText(startAngle())"
+          [value]="startShown()"
+          (valueChange)="startAngle.set($event)"
+        ></label>
+        <label
+          appRange
+          text="Ángulo final (endAngle)"
+          min="-180"
+          max="540"
+          step="5"
+          [valueText]="angleText(endAngle())"
+          [value]="endShown()"
+          (valueChange)="endAngle.set($event)"
+        ></label>
+        <div class="actions wide">
+          <button type="button" class="secondary" (click)="fullRing()">Completo</button>
+          <button type="button" class="secondary" (click)="halfRing()">Medio anillo</button>
+        </div>
+        <label
+          appColor
+          text="Color de la pista (trackColor)"
+          fallback="#e5e7eb"
+          [(value)]="trackColor"
+        ></label>
+        <label
+          appRange
+          text="Opacidad de la pista (trackOpacity)"
+          max="1"
+          step="0.01"
+          unit=""
+          [disabled]="!!trackColor()"
+          [(value)]="trackOpacity"
+        ></label>
+        <label class="field">
           Texto central (centerLabel)
           <input type="text" [value]="centerLabel()" (input)="centerLabel.set(text($event))" />
         </label>
@@ -63,6 +109,26 @@
             (input)="setOptionalNumber(centerTrend, $event)"
           />
         </label>
+        <label
+          appRange
+          text="Letra del texto central (centerLabelSize)"
+          max="28"
+          auto
+          [(value)]="centerLabelSize"
+        ></label>
+        <label
+          appRange
+          text="Letra del valor central (centerValueSize)"
+          max="56"
+          auto
+          [(value)]="centerValueSize"
+        ></label>
+        <label
+          appColor
+          text="Color del valor central (centerValueColor)"
+          fallback="#1f2937"
+          [(value)]="centerValueColor"
+        ></label>
         <label class="check"
           ><input
             type="checkbox"
@@ -87,6 +153,14 @@
           ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin
           datos</label
         >
+        <label class="field">
+          Posición de la leyenda (legendPosition)
+          <select [value]="legendPosition()" (change)="legendPosition.set($any(text($event)))">
+            <option value="bottom">Abajo (bottom)</option>
+            <option value="right">Derecha (right)</option>
+            <option value="none">Ninguna (none)</option>
+          </select>
+        </label>
         <label class="field wide">
           Etiqueta accesible (label)
           <input type="text" [value]="label()" (input)="label.set(text($event))" />
@@ -113,6 +187,15 @@
         [centerTrend]="centerTrend()"
         [invertTrend]="invertTrend()"
         [showLegend]="showLegend()"
+        [legendPosition]="legendPosition()"
+        [startAngle]="startAngle()"
+        [endAngle]="endAngle()"
+        [trackColor]="trackColor() || undefined"
+        [trackOpacity]="chartTrackOpacity()"
+        [lineCap]="lineCap() === 'round' ? undefined : lineCap()"
+        [centerLabelSize]="centerLabelSize() || undefined"
+        [centerValueSize]="centerValueSize() || undefined"
+        [centerValueColor]="centerValueColor() || undefined"
         [loading]="loading()"
         [label]="label()"
         [locale]="locale()"

@@ -3,11 +3,14 @@ import {
   ItemClickEvent,
   KC_DEFAULT_PALETTE,
   KcRankingList,
+  ListValueColor,
+  RankStyle,
   RankingItem,
   RankingSort,
 } from 'kai-charts';
 import { CITIZENS_BY_STATE, JOURNEY_PERFORMANCE } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
+import { ColorField } from '../editors/color-field';
 import { inputValue, setOptionalNumber } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
 import { FormatFields } from '../editors/format-fields';
@@ -18,6 +21,7 @@ import {
   formatLiteral,
   valueFormatFor,
 } from '../editors/formats';
+import { RangeField } from '../editors/range-field';
 import { EditorRow, RowsColumn, RowsEditor, cellNumber, cellString } from '../editors/rows-editor';
 import { attr, bind, element, tsConst } from '../editors/snippet';
 
@@ -33,7 +37,7 @@ const COLUMNS: readonly RowsColumn[] = [
 /** Sandbox of `kc-ranking-list`: editable rows, Top N / sort options, `itemClick`. */
 @Component({
   selector: 'app-ranking-sandbox',
-  imports: [KcRankingList, RowsEditor, CodeBox, EventStatus, FormatFields],
+  imports: [KcRankingList, RowsEditor, CodeBox, ColorField, EventStatus, FormatFields, RangeField],
   templateUrl: './ranking-sandbox.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -77,6 +81,25 @@ export class RankingSandbox {
   protected readonly label = signal('Ciudadanos atendidos por estado');
   protected readonly locale = signal(DEFAULT_LOCALE);
   protected readonly format = signal<FormatKey>('number');
+  protected readonly rankStyle = signal<RankStyle>('circle');
+  protected readonly rankFirstColor = signal('');
+  protected readonly rankColor = signal('');
+  protected readonly rankSurface = signal('');
+  protected readonly valueColor = signal<ListValueColor>('text');
+  protected readonly dividers = signal(true);
+  /** Sizes in px; `0` leaves the option unset (the stylesheet default). */
+  protected readonly rankSize = signal(0);
+  protected readonly trackHeight = signal(0);
+  protected readonly labelSize = signal(0);
+  protected readonly valueSize = signal(0);
+  protected readonly sublabelSize = signal(0);
+  /** `0` is a valid radius and gap: blank leaves them unset. */
+  protected readonly trackRadius = signal<number | undefined>(undefined);
+  protected readonly rowGapPx = signal<number | undefined>(undefined);
+  /** Swatch of the rank colors while unset (the row color). */
+  protected readonly rowColor = KC_DEFAULT_PALETTE[0];
+  /** Swatch of `rankSurface` while unset (the row color at 10 %). */
+  protected readonly rowSurface = '#e9effd';
 
   protected readonly lastEvent = signal<SandboxEvent | null>(null);
 
@@ -111,6 +134,20 @@ export class RankingSandbox {
     if (!this.showBars()) attrs.push(bind('showBars', false));
     if (this.gradient()) attrs.push(attr('barFill', 'gradient'));
     if (!this.showRank()) attrs.push(bind('showRank', false));
+    if (this.rankStyle() !== 'circle') attrs.push(attr('rankStyle', this.rankStyle()));
+    if (this.rankSize() > 0) attrs.push(attr('rankSize', String(this.rankSize())));
+    if (this.rankFirstColor()) attrs.push(attr('rankFirstColor', this.rankFirstColor()));
+    if (this.rankColor()) attrs.push(attr('rankColor', this.rankColor()));
+    if (this.rankSurface()) attrs.push(attr('rankSurface', this.rankSurface()));
+    if (this.valueColor() !== 'text') attrs.push(attr('valueColor', this.valueColor()));
+    if (this.trackHeight() > 0) attrs.push(attr('trackHeight', String(this.trackHeight())));
+    if (this.trackRadius() !== undefined)
+      attrs.push(attr('trackRadius', String(this.trackRadius())));
+    if (this.labelSize() > 0) attrs.push(attr('labelSize', String(this.labelSize())));
+    if (this.valueSize() > 0) attrs.push(attr('valueSize', String(this.valueSize())));
+    if (this.sublabelSize() > 0) attrs.push(attr('sublabelSize', String(this.sublabelSize())));
+    if (!this.dividers()) attrs.push(bind('dividers', false));
+    if (this.rowGapPx() !== undefined) attrs.push(attr('rowGapPx', String(this.rowGapPx())));
     if (this.label()) attrs.push(attr('label', this.label()));
     if (this.locale() !== DEFAULT_LOCALE) attrs.push(attr('locale', this.locale()));
     if (this.format() !== 'number')

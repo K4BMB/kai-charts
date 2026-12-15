@@ -71,10 +71,16 @@ export function DataTableSandbox() {
 
   /** Adds the long «Nota» column with `wrap: true`. */
   const [wrapNotes, setWrapNotes] = useState(false);
-  const columns = useMemo<DataTableColumn[]>(
-    () => (wrapNotes ? [...REPORT_COLUMNS, NOTE_COLUMN] : REPORT_COLUMNS),
-    [wrapNotes],
-  );
+  /** Search box, marks and bars under «Km» and «Margen» (`searchable`, `highlightMatches`, `bar`). */
+  const [searchable, setSearchable] = useState(false);
+  const [highlight, setHighlight] = useState(false);
+  const [bars, setBars] = useState(false);
+  const columns = useMemo<DataTableColumn[]>(() => {
+    const base = wrapNotes ? [...REPORT_COLUMNS, NOTE_COLUMN] : REPORT_COLUMNS;
+    return bars
+      ? base.map((c) => (c.key === 'km' || c.key === 'margin' ? { ...c, bar: true } : c))
+      : base;
+  }, [wrapNotes, bars]);
   const rows = useMemo(() => {
     const cut = REPORT_ROWS.slice(0, count);
     return wrapNotes
@@ -94,6 +100,8 @@ export function DataTableSandbox() {
     if (exportPreset !== 'rfc4180') props.push(`exportPreset="${exportPreset}"`);
     if (exportMode === 'event')
       props.push('exportMode="event"', 'onExportRequest={onExportRequest}');
+    if (searchable) props.push('searchable', 'onSearchChange={onSearchChange}');
+    if (highlight) props.push('highlightMatches');
     if (caption) props.push(`caption="${caption}"`);
     if (vesLabel) props.push(`currencyLabels={${literal({ VES: vesLabel })}}`);
     if (loading) props.push('loading');
@@ -119,6 +127,8 @@ export function DataTableSandbox() {
     stickyColumns,
     exportPreset,
     exportMode,
+    searchable,
+    highlight,
     caption,
     loading,
     vesLabel,
@@ -154,6 +164,11 @@ export function DataTableSandbox() {
     });
   const onPageChange = (page: number) =>
     setLastEvent({ name: 'onPageChange', summary: <>página {page}</> });
+  const onSearchChange = (search: string) =>
+    setLastEvent({
+      name: 'onSearchChange',
+      summary: search ? <strong>«{search}»</strong> : <>búsqueda vacía</>,
+    });
 
   return (
     <SandboxLayout
@@ -212,6 +227,17 @@ export function DataTableSandbox() {
             options={EXPORT_MODES}
             onChange={setExportMode}
           />
+          <Check
+            label="Caja de búsqueda (searchable)"
+            checked={searchable}
+            onChange={setSearchable}
+          />
+          <Check
+            label="Marcar lo encontrado (highlightMatches)"
+            checked={highlight}
+            onChange={setHighlight}
+          />
+          <Check label="Barra bajo «Km» y «Margen» (bar)" checked={bars} onChange={setBars} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Columna «Nota» larga (wrap)" checked={wrapNotes} onChange={setWrapNotes} />
           <TextField
@@ -238,6 +264,9 @@ export function DataTableSandbox() {
           exportPreset={exportPreset}
           exportMode={exportMode}
           onExportRequest={onExportRequest}
+          searchable={searchable}
+          highlightMatches={highlight}
+          onSearchChange={onSearchChange}
           caption={caption}
           currencyLabels={currencyLabels}
           loading={loading}

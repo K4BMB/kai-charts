@@ -23,7 +23,7 @@ describe('App', () => {
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the nine blocks', async () => {
+  it('renders every showcase chart inside the thirteen blocks', async () => {
     await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
     const fixture = TestBed.createComponent(Showcase);
     await fixture.whenStable();
@@ -42,10 +42,15 @@ describe('Showcase', () => {
       'Al corte y contra la meta',
       'Tu estilo, sin CSS propio',
       'Tablas en el teléfono y en Excel',
+      'Temas',
+      'Medidor',
     ]);
-    expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(6);
-    expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(6);
-    expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(2);
+    expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(9);
+    expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(9);
+    expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-kpi-card.kc-kpi--compact.kc-kpi--truncate')).toHaveLength(
+      3,
+    );
     // The arrival map (Mapa) and the catalog map (Lectura confiable).
     expect(compiled.querySelectorAll('kc-venezuela-map')).toHaveLength(2);
     const arrivalMap = compiled.querySelectorAll('kc-venezuela-map')[0];
@@ -55,10 +60,10 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(13);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(16);
     // «Tu estilo»: one gradient for the 28 px columns, one gradient list.
-    expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(1);
+    expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(2);
     // «Hoy, al corte»: only the bar of 14 dic is hatched, its line stretch dashed and hollow.
     expect(compiled.querySelectorAll('path.kc-bar--partial')).toHaveLength(1);
     expect(compiled.querySelectorAll('path.kc-bar__hatch')).toHaveLength(1);
@@ -70,25 +75,34 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('.kc-progress__projected')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-funnel-chart rect.kc-funnel__bar')).toHaveLength(7);
     expect(compiled.querySelectorAll('.phone-frame kc-bar-chart')).toHaveLength(2);
-    expect(compiled.querySelectorAll('.kc-legend--top.kc-legend--marker-circle')).toHaveLength(1);
+    expect(compiled.querySelectorAll('.kc-legend--top.kc-legend--marker-circle')).toHaveLength(3);
     expect(compiled.querySelectorAll('.phone-frame kc-line-chart')).toHaveLength(1);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
-    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(9);
+    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(11);
     // 2 lines in «Ciudadanos atendidos», 1 in the goal card, 1 in the 90 days, 2 in the GPS card,
     // 3 in the end-labels card, 1 + its dashed stretch in «Hoy, al corte»
-    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(20);
+    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(24);
     expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-line-chart .kc-line__band')).toHaveLength(1);
     expect(
       compiled.querySelectorAll('kc-line-chart .kc-point--outside').length,
     ).toBeGreaterThanOrEqual(4);
     expect(compiled.querySelectorAll('kc-line-chart path.kc-area')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-progress-list')).toHaveLength(2);
-    expect(compiled.querySelectorAll('li.kc-progress__item')).toHaveLength(8);
-    expect(compiled.querySelectorAll('kc-ranking-list')).toHaveLength(4);
-    expect(compiled.querySelectorAll('li.kc-ranking__item')).toHaveLength(18);
-    expect(compiled.querySelectorAll('kc-ring-chart')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-ring-chart circle.kc-ring__arc')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-progress-list')).toHaveLength(3);
+    expect(compiled.querySelectorAll('li.kc-progress__item')).toHaveLength(11);
+    expect(compiled.querySelectorAll('kc-ranking-list')).toHaveLength(7);
+    expect(compiled.querySelectorAll('li.kc-ranking__item')).toHaveLength(30);
+    expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--rank-plain')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-ring-chart')).toHaveLength(6);
+    expect(compiled.querySelectorAll('kc-ring-chart.kc-ring--partial')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-ring-chart.kc-ring--legend-right')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-ring-chart circle.kc-ring__arc')).toHaveLength(18);
+    // «Medidor» block (0.17): three gauges, the first one in the «Aceptable» band.
+    expect(compiled.querySelectorAll('kc-gauge-chart [role="meter"]')).toHaveLength(3);
+    expect(
+      compiled.querySelector('kc-gauge-chart [data-kc-part="band-label"]')?.textContent?.trim(),
+    ).toBe('Aceptable');
+    expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(1);
     expect(compiled.querySelector('kc-ring-chart .kc-trend')?.textContent?.trim()).toBe('+3,8%');
     expect(compiled.querySelectorAll('kc-month-calendar')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(42);
@@ -128,11 +142,15 @@ describe('Showcase', () => {
     expect(endLabels).toHaveLength(12);
     expect(compiled.querySelectorAll('.kc-waterfall__bar--zero')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-data-table.kc-data-table--wrap')).toHaveLength(4);
-    expect(compiled.querySelectorAll('td.kc-data-table__cell--wrap')).toHaveLength(44);
+    expect(compiled.querySelectorAll('kc-data-table.kc-data-table--wrap')).toHaveLength(6);
+    // + the search card (5 rows and its totals cell) and the brand card of «Temas» (4 + 1).
+    expect(compiled.querySelectorAll('td.kc-data-table__cell--wrap')).toHaveLength(55);
+    // Search card (0.17): one box; bars under «Avance» in its 5 rows and the 4 of «Temas».
+    expect(compiled.querySelectorAll('input.kc-data-table__search')).toHaveLength(1);
+    expect(compiled.querySelectorAll('[data-kc-part="cell-bar"]')).toHaveLength(9);
     // 0.16: both office tables fix their first column (header, rows and totals).
     expect(compiled.querySelectorAll('.kc-data-table--sticky-columns')).toHaveLength(3);
-    expect(compiled.querySelectorAll('[data-kc-part="sticky-cell"]')).toHaveLength(36);
+    expect(compiled.querySelectorAll('[data-kc-part~="sticky-cell"]')).toHaveLength(36);
     // The English block (KcTexts) writes its pager and button from its own provider.
     const english = compiled.querySelector('app-english-texts')!;
     expect(english.querySelector('.kc-data-table__page-info')?.textContent?.trim()).toBe(
@@ -218,13 +236,14 @@ describe('Showcase', () => {
 
     empty.click();
     await fixture.whenStable();
-    expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(5);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(42);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -234,17 +253,18 @@ describe('Showcase', () => {
 
     loading.click();
     await fixture.whenStable();
-    expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(6);
-    expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(9);
+    expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-gauge-chart [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(5);
   });
 });
 
@@ -264,6 +284,7 @@ describe('Playground', () => {
     waterfall: 'kc-waterfall-chart',
     period: 'kc-period-picker',
     funnel: 'kc-funnel-chart',
+    gauge: 'kc-gauge-chart',
   };
 
   async function create(chart: string) {
@@ -288,10 +309,10 @@ describe('Playground', () => {
     expect(compiled.querySelector('code')?.textContent).toContain('<kc-bar-chart');
   });
 
-  it('shows the fourteen chips and marks the active one', async () => {
+  it('shows the fifteen chips and marks the active one', async () => {
     const { compiled } = await create('ring');
     const chips = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.chart-picker .chip'));
-    expect(chips).toHaveLength(14);
+    expect(chips).toHaveLength(15);
     expect(chips.map((c) => c.textContent?.trim())).toEqual([
       'Barras',
       'Líneas',
@@ -307,9 +328,11 @@ describe('Playground', () => {
       'Cascada',
       'Período',
       'Embudo',
+      'Medidor',
     ]);
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/map');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/state');
+    expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/gauge');
     const active = compiled.querySelectorAll('.chip--active');
     expect(active).toHaveLength(1);
     expect(active[0].textContent?.trim()).toBe('Anillos');
@@ -380,5 +403,23 @@ describe('Playground', () => {
     await fixture.whenStable();
     expect(compiled.querySelector('kc-ranking-table th[aria-sort="ascending"]')).not.toBeNull();
     expect(status()).toContain('Último evento: sortChange · procedures · asc');
+  });
+
+  it('reports gaugeClick with the value and its band, and draws a null value', async () => {
+    const { fixture, compiled } = await create('gauge');
+    const status = () => compiled.querySelector('.status')?.textContent?.replace(/\s+/g, ' ');
+    compiled.querySelector<HTMLElement>('.stage .kc-gauge__figure')!.click();
+    await fixture.whenStable();
+    expect(status()).toContain('Último evento: gaugeClick · 72,5 · Aceptable');
+
+    const noData = Array.from(compiled.querySelectorAll('.panel label.check'))
+      .find((label) => label.textContent?.includes('Sin dato'))!
+      .querySelector('input')!;
+    noData.click();
+    await fixture.whenStable();
+    expect(compiled.querySelector('.stage kc-gauge-chart')?.classList).toContain(
+      'kc-gauge--no-data',
+    );
+    expect(compiled.querySelector('.panel pre code')?.textContent).toContain('[value]="null"');
   });
 });

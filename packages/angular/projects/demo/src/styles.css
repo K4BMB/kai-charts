@@ -58,3 +58,53 @@ body {
     sans-serif;
   line-height: 1.4;
 }
+
+/*
+ * «Tu marca solo con tokens y partes» (Temas block): only --kc-* tokens and [data-kc-part]
+ * selectors, no .kc-* class — the public, stable way to restyle kai-charts.
+ */
+.brand-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  --kc-color-1: #0f766e;
+  --kc-color-2: #f59e0b;
+  --kc-track: color-mix(in srgb, #0f766e 14%, transparent);
+  --kc-table-header-bg: color-mix(in srgb, #0f766e 10%, var(--kc-surface, #fff));
+  --kc-table-row-hover: color-mix(in srgb, #0f766e 8%, transparent);
+  --kc-font-family: Georgia, 'Times New Roman', serif;
+  --kc-radius: 0;
+}
+
+.brand-parts [data-kc-part~='header-cell'] {
+  color: #0f766e;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.brand-parts [data-kc-part~='row']:nth-child(even) {
+  background: color-mix(in srgb, #0f766e 5%, transparent);
+}
+
+.brand-parts [data-kc-part~='bar'] {
+  stroke: color-mix(in srgb, #0f766e 60%, black);
+  stroke-width: 1px;
+}
+
+.brand-parts [data-kc-part~='center-value'] {
+  color: #0f766e;
+  font-style: italic;
+}
+
+/* «Indicador compacto» and «Medidor» cards. */
+.compact-kpis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.gauge-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}

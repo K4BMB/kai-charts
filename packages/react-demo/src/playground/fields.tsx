@@ -62,6 +62,8 @@ export function RangeField({
   onChange,
   unit = '',
   valueText,
+  auto = false,
+  disabled = false,
 }: {
   label: string;
   value: number;
@@ -72,16 +74,21 @@ export function RangeField({
   unit?: string;
   /** Overrides the printed value (`auto`). */
   valueText?: string;
+  /** `0` means «not set» (the component default) and prints `auto`. */
+  auto?: boolean;
+  disabled?: boolean;
 }) {
+  const shown = valueText ?? (auto && value === 0 ? 'auto' : `${value}${unit ? ` ${unit}` : ''}`);
   return (
     <label className="field">
-      {label}: {valueText ?? `${value}${unit ? ` ${unit}` : ''}`}
+      {label}: {shown}
       <input
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </label>
@@ -94,12 +101,14 @@ export function TextField({
   onChange,
   wide = false,
   placeholder,
+  disabled = false,
 }: {
   label: ReactNode;
   value: string;
   onChange: (value: string) => void;
   wide?: boolean;
   placeholder?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className={wide ? 'field wide' : 'field'}>
@@ -108,6 +117,7 @@ export function TextField({
         type="text"
         value={value}
         placeholder={placeholder}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
       />
     </label>
@@ -124,6 +134,7 @@ export function NumberField({
   min,
   max,
   wide = false,
+  disabled = false,
 }: {
   label: ReactNode;
   value: number | null;
@@ -133,6 +144,7 @@ export function NumberField({
   min?: number;
   max?: number;
   wide?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <label className={wide ? 'field wide' : 'field'}>
@@ -144,6 +156,7 @@ export function NumberField({
         step={step}
         min={min}
         max={max}
+        disabled={disabled}
         onChange={(e) => onChange(parseNumber(e.target.value))}
       />
     </label>

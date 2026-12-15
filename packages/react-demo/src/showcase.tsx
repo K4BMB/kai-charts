@@ -1,9 +1,11 @@
+import { SoftThemeSample, ThemeSample } from './theme-sample';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BarChart,
   DataTable,
   FunnelChart,
   KaiChartsProvider,
+  GaugeChart,
   KpiCard,
   LineChart,
   MonthCalendar,
@@ -34,6 +36,7 @@ import {
   type SortChangeEvent,
   type TableRow,
   type WaterfallStepEvent,
+  type GaugeBand,
 } from 'kai-charts-react';
 import { KpiIcon } from './kpi-icon';
 import {
@@ -60,6 +63,7 @@ import {
   END_VALUES,
   OFFICE_COLUMNS,
   OFFICE_ROWS,
+  OFFICE_SEARCH_COLUMNS,
   EN_OFFICE_COLUMNS,
   EN_TEXTS,
   JOURNEY_PERFORMANCE,
@@ -84,6 +88,8 @@ import {
   SYNC_STATE,
   WATERFALL_STEPS,
   reportFor,
+  GAUGE_BANDS,
+  GAUGE_TARGET,
 } from './sample-data';
 import './showcase.css';
 
@@ -273,6 +279,8 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
     });
   const onRingClick = (item: RingItem) =>
     setLastEvent({ label: item.name, source: 'Anillos', value: item.value });
+  const onGaugeClick = (value: number | null, band: GaugeBand | null) =>
+    setLastEvent({ label: band?.label ?? '—', source: 'Medidor', value: value ?? 'sin dato' });
   const onUnitClick = (row: TableRow) =>
     setLastEvent({ label: row.label, source: 'Unidad móvil', value: row.values.procedures ?? '—' });
   const onDayClick = (day: CalendarDayView) =>
@@ -1133,6 +1141,25 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
               />
             </section>
             <section className="card">
+              <h2>Buscar una oficina y ver su avance</h2>
+              <p className="hint">
+                Escribe «parroquia san» o «hosp ejemplo»: quedan las oficinas con palabras que
+                empiezan así, sin importar mayúsculas ni tildes, y lo encontrado se marca (
+                <code>searchable</code>, <code>highlightMatches</code>). La barra bajo «Avance» dice
+                de un vistazo cuáles van atrasadas; el color lo decide la app (<code>toneFor</code>
+                ).
+              </p>
+              <DataTable
+                columns={OFFICE_SEARCH_COLUMNS}
+                rows={empty ? [] : OFFICE_ROWS}
+                searchable
+                highlightMatches
+                pageSize={5}
+                loading={loading}
+                caption="Oficinas"
+              />
+            </section>
+            <section className="card">
               <h2>Los textos de tu app, en un solo lugar</h2>
               <p className="hint">
                 Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips
@@ -1157,6 +1184,181 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                   />
                 </div>
               </KaiChartsProvider>
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Temas</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Tema por defecto</h2>
+              <p className="hint">Los mismos datos sin configurar nada.</p>
+              <ThemeSample />
+            </section>
+            <section className="card">
+              <h2>Preset «soft» en una línea</h2>
+              <p className="hint">
+                <code>{"<KaiChartsProvider config={{ theme: 'soft' }}>"}</code>: sin cuadrícula ni
+                eje de valores, ejes grises de 12 px, barras redondeadas con degradado, línea de 4
+                px con sombra, leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico
+                puede cambiar cualquier cosa con sus props.
+              </p>
+              <SoftThemeSample />
+            </section>
+            <section className="card">
+              <h2>Tu marca solo con tokens y partes</h2>
+              <p className="hint">
+                Una tabla, unas barras y un anillo cambian de aspecto con tokens <code>--kc-*</code>{' '}
+                y selectores <code>{'[data-kc-part~="…"]'}</code>, sin ninguna clase{' '}
+                <code>.kc-*</code> en el CSS de la app. Tokens y partes son API pública estable.
+              </p>
+              <div className="brand-parts">
+                <DataTable
+                  columns={OFFICE_SEARCH_COLUMNS}
+                  rows={OFFICE_ROWS}
+                  pageSize={4}
+                  caption="Oficinas"
+                />
+                <BarChart
+                  categories={PROCEDURES_BY_DAY.categories}
+                  series={PROCEDURES_BY_DAY.series}
+                  height={180}
+                  label="Trámites por día"
+                />
+                <RingChart items={RINGS} centerLabel="Avance" centerValue="72%" size={150} />
+              </div>
+            </section>
+            <section className="card">
+              <h2>Indicador compacto</h2>
+              <p className="hint">
+                <code>variant="compact"</code>: círculo de 46 px, etiqueta de 14 px, valor de 24 px
+                y la nota en una línea con «…» (el texto completo queda en <code>title</code>).
+              </p>
+              <div className="compact-kpis">
+                {KPIS.slice(0, 3).map((k) => (
+                  <KpiCard
+                    key={k.label}
+                    variant="compact"
+                    label={k.label}
+                    value={k.value}
+                    subtext={k.subtext}
+                    trend={k.trend}
+                    valueFormat={k.valueFormat}
+                    loading={loading}
+                    icon={<KpiIcon name={k.icon} />}
+                  />
+                ))}
+              </div>
+            </section>
+            <section className="card">
+              <h2>Listas a tu medida</h2>
+              <p className="hint">
+                Puesto sin círculo, pista de 8 px, valor del color de su fila y sin líneas entre
+                filas: todo con props (<code>rankStyle</code>, <code>trackHeight</code>,{' '}
+                <code>valueColor</code>, <code>dividers</code>), sin CSS propio.
+              </p>
+              <RankingList
+                items={empty ? [] : CITIZENS_BY_STATE.slice(0, 5)}
+                loading={loading}
+                limit={4}
+                rankStyle="plain"
+                valueColor="row"
+                trackHeight={8}
+                dividers={false}
+                rowGapPx={12}
+                label="Ciudadanos atendidos por estado"
+              />
+              <ProgressList
+                items={empty ? [] : DENSITY.slice(0, 3)}
+                loading={loading}
+                valueColor="text"
+                trackHeight={8}
+                trackRadius={2}
+                labelSize={13}
+                label="Densidad de atención por región"
+              />
+            </section>
+            <section className="card">
+              <h2>Anillo: pista, extremos y medio anillo</h2>
+              <p className="hint">
+                <code>trackColor</code> gris tenue, <code>lineCap="butt"</code>, leyenda a la
+                derecha y tamaños del centro; con <code>startAngle</code> y <code>endAngle</code>,
+                medio anillo.
+              </p>
+              <RingChart
+                items={empty ? [] : RINGS}
+                loading={loading}
+                trackColor="rgb(152 162 179 / 0.2)"
+                lineCap="butt"
+                legendPosition="right"
+                centerLabel="Saldo"
+                centerValue={0.917}
+                centerValueSize={20}
+                centerValueColor="#4f46e5"
+                size={150}
+                label="Atención nacional"
+              />
+              <RingChart
+                items={empty ? [] : RINGS}
+                loading={loading}
+                startAngle={-90}
+                endAngle={90}
+                trackColor="rgb(152 162 179 / 0.2)"
+                centerLabel="Avance"
+                centerValue="72%"
+                size={180}
+                label="Avance nacional"
+              />
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Medidor</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Precisión de la carga</h2>
+              <p className="hint">
+                Semáforo con su rótulo bajo el número (no se comunica solo con color), marca de meta
+                y <code>role="meter"</code> con el valor real en <code>aria-valuetext</code>.
+              </p>
+              <GaugeChart
+                value={empty ? null : 72.5}
+                bands={GAUGE_BANDS}
+                target={GAUGE_TARGET}
+                caption="terminan sin ir a la Sala"
+                label="Precisión de la carga"
+                showTable={showTable}
+                loading={loading}
+                onGaugeClick={onGaugeClick}
+              />
+            </section>
+            <section className="card">
+              <h2>Dos en una fila del teléfono</h2>
+              <p className="hint">
+                Arco de 240°. Fuera de rango el arco llega al borde y el número dice el valor real;
+                sin dato, solo la pista.
+              </p>
+              <div className="gauge-pair">
+                <GaugeChart
+                  value={empty ? null : 112}
+                  bands={GAUGE_BANDS}
+                  sweep={240}
+                  caption="sobre el plazo"
+                  label="Cumplimiento del plazo"
+                  loading={loading}
+                  onGaugeClick={onGaugeClick}
+                />
+                <GaugeChart
+                  value={null}
+                  bands={GAUGE_BANDS}
+                  sweep={240}
+                  caption="sin plazo definido"
+                  label="Tiempo legal resolutorio"
+                  loading={loading}
+                />
+              </div>
             </section>
           </div>
         </section>

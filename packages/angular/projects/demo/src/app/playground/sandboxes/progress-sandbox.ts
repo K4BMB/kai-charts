@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { ItemClickEvent, KcProgressList, ProgressItem, Tone } from 'kai-charts';
+import { ItemClickEvent, KcProgressList, ListValueColor, ProgressItem, Tone } from 'kai-charts';
 import { DENSITY, JOURNEY_PROGRESS } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue, setOptionalNumber } from '../editors/dom';
@@ -12,6 +12,7 @@ import {
   formatLiteral,
   valueFormatFor,
 } from '../editors/formats';
+import { RangeField } from '../editors/range-field';
 import { EditorRow, RowsColumn, RowsEditor, cellNumber, cellString } from '../editors/rows-editor';
 import { attr, bind, element, tsConst } from '../editors/snippet';
 
@@ -44,7 +45,7 @@ const COLUMNS: readonly RowsColumn[] = [
 /** Sandbox of `kc-progress-list`: one row per bar with its traffic-light tone, `itemClick`. */
 @Component({
   selector: 'app-progress-sandbox',
-  imports: [KcProgressList, RowsEditor, CodeBox, EventStatus, FormatFields],
+  imports: [KcProgressList, RowsEditor, CodeBox, EventStatus, FormatFields, RangeField],
   templateUrl: './progress-sandbox.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -86,6 +87,16 @@ export class ProgressSandbox {
   protected readonly label = signal('Densidad de atención por región');
   protected readonly locale = signal(DEFAULT_LOCALE);
   protected readonly format = signal<FormatKey>('number');
+  protected readonly valueColor = signal<ListValueColor>('row');
+  protected readonly dividers = signal(true);
+  /** Sizes in px; `0` leaves the option unset (the stylesheet default). */
+  protected readonly trackHeight = signal(0);
+  protected readonly labelSize = signal(0);
+  protected readonly valueSize = signal(0);
+  protected readonly sublabelSize = signal(0);
+  /** `0` is a valid radius and gap: blank leaves them unset. */
+  protected readonly trackRadius = signal<number | undefined>(undefined);
+  protected readonly rowGapPx = signal<number | undefined>(undefined);
 
   protected readonly lastEvent = signal<SandboxEvent | null>(null);
 
@@ -123,6 +134,15 @@ export class ProgressSandbox {
     if (this.max() !== undefined) attrs.push(attr('max', String(this.max())));
     if (!this.showValues()) attrs.push(bind('showValues', false));
     if (this.gradient()) attrs.push(attr('barFill', 'gradient'));
+    if (this.valueColor() !== 'row') attrs.push(attr('valueColor', this.valueColor()));
+    if (this.trackHeight() > 0) attrs.push(attr('trackHeight', String(this.trackHeight())));
+    if (this.trackRadius() !== undefined)
+      attrs.push(attr('trackRadius', String(this.trackRadius())));
+    if (this.labelSize() > 0) attrs.push(attr('labelSize', String(this.labelSize())));
+    if (this.valueSize() > 0) attrs.push(attr('valueSize', String(this.valueSize())));
+    if (this.sublabelSize() > 0) attrs.push(attr('sublabelSize', String(this.sublabelSize())));
+    if (!this.dividers()) attrs.push(bind('dividers', false));
+    if (this.rowGapPx() !== undefined) attrs.push(attr('rowGapPx', String(this.rowGapPx())));
     if (this.label()) attrs.push(attr('label', this.label()));
     if (this.locale() !== DEFAULT_LOCALE) attrs.push(attr('locale', this.locale()));
     if (this.format() !== 'number')

@@ -42,9 +42,16 @@ const TRIP_NOTES = [
 export class DataTableSandbox {
   /** Adds the long «Nota» column with `wrap: true`. */
   protected readonly wrapNotes = signal(false);
-  protected readonly columns = computed<DataTableColumn[]>(() =>
-    this.wrapNotes() ? [...REPORT_COLUMNS, NOTE_COLUMN] : REPORT_COLUMNS,
-  );
+  /** Search box, marks and bars under «Km» and «Margen» (`searchable`, `highlightMatches`, `bar`). */
+  protected readonly searchable = signal(false);
+  protected readonly highlight = signal(false);
+  protected readonly bars = signal(false);
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    const base = this.wrapNotes() ? [...REPORT_COLUMNS, NOTE_COLUMN] : REPORT_COLUMNS;
+    return this.bars()
+      ? base.map((c) => (c.key === 'km' || c.key === 'margin' ? { ...c, bar: true } : c))
+      : base;
+  });
   protected readonly total = REPORT_ROWS.length;
 
   // Options
@@ -98,6 +105,13 @@ export class DataTableSandbox {
     });
   }
 
+  protected onSearchChange(search: string): void {
+    this.lastEvent.set({
+      name: 'searchChange',
+      summary: search ? `«${search}»` : 'búsqueda vacía',
+    });
+  }
+
   protected onSortChange({ key, direction }: DataTableSortChangeEvent): void {
     this.lastEvent.set({ name: 'sortChange', summary: `${key} · ${direction ?? 'sin orden'}` });
   }
@@ -117,6 +131,8 @@ export class DataTableSandbox {
     if (this.stickyColumns() > 0) attrs.push(attr('stickyColumns', String(this.stickyColumns())));
     if (this.exportPreset() !== 'rfc4180') attrs.push(attr('exportPreset', this.exportPreset()));
     if (this.exportMode() === 'event') attrs.push(attr('exportMode', 'event'));
+    if (this.searchable()) attrs.push(bind('searchable', true));
+    if (this.highlight()) attrs.push(bind('highlightMatches', true));
     if (this.caption()) attrs.push(attr('caption', this.caption()));
     if (this.vesLabel()) attrs.push(bind('currencyLabels', tsLiteral({ VES: this.vesLabel() })));
     if (this.loading()) attrs.push(bind('loading', true));
@@ -126,6 +142,7 @@ export class DataTableSandbox {
       '(pageChange)="onPageChange($event)"',
     );
     if (this.exportMode() === 'event') attrs.push('(exportRequest)="onExportRequest($event)"');
+    if (this.searchable()) attrs.push('(searchChange)="onSearchChange($event)"');
     const rows = this.rows();
     const rest = rows.length - SNIPPET_ROWS;
     return [

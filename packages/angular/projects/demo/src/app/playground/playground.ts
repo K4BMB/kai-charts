@@ -20,6 +20,7 @@ import { StateSandbox } from './sandboxes/state-sandbox';
 import { TableSandbox } from './sandboxes/table-sandbox';
 import { WaterfallSandbox } from './sandboxes/waterfall-sandbox';
 import { FunnelSandbox } from './sandboxes/funnel-sandbox';
+import { GaugeSandbox } from './sandboxes/gauge-sandbox';
 
 /**
  * Playground shell: a chip picker (`#/playground/<chart>`) above one sandbox per component.
@@ -47,6 +48,7 @@ import { FunnelSandbox } from './sandboxes/funnel-sandbox';
     WaterfallSandbox,
     PeriodSandbox,
     FunnelSandbox,
+    GaugeSandbox,
   ],
   templateUrl: './playground.html',
   styleUrl: './playground.css',

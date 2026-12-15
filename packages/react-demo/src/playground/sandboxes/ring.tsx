@@ -1,7 +1,20 @@
 import { useMemo, useState } from 'react';
-import { RingChart, type RingItem } from 'kai-charts-react';
+import {
+  RingChart,
+  type RingItem,
+  type RingLegendPosition,
+  type RingLineCap,
+} from 'kai-charts-react';
 import { RINGS } from '../../sample-data';
-import { Check, LocaleFormatFields, NumberField, RangeField, TextField } from '../fields';
+import {
+  Check,
+  ColorField,
+  LocaleFormatFields,
+  NumberField,
+  RangeField,
+  SelectField,
+  TextField,
+} from '../fields';
 import { RowsEditor, type RowsColumn } from '../rows-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -15,6 +28,22 @@ import {
 } from '../shared';
 
 type RingRow = { name: string; value: number | null; max: number | null; color: string };
+
+/** Opacity of the track when it takes the ring color (component default). */
+const TRACK_OPACITY = 0.14;
+
+const LINE_CAPS = [
+  { value: 'round', label: 'Redondos (round)' },
+  { value: 'butt', label: 'Rectos (butt)' },
+] as const;
+
+const LEGEND_POSITIONS = [
+  { value: 'bottom', label: 'Abajo (bottom)' },
+  { value: 'right', label: 'Derecha (right)' },
+  { value: 'none', label: 'Ninguna (none)' },
+] as const;
+
+const angleText = (angle: number | null): string => (angle === null ? 'auto' : `${angle}°`);
 
 const COLUMNS: RowsColumn<RingRow>[] = [
   { key: 'name', label: 'Nombre', type: 'text' },
@@ -67,9 +96,35 @@ export function RingSandbox() {
   const [format, setFormat] = useState<FormatKey>('percent');
   const [loading, setLoading] = useState(false);
   const [empty, setEmpty] = useState(false);
+  const [legendPosition, setLegendPosition] = useState<RingLegendPosition>('bottom');
+  /** `null` = the component default (`0` and `startAngle + 360`: a full ring). */
+  const [startAngle, setStartAngle] = useState<number | null>(null);
+  const [endAngle, setEndAngle] = useState<number | null>(null);
+  const [trackColor, setTrackColor] = useState('');
+  const [trackOpacity, setTrackOpacity] = useState(TRACK_OPACITY);
+  const [lineCap, setLineCap] = useState<RingLineCap>('round');
+  /** Sizes in px; `0` leaves the prop unset (the stylesheet default). */
+  const [centerLabelSize, setCenterLabelSize] = useState(0);
+  const [centerValueSize, setCenterValueSize] = useState(0);
+  const [centerValueColor, setCenterValueColor] = useState('');
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
 
   const items = useMemo(() => toItems(rows), [rows]);
+  /** Where the sliders sit while the angles are unset. */
+  const startShown = startAngle ?? 0;
+  const endShown = endAngle ?? startShown + 360;
+  /** `trackOpacity` only matters while the track takes the ring color (no `trackColor`). */
+  const chartTrackOpacity = trackColor || trackOpacity === TRACK_OPACITY ? undefined : trackOpacity;
+  /** «Completo»: both angles back to the default (a closed ring from the top). */
+  const fullRing = () => {
+    setStartAngle(null);
+    setEndAngle(null);
+  };
+  /** «Medio anillo»: from -90° to 90°, the upper half. */
+  const halfRing = () => {
+    setStartAngle(-90);
+    setEndAngle(90);
+  };
 
   const code = useMemo(() => {
     const props = ['items={items}'];
@@ -81,6 +136,16 @@ export function RingSandbox() {
     if (centerTrend !== null) props.push(`centerTrend={${centerTrend}}`);
     if (invertTrend) props.push('invertTrend');
     if (!showLegend) props.push('showLegend={false}');
+    if (legendPosition !== 'bottom') props.push(`legendPosition="${legendPosition}"`);
+    if (startAngle !== null && startAngle !== 0) props.push(`startAngle={${startAngle}}`);
+    if (endAngle !== null && endAngle !== (startAngle ?? 0) + 360)
+      props.push(`endAngle={${endAngle}}`);
+    if (trackColor) props.push(`trackColor="${trackColor}"`);
+    if (chartTrackOpacity !== undefined) props.push(`trackOpacity={${chartTrackOpacity}}`);
+    if (lineCap !== 'round') props.push(`lineCap="${lineCap}"`);
+    if (centerLabelSize > 0) props.push(`centerLabelSize={${centerLabelSize}}`);
+    if (centerValueSize > 0) props.push(`centerValueSize={${centerValueSize}}`);
+    if (centerValueColor) props.push(`centerValueColor="${centerValueColor}"`);
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format, 'percent'));
     if (loading) props.push('loading');
@@ -96,6 +161,15 @@ export function RingSandbox() {
     centerTrend,
     invertTrend,
     showLegend,
+    legendPosition,
+    startAngle,
+    endAngle,
+    trackColor,
+    chartTrackOpacity,
+    lineCap,
+    centerLabelSize,
+    centerValueSize,
+    centerValueColor,
     label,
     locale,
     format,
@@ -145,6 +219,53 @@ export function RingSandbox() {
             onChange={setThickness}
           />
           <RangeField label="Separación" value={gap} min={0} max={12} unit="px" onChange={setGap} />
+          <SelectField
+            label="Extremos de los arcos (lineCap)"
+            value={lineCap}
+            options={LINE_CAPS}
+            onChange={setLineCap}
+          />
+          <RangeField
+            label="Ángulo inicial (startAngle)"
+            value={startShown}
+            min={-180}
+            max={180}
+            step={5}
+            valueText={angleText(startAngle)}
+            onChange={setStartAngle}
+          />
+          <RangeField
+            label="Ángulo final (endAngle)"
+            value={endShown}
+            min={-180}
+            max={540}
+            step={5}
+            valueText={angleText(endAngle)}
+            onChange={setEndAngle}
+          />
+          <div className="actions wide">
+            <button type="button" className="secondary" onClick={fullRing}>
+              Completo
+            </button>
+            <button type="button" className="secondary" onClick={halfRing}>
+              Medio anillo
+            </button>
+          </div>
+          <ColorField
+            label="Color de la pista (trackColor)"
+            value={trackColor}
+            fallback="#e5e7eb"
+            onChange={setTrackColor}
+          />
+          <RangeField
+            label="Opacidad de la pista (trackOpacity)"
+            value={trackOpacity}
+            min={0}
+            max={1}
+            step={0.01}
+            disabled={!!trackColor}
+            onChange={setTrackOpacity}
+          />
           <TextField label="Texto central" value={centerLabel} onChange={setCenterLabel} />
           <NumberField
             label="Valor central"
@@ -158,10 +279,40 @@ export function RingSandbox() {
             placeholder="ninguna"
             onChange={setCenterTrend}
           />
+          <RangeField
+            label="Letra del texto central (centerLabelSize)"
+            value={centerLabelSize}
+            min={0}
+            max={28}
+            unit="px"
+            auto
+            onChange={setCenterLabelSize}
+          />
+          <RangeField
+            label="Letra del valor central (centerValueSize)"
+            value={centerValueSize}
+            min={0}
+            max={56}
+            unit="px"
+            auto
+            onChange={setCenterValueSize}
+          />
+          <ColorField
+            label="Color del valor central (centerValueColor)"
+            value={centerValueColor}
+            fallback="#1f2937"
+            onChange={setCenterValueColor}
+          />
           <Check label="Tendencia invertida" checked={invertTrend} onChange={setInvertTrend} />
           <Check label="Leyenda" checked={showLegend} onChange={setShowLegend} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Sin datos" checked={empty} onChange={setEmpty} />
+          <SelectField
+            label="Posición de la leyenda (legendPosition)"
+            value={legendPosition}
+            options={LEGEND_POSITIONS}
+            onChange={setLegendPosition}
+          />
           <TextField label="Etiqueta accesible (label)" value={label} onChange={setLabel} wide />
           <LocaleFormatFields
             locale={locale}
@@ -183,6 +334,15 @@ export function RingSandbox() {
           centerTrend={centerTrend ?? undefined}
           invertTrend={invertTrend}
           showLegend={showLegend}
+          legendPosition={legendPosition}
+          startAngle={startAngle ?? undefined}
+          endAngle={endAngle ?? undefined}
+          trackColor={trackColor || undefined}
+          trackOpacity={chartTrackOpacity}
+          lineCap={lineCap === 'round' ? undefined : lineCap}
+          centerLabelSize={centerLabelSize || undefined}
+          centerValueSize={centerValueSize || undefined}
+          centerValueColor={centerValueColor || undefined}
           label={label}
           locale={locale}
           valueFormat={resolveFormat(format, 'percent')}

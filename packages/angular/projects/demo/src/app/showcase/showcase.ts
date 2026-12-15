@@ -43,6 +43,8 @@ import {
   WaterfallStepEvent,
   loadStateMap,
   DataTableExportEvent,
+  KcGaugeChart,
+  type GaugeClickEvent,
 } from 'kai-charts';
 import {
   AGE_RANGE,
@@ -68,6 +70,7 @@ import {
   END_VALUES,
   OFFICE_COLUMNS,
   OFFICE_ROWS,
+  OFFICE_SEARCH_COLUMNS,
   JOURNEY_PERFORMANCE,
   JOURNEY_PROGRESS,
   TODAY_PARTIAL,
@@ -90,9 +93,12 @@ import {
   SYNC_STATE,
   WATERFALL_STEPS,
   reportFor,
+  GAUGE_BANDS,
+  GAUGE_TARGET,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
+import { SoftThemeSample, ThemeSample } from './theme-sample';
 
 /** What the footer shows after a click on a bar, a point, a ring, a region, a row or a day. */
 interface LastClick {
@@ -113,6 +119,8 @@ const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
   selector: 'app-showcase',
   imports: [
     EnglishTexts,
+    ThemeSample,
+    SoftThemeSample,
     KcBarChart,
     KcDataTable,
     KcKpiCard,
@@ -128,6 +136,7 @@ const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
     KcVenezuelaMap,
     KcWaterfallChart,
     KcFunnelChart,
+    KcGaugeChart,
     KpiIcon,
   ],
   templateUrl: './showcase.html',
@@ -147,6 +156,10 @@ export class Showcase {
   protected readonly citizensTop = CITIZENS_BY_STATE.slice(0, 5);
   protected readonly lineSample = LINE_SAMPLE;
   protected readonly rings = RINGS;
+  protected readonly gaugeBands = GAUGE_BANDS;
+  protected readonly gaugeTarget = GAUGE_TARGET;
+  protected readonly compactKpis = KPIS.slice(0, 3);
+  protected readonly densityTop = DENSITY.slice(0, 3);
   protected readonly calendarKinds = CALENDAR_KINDS;
   protected readonly calendarEvents = CALENDAR_EVENTS;
   protected readonly tableColumns = RANKING_TABLE_COLUMNS;
@@ -169,6 +182,7 @@ export class Showcase {
   protected readonly endValues = END_VALUES;
   protected readonly officeColumns = OFFICE_COLUMNS;
   protected readonly officeRows = OFFICE_ROWS;
+  protected readonly officeSearchColumns = OFFICE_SEARCH_COLUMNS;
   /** What the app received from the export button (`exportMode="event"`). */
   protected readonly exportSummary = signal('ninguna todavía');
   protected readonly balanceSteps = BALANCE_STEPS;
@@ -368,6 +382,14 @@ export class Showcase {
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastClick.set({ category: item.name, series: 'Atención nacional', value: item.value });
+  }
+
+  protected onGaugeClick({ value, band }: GaugeClickEvent): void {
+    this.lastClick.set({
+      category: 'Medidor',
+      series: band?.label ?? '—',
+      value: value ?? 'sin dato',
+    });
   }
 
   protected onPeriodChange({ from, to }: PeriodChange): void {

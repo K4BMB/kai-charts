@@ -14,6 +14,7 @@ export const CHARTS = [
   { id: 'waterfall', label: 'Cascada' },
   { id: 'period', label: 'Período' },
   { id: 'funnel', label: 'Embudo' },
+  { id: 'gauge', label: 'Medidor' },
 ] as const;
 
 export type ChartId = (typeof CHARTS)[number]['id'];
