@@ -32,6 +32,16 @@ export interface KcTexts {
   trendUp: string;
   trendDown: string;
   trendFlat: string;
+  /** Scatter: header of the x row in the tooltip (`Fecha`). */
+  xHeader: string;
+  /** Scatter: name of the size row (`Actas = 150`). */
+  sizeHeader: string;
+  /** Scatter: `y 3 más` for overlapping points. */
+  moreNearby: (count: number) => string;
+  /** Scatter: `Mediana Ciudadano = 30 min`. */
+  medianLabel: (series: string, value: string) => string;
+  /** Scatter: points not drawn on a log axis. */
+  excludedLogNote: (count: number) => string;
   /** Gauge: said after a value above `max` (`112 %, Bueno, por encima del máximo`). */
   aboveMax: string;
   /** Gauge: said after a value below `min`. */
@@ -126,6 +136,14 @@ export const KC_TEXTS: KcTexts = {
   trendUp: 'tendencia en alza',
   trendDown: 'tendencia a la baja',
   trendFlat: 'sin cambio',
+  xHeader: 'X',
+  sizeHeader: 'Tamaño',
+  moreNearby: (count) => (count === 1 ? 'y 1 más' : `y ${count} más`),
+  medianLabel: (series, value) => `Mediana ${series} = ${value}`,
+  excludedLogNote: (count) =>
+    count === 1
+      ? '1 punto con valor ≤ 0 no se dibuja en escala logarítmica'
+      : `${count} puntos con valor ≤ 0 no se dibujan en escala logarítmica`,
   aboveMax: 'por encima del máximo',
   belowMin: 'por debajo del mínimo',
   projectedLabel: 'Proyectado',

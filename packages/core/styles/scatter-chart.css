@@ -1,0 +1,124 @@
+/* kai-charts · scatter chart. Root element carries `.kc-scatter`. */
+.kc-scatter {
+  display: block;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-scatter .kc-plot {
+  position: relative;
+}
+
+.kc-scatter__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kc-scatter__grid {
+  stroke: var(--kc-grid, color-mix(in srgb, currentColor 12%, transparent));
+  stroke-width: 1;
+  stroke-dasharray: var(--kc-grid-dash, none);
+}
+
+.kc-scatter__axis {
+  stroke: var(--kc-axis, color-mix(in srgb, currentColor 35%, transparent));
+  stroke-width: var(--kc-axis-width, 1);
+}
+
+.kc-scatter__tick {
+  fill: var(--kc-tick-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
+  font-size: var(--kc-tick-font-size, 1em);
+}
+
+/* Points: translucent so overlaps read, with a hairline of the surface color. */
+.kc-scatter__point {
+  fill: var(--kc-scatter-fill, currentColor);
+  fill-opacity: var(--kc-scatter-opacity, 0.75);
+  stroke: var(--kc-scatter-stroke, var(--kc-surface, #fff));
+  stroke-width: 1;
+  cursor: default;
+  outline: none;
+}
+
+.kc-scatter__point--clickable {
+  cursor: pointer;
+}
+
+.kc-scatter__point--active,
+.kc-scatter__point:hover {
+  fill-opacity: 1;
+  stroke: var(--kc-text, currentColor);
+  stroke-width: 1.5;
+}
+
+/* The group takes the single tab stop; the active point shows the focus ring. */
+.kc-scatter__points {
+  outline: none;
+}
+
+.kc-scatter__points:focus-visible .kc-scatter__point--active {
+  stroke: var(--kc-focus, currentColor);
+  stroke-width: 2.5;
+}
+
+.kc-scatter__median {
+  stroke: var(--kc-scatter-median, currentColor);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.kc-scatter__median-label {
+  fill: var(--kc-scatter-median, currentColor);
+  font-size: var(--kc-value-font-size, 1em);
+  font-weight: 600;
+  text-anchor: end;
+}
+
+.kc-scatter__note {
+  margin: 6px 0 0;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-legend-font-size, var(--kc-font-size, 12px));
+}
+
+/* Reference lines (goals, limits): dashed, labelled, never in the legend. */
+.kc-scatter .kc-reference {
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  fill: none;
+  pointer-events: none;
+}
+
+.kc-scatter .kc-reference__label {
+  font-size: 0.92em;
+  font-weight: 600;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Size legend: the smallest and largest marker with their values. */
+.kc-scatter__sizes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-legend-font-size, var(--kc-font-size, 12px));
+}
+
+.kc-scatter__sizes svg {
+  display: block;
+  overflow: visible;
+}
+
+.kc-scatter__sizes circle {
+  fill: color-mix(in srgb, currentColor 35%, transparent);
+  stroke: currentColor;
+  stroke-width: 1;
+}

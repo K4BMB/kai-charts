@@ -2391,3 +2391,47 @@ tendencia en alza` (`KcTexts.trendUp/trendDown/trendFlat`). Without the inputs t
 - Tests: core (shared flag and numbering, horizontal placement, list items, index resolution);
   renderers: 2 flags and 2 lines, numbers «1»/«2», aria/role/tabindex, warn, tooltip with 2
   rows, list of 3 with the detail, Enter emits `{ item, index: 2 }`, lines too, nothing without.
+
+## Scatter, custom content and formats; the core as public API (v0.19)
+
+### Scatter chart — `kc-scatter-chart` / `ScatterChart` (R11)
+
+| Input / output                                                | Type                                                                                   | Default                            |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------- |
+| `series`                                                      | `ScatterSeries[]` = `{ name, color?, shape?, points: { x, y, size?, id?, label? }[] }` | —                                  |
+| `xType`                                                       | `'number' \| 'date'` (ISO strings on x)                                                | `'number'`                         |
+| `xScale`, `yScale`                                            | `'linear' \| 'log'`                                                                    | `'linear'`                         |
+| `xTicks`, `yTicks`, `xDomain`, `yDomain`                      | `number[]`, `[number, number]`                                                         | automatic (log: powers of 10)      |
+| `xFormat`, `yFormat`, `sizeFormat`                            | `ValueFormat`                                                                          | locale number; dates: `1 nov`      |
+| `sizeRangePx`                                                 | `[number, number]` (radius, area-proportional via √size)                               | `[3, 12]`                          |
+| `showMedian`, `referenceLines`                                | `boolean`, `ReferenceLine[]`                                                           | `false`, —                         |
+| `showLegend`, `legendPosition`, `showSizeLegend`, `showTable` | as the other charts                                                                    | `true`, `bottom`, `false`, `false` |
+| `xHeader`, `valueHeader`, `sizeHeader`                        | tooltip row names (`KcTexts.xHeader/valueHeader/sizeHeader`)                           | `X`, `Valor`, `Tamaño`             |
+| `pointClick` / `onPointClick`                                 | `{ series, point, index }`                                                             | —                                  |
+
+- DOM: `.kc-scatter > .kc-plot > svg.kc-scatter__svg[role=group]` with `line.kc-scatter__grid`,
+  `line.kc-scatter__axis`, `g[data-kc-part=axis-x|axis-y] > text.kc-scatter__tick`,
+  `line.kc-scatter__median` + `text.kc-scatter__median-label` per series, `line.kc-reference` +
+  `text.kc-reference__label`, and `g.kc-scatter__points[role=group tabindex=0]` holding one
+  `circle` (circles) or `path` (square, triangle, diamond: `markerPath`) `.kc-scatter__point[role=img]`
+  with `id="kc-scatter-<series>-<point>"`. Then `p.kc-scatter__note` (excluded points),
+  `div.kc-scatter__sizes` (`showSizeLegend`), the legend and the mirror table (series · x, value,
+  size; excluded points included).
+- Shapes are assigned in order (`SCATTER_SHAPES`: circle, square, triangle, diamond) when omitted.
+  Log axes exclude values ≤ 0: they are listed in `layout.excluded` and in the note
+  (`KcTexts.excludedLogNote(n)`), never drawn. Points are translucent (`--kc-scatter-opacity`
+  0.75) with a surface-colored stroke (`--kc-scatter-stroke`).
+- Pointer: the tooltip shows the nearest point within 12 px (`nearestScatterPoint`) and `y N más`
+  when others lie under 4 px (`KcTexts.moreNearby`). Rows: x (`xHeader`), value (active,
+  colored), size. Touch: first tap shows, second tap on the same point emits.
+- Keyboard: ONE tab stop (the points group, `aria-activedescendant`); ←/→ walk the series in x
+  order, ↑/↓ jump to the nearest x of the next/previous series, Enter/Space emit, Escape closes
+  and blurs. The active point gets `kc-scatter__point--active`.
+- Core: `computeScatterLayout` (points, ticks, grid, medians `KcTexts.medianLabel`, references,
+  excluded, `sizeLegend`, domains), `nearestScatterPoint`, `scatterTooltip`, `scatterX`, `median`,
+  `logTicks`, `markerPath`. 5 000 points: 14 ms on the development laptop (test asserts < 50 ms);
+  moving the mouse only runs `nearestScatterPoint`.
+- Tests: core (log separation and exclusion, sizes by area, dates/domains/hidden/paths, nearest +
+  tooltip, helpers, 5 000 points); renderers: markers per shape, medians, note, size legend,
+  21 table rows, 4 log ticks; keyboard path (focus → 0-0, → 0-1, ↓ 1-1, Enter emits, Esc closes);
+  legend hides by name.
