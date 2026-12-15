@@ -65,6 +65,7 @@ export {
 export {
   END_LABEL_AUTO_SHARE,
   computeLineLayout,
+  forecastRowName,
   linePath,
   lineSegments,
   resolveEndLabelMode,

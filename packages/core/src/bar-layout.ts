@@ -21,7 +21,7 @@ import {
   type ReferenceLine,
   type ReferenceLineView,
 } from './reference.js';
-import { BarFill, BarGradient, ChartValue, ValueFormatter } from './types.js';
+import { BarFill, BarGradient, ChartValue, LineDash, ValueFormatter } from './types.js';
 
 /** A series with its original index and resolved CSS color. */
 export interface ResolvedSeries {
@@ -32,6 +32,10 @@ export interface ResolvedSeries {
   /** Bars only: fill and gradient of this series (`ChartSeries.fill` / `gradient`). */
   fill?: BarFill;
   gradient?: BarGradient;
+  /** Lines only: stroke of the series. */
+  dash?: LineDash;
+  /** Lines only: first projected category. */
+  forecastFrom?: number;
 }
 
 export interface BarLayoutOptions {

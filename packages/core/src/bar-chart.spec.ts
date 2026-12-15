@@ -93,3 +93,14 @@ describe('barTooltip', () => {
     expect(barTooltip(layout, resolved, shortest, format).placement).toBe('right');
   });
 });
+
+describe('legend swatches of dashed and dotted series (C2)', () => {
+  it('copies the stroke into the swatch shape', () => {
+    const items = toLegendItems([
+      { name: 'A', data: [1] },
+      { name: 'B', data: [1], dash: 'dashed' },
+      { name: 'C', data: [1], dash: 'dotted' },
+    ]);
+    expect(items.map((i) => i.shape)).toEqual([undefined, 'dashed', 'dotted']);
+  });
+});

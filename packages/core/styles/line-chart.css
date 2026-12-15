@@ -83,6 +83,31 @@
   stroke-width: 2;
 }
 
+/* `ChartSeries.dash`: the stroke of a whole series (goals that vary, references). */
+.kc-line-chart .kc-line--dashed {
+  stroke-dasharray: 6 4;
+}
+
+.kc-line-chart .kc-line--dotted {
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+}
+
+/* Projection (`forecastFrom`): dotted stretch, hollow points, fainter area. */
+.kc-line-chart .kc-line--forecast {
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+}
+
+.kc-line-chart .kc-point--forecast {
+  fill: var(--kc-surface, #fff);
+  stroke-width: 2;
+}
+
+.kc-line-chart .kc-area--forecast {
+  fill-opacity: calc(var(--kc-area-opacity, 0.12) * 0.5);
+}
+
 .kc-line-chart .kc-point:hover {
   stroke-width: 2;
 }

@@ -12,7 +12,7 @@ export interface LegendItem {
    * Swatch: a bar marker (`tick` or `diamond`), the partial categories (`hatch` for bars,
    * `dashed` for lines); a square otherwise.
    */
-  shape?: 'tick' | 'diamond' | 'hatch' | 'dashed';
+  shape?: 'tick' | 'diamond' | 'hatch' | 'dashed' | 'dotted';
   /** Informative entry (e.g. «Parcial»): drawn, but it does not toggle anything. */
   info?: boolean;
 }
@@ -62,6 +62,8 @@ export function resolveSeries(
       data: s.data,
       ...(s.fill ? { fill: s.fill } : {}),
       ...(s.gradient ? { gradient: s.gradient } : {}),
+      ...(s.dash ? { dash: s.dash } : {}),
+      ...(s.forecastFrom !== undefined ? { forecastFrom: s.forecastFrom } : {}),
     }))
     .filter((s) => !hiddenNames.has(s.name));
 }
@@ -74,6 +76,9 @@ export function toLegendItems(
     name: s.name,
     color: seriesColor(i, s.color),
     hidden: hiddenNames.has(s.name),
+    // A dashed or dotted series shows the same stroke in its swatch (lines only).
+    ...(s.dash === 'dashed' ? { shape: 'dashed' as const } : {}),
+    ...(s.dash === 'dotted' ? { shape: 'dotted' as const } : {}),
   }));
 }
 

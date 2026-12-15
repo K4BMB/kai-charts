@@ -2337,3 +2337,28 @@ tendencia en alza` (`KcTexts.trendUp/trendDown/trendFlat`). Without the inputs t
 - Tests: core (gap breaks the path, flat/single/empty, under and over the goal, custom words);
   renderers (1) without inputs no spark/target/aria-label; (2) two `M` runs, hollow dot, bar
   width, text and aria-label; (3) over the goal: `--over`, 100 %, `+8% sobre la meta`.
+
+### Dashed series and forecast — `ChartSeries.dash`, `ChartSeries.forecastFrom` (C2, line chart)
+
+| Field          | Type                                | Default   |
+| -------------- | ----------------------------------- | --------- |
+| `dash`         | `'solid' \| 'dashed' \| 'dotted'`   | `'solid'` |
+| `forecastFrom` | `number` (first projected category) | —         |
+
+- `dash` adds `kc-line--dashed` (`6 4`, like `referenceLines`) or `kc-line--dotted` (`1.5 3`,
+  round caps) to the series path and the same stroke to its legend swatch
+  (`kc-legend__swatch--dashed` / `--dotted`, `LegendItem.shape`). Bars ignore both fields.
+- `forecastFrom`: the stretch from the last real point on is a second path
+  `kc-line kc-line--forecast` (dotted, `LineSeriesShape.forecastD`), its points are hollow
+  (`kc-point--forecast`, `LinePoint.forecast`), their aria label ends in `(Proyectado)` and the
+  tooltip names the active row `Proyectado` (one series) or `Nombre · Proyectado`
+  (`forecastRowName`). With `area`, the projected part is a separate `kc-area kc-area--forecast`
+  at half the opacity (`forecastAreaD`). Works with `partialFrom`: solid → dashed (partial) →
+  dotted (forecast); the forecast begins after the real points. A `forecastFrom` past the end
+  is ignored. Without the fields the layout is identical (`dash: 'solid'`, `forecastD: null`).
+- Texts: `KcTexts.projectedLabel` (`Proyectado`); `LineLayoutOptions.forecastLabel`.
+- Pending (noted for the team): the mirror table does not mark projected cells yet.
+- Tests: core (solid/dotted segment counts, partial + forecast order, dash pass-through, legend
+  shapes); renderers: one `--forecast` path, two `--partial`, one `--dashed`, one
+  `--area--forecast`, hollow point from D5, tooltip row `Acumulado · Proyectado`, nothing of it
+  without the fields.

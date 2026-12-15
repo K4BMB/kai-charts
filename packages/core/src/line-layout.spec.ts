@@ -115,3 +115,71 @@ describe('linePath', () => {
     expect(flat[3]).toBe(0);
   });
 });
+
+describe('dash and forecast (C2)', () => {
+  const days = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'];
+  const acc = [260, 590, 940, 1290, 1640, 1990, 2340, 2690];
+
+  it('without the fields: solid, no forecast, same layout as before', () => {
+    const l = computeLineLayout(options());
+    expect(l.series[0].dash).toBe('solid');
+    expect(l.series[0].forecastD).toBeNull();
+    expect(l.series[0].forecastAreaD).toBeNull();
+    expect(l.series[0].forecastFrom).toBeNull();
+    expect(l.series[0].points.every((p) => !p.forecast)).toBe(true);
+  });
+
+  it('forecastFrom: dotted stretch from the last real point, hollow points, aria «Proyectado»', () => {
+    const l = computeLineLayout(
+      options({
+        categories: days,
+        series: [{ index: 0, name: 'Acumulado', color: 'red', data: acc, forecastFrom: 4 }],
+        curve: 'linear',
+        area: true,
+      }),
+    );
+    const s = l.series[0];
+    expect(s.forecastFrom).toBe(4);
+    expect(s.points.filter((p) => p.forecast).map((p) => p.categoryIndex)).toEqual([4, 5, 6, 7]);
+    expect(s.points[4].ariaLabel).toBe('D5: 1640 (Proyectado)');
+    expect(s.points[3].ariaLabel).toBe('D4: 1290');
+    // Solid path has 4 points (3 segments), the dotted one starts at D4 and has 4 segments.
+    expect(s.d.match(/L/g)).toHaveLength(3);
+    expect(s.forecastD!.startsWith(`M${s.points[3].x} ${s.points[3].y}`)).toBe(true);
+    expect(s.forecastD!.match(/L/g)).toHaveLength(4);
+    expect(s.areaD).toContain('Z');
+    expect(s.forecastAreaD).toContain('Z');
+  });
+
+  it('forecast after a partial period: solid → dashed → dotted', () => {
+    const l = computeLineLayout(
+      options({
+        categories: days,
+        series: [{ index: 0, name: 'A', color: 'red', data: acc, forecastFrom: 4 }],
+        partialFrom: 3,
+        curve: 'linear',
+      }),
+    );
+    const s = l.series[0];
+    expect(s.d.match(/L/g)).toHaveLength(2); // D1–D3
+    expect(s.partialD!.match(/L/g)).toHaveLength(1); // D3–D4
+    expect(s.forecastD!.match(/L/g)).toHaveLength(4); // D4–D8
+    expect(s.points[3].partial).toBe(true);
+    expect(s.points[3].forecast).toBe(false);
+    expect(s.points[4].forecast).toBe(true);
+  });
+
+  it('dash is passed through; forecastFrom past the end is ignored', () => {
+    const l = computeLineLayout(
+      options({
+        series: [
+          { index: 0, name: 'Meta', color: 'grey', data: [1, 2, 3, 4], dash: 'dashed' },
+          { index: 1, name: 'B', color: 'blue', data: [1, 2, 3, 4], forecastFrom: 9 },
+        ],
+      }),
+    );
+    expect(l.series[0].dash).toBe('dashed');
+    expect(l.series[1].forecastFrom).toBeNull();
+    expect(l.series[1].forecastD).toBeNull();
+  });
+});

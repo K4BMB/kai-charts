@@ -13,7 +13,14 @@ export interface ChartSeries {
   fill?: BarFill;
   /** Bars only: the gradient of this series (merged over the chart `gradient`). */
   gradient?: BarGradient;
+  /** Lines only: stroke of the series (`solid` default; `dashed` = `6 4`, `dotted` = `1.5 3`). */
+  dash?: LineDash;
+  /** Lines only: first projected category; from it the line is dotted with hollow points. */
+  forecastFrom?: number;
 }
+
+/** Stroke of a line series. */
+export type LineDash = 'solid' | 'dashed' | 'dotted';
 
 /** Bar fill: one solid color (default) or a gradient of the bar color. */
 export type BarFill = 'solid' | 'gradient';

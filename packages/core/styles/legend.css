@@ -30,7 +30,8 @@
     .kc-legend__swatch--tick,
     .kc-legend__swatch--diamond,
     .kc-legend__swatch--hatch,
-    .kc-legend__swatch--dashed
+    .kc-legend__swatch--dashed,
+    .kc-legend__swatch--dotted
   ) {
   border-radius: 50%;
 }
@@ -40,7 +41,8 @@
     .kc-legend__swatch--tick,
     .kc-legend__swatch--diamond,
     .kc-legend__swatch--hatch,
-    .kc-legend__swatch--dashed
+    .kc-legend__swatch--dashed,
+    .kc-legend__swatch--dotted
   ) {
   width: 14px;
   height: 3px;
@@ -101,6 +103,13 @@
   height: 2px;
   border-radius: 0;
   background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) !important;
+}
+
+.kc-legend__swatch--dotted {
+  width: 18px;
+  height: 2px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px) !important;
 }
 
 .kc-legend__swatch--diamond {

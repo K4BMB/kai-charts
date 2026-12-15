@@ -8,7 +8,7 @@ import {
   truncateLabel,
   visibleTickIndexes,
 } from './text.js';
-import { ChartValue, ValueFormatter } from './types.js';
+import { ChartValue, LineDash, ValueFormatter } from './types.js';
 import { PARTIAL_LABEL, resolvePartialFrom } from './partial.js';
 import {
   consecutiveRuns,
@@ -81,6 +81,8 @@ export interface LineLayoutOptions {
   partialFrom?: number | null;
   /** Text of the partial categories in aria labels and tooltips (default `Parcial`). */
   partialLabel?: string;
+  /** Text of the projected points in aria labels and tooltips (default `Proyectado`). */
+  forecastLabel?: string;
 }
 
 /** Band around the reference series (`ranges[i]` is `null` where the reference is missing). */
@@ -103,6 +105,8 @@ export interface LineAlert {
 
 export interface LinePoint {
   key: string;
+  /** In a projected category (`ChartSeries.forecastFrom`): hollow, `Proyectado` in the tooltip. */
+  forecast: boolean;
   seriesIndex: number;
   categoryIndex: number;
   series: string;
@@ -132,6 +136,14 @@ export interface LineSeriesShape {
   /** Closed area path down to the baseline, or `null` when `area` is off. */
   areaD: string | null;
   points: LinePoint[];
+  /** Stroke of the series (`ChartSeries.dash`, `solid` by default). */
+  dash: LineDash;
+  /** Dotted stretch from the last real point through the projected ones (`null` = none). */
+  forecastD: string | null;
+  /** Area under the projected stretch (fainter), `null` without `area` or forecast. */
+  forecastAreaD: string | null;
+  /** First projected category of the series (`null` = none). */
+  forecastFrom: number | null;
 }
 
 export interface LineLayout {
@@ -253,7 +265,13 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const baselineY = yFor(clamp(0, domain.min, domain.max));
 
   // 4. Series paths and points
+  const forecastLabel = o.forecastLabel ?? 'Proyectado';
   const shapes: LineSeriesShape[] = series.map((s) => {
+    const rawForecast = s.forecastFrom;
+    const forecastFrom =
+      rawForecast !== undefined && Number.isFinite(rawForecast) && rawForecast < n
+        ? Math.max(0, Math.floor(rawForecast))
+        : null;
     const points: LinePoint[] = [];
     const runs: LinePoint[][] = [];
     let run: LinePoint[] = [];
@@ -267,6 +285,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       const valueLabel = format(value);
       const range = s === refSeries ? null : ranges[i];
       const partial = partialFrom !== null && i >= partialFrom;
+      const forecast = forecastFrom !== null && i >= forecastFrom;
       const label =
         series.length > 1
           ? `${categories[i]}, ${s.name}: ${valueLabel}`
@@ -279,8 +298,13 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
         category: categories[i],
         value,
         valueLabel,
-        ariaLabel: partial ? `${label} (${partialLabel})` : label,
+        ariaLabel: forecast
+          ? `${label} (${forecastLabel})`
+          : partial
+            ? `${label} (${partialLabel})`
+            : label,
         partial,
+        forecast,
         color: s.color,
         x: xFor(i),
         y: yFor(value),
@@ -292,31 +316,44 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     if (run.length) runs.push(run);
     // With partial categories each run splits at its last complete point: solid up to it, a
     // dashed stretch from it on (same curve, cut into two paths).
+    // The forecast (`forecastFrom`) starts after the real points, the partial ones included.
     const solid: string[] = [];
     const dashed: string[] = [];
+    const dotted: string[] = [];
+    const forecastRuns: LinePoint[][] = [];
+    const cut = (r: LinePoint[], segments: string[], from: number, to: number) =>
+      `M${r[from].x} ${r[from].y}` + segments.slice(from, to - 1).join('');
     for (const r of runs) {
-      const complete = partialFrom === null ? r.length : r.filter((p) => !p.partial).length;
+      const real = r.filter((p) => !p.forecast).length;
+      const complete =
+        partialFrom === null ? real : r.filter((p) => !p.partial && !p.forecast).length;
       if (complete === r.length) {
         solid.push(linePath(r, curve));
         continue;
       }
       const segments = lineSegments(r, curve);
-      if (complete > 1)
-        solid.push(`M${r[0].x} ${r[0].y}` + segments.slice(0, complete - 1).join(''));
-      const start = Math.max(0, complete - 1);
-      dashed.push(`M${r[start].x} ${r[start].y}` + segments.slice(start).join(''));
+      if (complete > 1) solid.push(cut(r, segments, 0, complete));
+      if (real > complete) dashed.push(cut(r, segments, Math.max(0, complete - 1), real));
+      if (r.length > real) {
+        const start = Math.max(0, real - 1);
+        dotted.push(cut(r, segments, start, r.length));
+        forecastRuns.push(r.slice(start));
+      }
     }
     const d = solid.join(' ');
     const partialD = dashed.length ? dashed.join(' ') : null;
+    const forecastD = dotted.length ? dotted.join(' ') : null;
+    const areaOf = (list: LinePoint[][]) =>
+      list
+        .filter((r) => r.length > 1)
+        .map(
+          (r) => `${linePath(r, curve)}L${r[r.length - 1].x} ${baselineY}L${r[0].x} ${baselineY}Z`,
+        )
+        .join(' ');
     const areaD = o.area
-      ? runs
-          .filter((r) => r.length > 1)
-          .map(
-            (r) =>
-              `${linePath(r, curve)}L${r[r.length - 1].x} ${baselineY}L${r[0].x} ${baselineY}Z`,
-          )
-          .join(' ')
+      ? areaOf(forecastFrom === null ? runs : runs.map((r) => r.filter((p) => !p.forecast)))
       : null;
+    const forecastAreaD = o.area && forecastRuns.length ? areaOf(forecastRuns) : null;
     return {
       key: `s${s.index}`,
       seriesIndex: s.index,
@@ -326,6 +363,10 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       partialD,
       areaD,
       points,
+      dash: s.dash ?? 'solid',
+      forecastD,
+      forecastAreaD,
+      forecastFrom,
     };
   });
 
@@ -532,6 +573,11 @@ export function spreadPositions(
     }
   }
   return clusters.flatMap((c) => Array.from({ length: c.count }, (_, i) => c.start + i * gap));
+}
+
+/** Tooltip row name of a projected point: `Proyectado` alone, `Nombre · Proyectado` with several series. */
+export function forecastRowName(name: string, forecastLabel: string, seriesCount: number): string {
+  return seriesCount > 1 ? `${name} · ${forecastLabel}` : forecastLabel;
 }
 
 /** SVG path through the points: straight segments or a monotone cubic spline. */
