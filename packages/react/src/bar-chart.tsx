@@ -361,7 +361,7 @@ export function BarChart({
   );
   const showAnnotation = (flag: AnnotationFlag) => setTooltip(annotationTooltip(flag));
   const activateAnnotation = (flag: AnnotationFlag) =>
-    onAnnotationClick?.({ item: flag.items[0], index: flag.index });
+    onAnnotationClick?.({ item: flag.items[0], index: flag.firstIndex });
   const showTooltip = (bar: BarShape) =>
     setTooltip(barTooltip(layout, visibleSeries, bar, formatter, config.texts.partialRowName));
   const toggleSeries = (index: number) => {

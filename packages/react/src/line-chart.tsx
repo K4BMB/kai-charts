@@ -19,6 +19,8 @@ import {
   isLegendVisible,
   partialCategories,
   partialLegendItem,
+  forecastLegendItem,
+  hasForecast,
   partialTooltipRow,
   resolvePartialFrom,
   resolveSeries,
@@ -250,9 +252,12 @@ export function LineChart({
   const legendItems = useMemo(
     () => [
       ...toLegendItems(series, hiddenSeries),
-      ...(hasPartial ? [partialLegendItem(partialLabel, 'dashed')] : []),
+      ...(hasPartial ? [partialLegendItem(partialLabel, 'dashed-hollow')] : []),
+      ...(hasForecast(series, categories.length)
+        ? [forecastLegendItem(config.texts.projectionLabel)]
+        : []),
     ],
-    [series, hiddenSeries, hasPartial, partialLabel],
+    [series, hiddenSeries, hasPartial, partialLabel, categories.length, config.texts],
   );
   /** Mirror table categories: partial ones carry their label. */
   const tableCategories = useMemo(
@@ -345,7 +350,7 @@ export function LineChart({
   );
   const showAnnotation = (flag: AnnotationFlag) => setTooltip(annotationTooltip(flag));
   const activateAnnotation = (flag: AnnotationFlag) =>
-    onAnnotationClick?.({ item: flag.items[0], index: flag.index });
+    onAnnotationClick?.({ item: flag.items[0], index: flag.firstIndex });
   const showTooltip = (point: LinePoint) => {
     const tip = categoryTooltip(
       visibleSeries,
@@ -401,7 +406,11 @@ export function LineChart({
 
   const rootClass = className ? `kc-chart kc-line-chart ${className}` : 'kc-chart kc-line-chart';
   const legendShown =
-    legendPosition !== 'none' && isLegendVisible(showLegend, series.length + (hasPartial ? 1 : 0));
+    legendPosition !== 'none' &&
+    isLegendVisible(
+      showLegend,
+      series.length + (hasPartial ? 1 : 0) + (hasForecast(series, categories.length) ? 1 : 0),
+    );
   let content;
   if (loading) {
     content = <ChartState kind="loading" height={height} text={config.loadingText} />;

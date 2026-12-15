@@ -73,6 +73,11 @@ export function Annotations({
           <text className="kc-annotation__number" x={f.x} y={f.y}>
             {f.text}
           </text>
+          {f.items.length > 1 && (
+            <text className="kc-annotation__count" x={f.x + f.r + 2} y={f.y}>
+              ×{f.items.length}
+            </text>
+          )}
         </g>
       ))}
     </g>

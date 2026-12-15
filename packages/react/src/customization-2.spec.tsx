@@ -328,6 +328,14 @@ describe('dashed series and forecast (C2)', () => {
     const names = Array.from(chart.querySelectorAll('.kc-tooltip__name')).map((n) => n.textContent);
     expect(names[0]).toBe('Acumulado · Proyectado');
     expect(chart.querySelectorAll('.kc-legend__swatch--dashed').length).toBeGreaterThanOrEqual(1);
+    // C2.1: the partial swatch is dashed with a hollow dot, the projection has its own item.
+    expect(chart.querySelectorAll('.kc-legend__swatch--dashed-hollow')).toHaveLength(1);
+    expect(chart.querySelectorAll('.kc-legend__swatch--dotted-hollow')).toHaveLength(1);
+    const legendNames = Array.from(chart.querySelectorAll('.kc-legend__item')).map(
+      (i) => i.textContent,
+    );
+    expect(legendNames).toContain('Proyección');
+    expect(legendNames).toContain('Parcial');
 
     const plain = container.querySelector('.plain')!;
     expect(plain.querySelector('.kc-line--forecast')).toBeNull();
@@ -385,9 +393,17 @@ describe('annotations (C3)', () => {
     expect(tooltip.querySelectorAll('.kc-tooltip__row')).toHaveLength(2);
     const list = bar.querySelectorAll('.kc-annotation-list__item');
     expect(list).toHaveLength(3);
+    // C3.1: the list repeats the flag number; a grouped flag shows «×2» beside its number.
+    expect(
+      Array.from(list).map((i) =>
+        i.querySelector('.kc-annotation-list__number')?.textContent?.trim(),
+      ),
+    ).toEqual(['1', '2', '2']);
+    expect(flags[1].querySelector('.kc-annotation__count')?.textContent?.trim()).toBe('×2');
+    expect(flags[0].querySelector('.kc-annotation__count')).toBeNull();
     expect(list[2].textContent).toContain('Estación 2');
     fireEvent.keyDown(flags[0], { key: 'Enter' });
-    expect(onAnnotationClick).toHaveBeenCalledWith({ item: notes[0], index: 2 });
+    expect(onAnnotationClick).toHaveBeenCalledWith({ item: notes[0], index: 0 });
 
     expect(container.querySelector('.line-notes')!.querySelectorAll('.kc-annotation')).toHaveLength(
       2,
