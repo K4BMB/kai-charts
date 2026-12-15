@@ -28,6 +28,7 @@
       width="100%"
       role="group"
       [attr.aria-label]="label() || null"
+      (mousemove)="onPlotMove($event)"
       (mouseleave)="hideTooltip()"
     >
       @if (showGrid()) {
@@ -247,6 +248,9 @@
       [format]="formatter()"
       [caption]="label()"
       [categoryHeader]="tableHeader()"
+      [notes]="tableNotes()"
+      [notesHeader]="config.texts.noteHeader"
+      [cellSuffix]="tableCellSuffix()"
     />
   }
 }

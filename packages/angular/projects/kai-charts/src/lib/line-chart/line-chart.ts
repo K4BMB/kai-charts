@@ -48,6 +48,10 @@ import {
   type ChartAnnotation,
   type TooltipRowsFn,
   type LegendFormatFn,
+  annotationNotes,
+  forecastCellSuffix,
+  nearestCategoryIndex,
+  sharedCategoryTooltip,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -90,7 +94,7 @@ import { KcEmptyTpl, KcTooltipTpl, KcLegendItemTpl } from '../core/templates';
   },
 })
 export class KcLineChart {
-  private readonly config = inject(KC_CONFIG);
+  protected readonly config = inject(KC_CONFIG);
   private readonly width = observeWidth(600);
 
   /** Category labels along the x axis. */
@@ -160,6 +164,8 @@ export class KcLineChart {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** One tooltip for the whole category: moving over the plot opens it with every series (C14.9). */
+  readonly tooltipShared = input(false, { transform: booleanAttribute });
   /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
   readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
   /** Consumer text of each legend item (`(item, index) => string`). */
@@ -283,6 +289,14 @@ export class KcLineChart {
   );
 
   /** Mirror table: the series and one column per reference line. */
+  /** «Nota» column of the mirror table: the annotations of each category (C3). */
+  protected readonly tableNotes = computed(() =>
+    annotationNotes(this.annotations(), this.categories()),
+  );
+  /** ` (proyectado)` on the projected cells of the mirror table (C2). */
+  protected readonly tableCellSuffix = computed(() =>
+    forecastCellSuffix(this.series(), this.categories().length, this.config.texts.projectedLabel),
+  );
   protected readonly tableSeries = computed<ChartSeries[]>(() => [
     ...this.series(),
     ...this.referenceLines().map((r) => ({
@@ -301,6 +315,33 @@ export class KcLineChart {
       this.lastOutside = key;
       this.outsideChange.emit(indexes);
     });
+  }
+
+  /** `tooltipShared`: the category under the pointer, every series, anchored at its top point. */
+  protected onPlotMove(event: MouseEvent): void {
+    if (!this.tooltipShared()) return;
+    const l = this.layout();
+    const svg = (event.currentTarget as SVGSVGElement | null) ?? null;
+    const rect = svg?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    const px = ((event.clientX - rect.left) * l.width) / rect.width;
+    const i = nearestCategoryIndex(l.categoryCenters, px);
+    if (i === null) return;
+    const ys = l.series.flatMap((s) =>
+      s.points.filter((p) => p.categoryIndex === i).map((p) => p.y),
+    );
+    const y = ys.length ? Math.min(...ys) : l.plot.y;
+    this.tooltip.set(
+      sharedCategoryTooltip(
+        this.visibleSeries(),
+        i,
+        this.categories()[i] ?? '',
+        l.categoryCenters[i],
+        y,
+        this.formatter(),
+        l.width,
+      ),
+    );
   }
 
   protected showTooltip(point: LinePoint): void {

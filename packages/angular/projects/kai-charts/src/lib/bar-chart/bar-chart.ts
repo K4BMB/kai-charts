@@ -44,6 +44,9 @@ import {
   type ChartAnnotation,
   type TooltipRowsFn,
   type LegendFormatFn,
+  annotationNotes,
+  nearestCategoryIndex,
+  sharedCategoryTooltip,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -88,7 +91,7 @@ let nextPatternId = 0;
   },
 })
 export class KcBarChart {
-  private readonly config = inject(KC_CONFIG);
+  protected readonly config = inject(KC_CONFIG);
   private readonly width = observeWidth(600);
 
   /** Category labels (x axis when vertical, y axis when horizontal). */
@@ -178,6 +181,8 @@ export class KcBarChart {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** One tooltip for the whole category: moving over the plot opens it with every series (C14.9). */
+  readonly tooltipShared = input(false, { transform: booleanAttribute });
   /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
   readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
   /** Consumer text of each legend item (`(item, index) => string`). */
@@ -265,6 +270,10 @@ export class KcBarChart {
     this.markers().filter((marker) => !this.hiddenSeries().has(marker.name)),
   );
   /** Mirror table: the series, one column per marker and one per reference line. */
+  /** «Nota» column of the mirror table: the annotations of each category (C3). */
+  protected readonly tableNotes = computed(() =>
+    annotationNotes(this.annotations(), this.categories()),
+  );
   protected readonly tableSeries = computed<ChartSeries[]>(() => [
     ...this.series(),
     ...this.markers().map((m) => ({ name: m.name, data: [...m.data] })),
@@ -312,6 +321,38 @@ export class KcBarChart {
       annotationRoom: this.annotations().length ? ANNOTATION_ROOM : 0,
     }),
   );
+
+  /** `tooltipShared`: the category under the pointer, every series, anchored at its tallest bar. */
+  protected onPlotMove(event: MouseEvent): void {
+    if (!this.tooltipShared()) return;
+    const l = this.layout();
+    const svg = (event.currentTarget as SVGSVGElement | null) ?? null;
+    const rect = svg?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    const k = l.width / rect.width;
+    const px = (event.clientX - rect.left) * k;
+    const py = (event.clientY - rect.top) * k;
+    const i = nearestCategoryIndex(l.categoryCenters, l.horizontal ? py : px);
+    if (i === null) return;
+    const bars = l.bars.filter((b) => b.categoryIndex === i);
+    const x = l.horizontal
+      ? Math.max(l.plot.x, ...bars.map((b) => b.x + b.w))
+      : l.categoryCenters[i];
+    const y = l.horizontal
+      ? l.categoryCenters[i]
+      : Math.min(l.plot.y + l.plot.h, ...bars.map((b) => b.y));
+    this.tooltip.set(
+      sharedCategoryTooltip(
+        this.visibleSeries(),
+        i,
+        this.categories()[i] ?? '',
+        x,
+        y,
+        this.formatter(),
+        l.width,
+      ),
+    );
+  }
 
   protected showTooltip(bar: BarShape): void {
     this.tooltip.set(

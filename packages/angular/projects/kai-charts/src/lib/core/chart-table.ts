@@ -31,6 +31,9 @@ import { ChartSeries, ValueFormatter } from 'kai-charts-core';
             @for (s of series(); track $index) {
               <th scope="col">{{ s.name }}</th>
             }
+            @if (notes()) {
+              <th scope="col">{{ notesHeader() }}</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -39,6 +42,9 @@ import { ChartSeries, ValueFormatter } from 'kai-charts-core';
               <th scope="row">{{ row.category }}</th>
               @for (cell of row.cells; track $index) {
                 <td>{{ cell }}</td>
+              }
+              @if (row.note !== null) {
+                <td class="kc-table__note">{{ row.note }}</td>
               }
             </tr>
           }
@@ -63,18 +69,29 @@ export class KcChartTable {
   readonly categoryHeader = input('');
   /** Text for `null`/`undefined` cells. */
   readonly emptyText = input('—');
+  /** Suffix per cell (`(seriesIndex, categoryIndex) => ' (proyectado)'`); `null` adds nothing. */
+  readonly cellSuffix = input<((seriesIndex: number, categoryIndex: number) => string) | null>(
+    null,
+  );
+  /** «Nota» column: one text per category (`annotationNotes`); `null` draws no column. */
+  readonly notes = input<readonly string[] | null>(null);
+  readonly notesHeader = input('Nota');
 
   protected readonly rows = computed(() => {
     const format = this.format();
     const formats = this.formats();
     const series = this.series();
     const empty = this.emptyText();
+    const suffix = this.cellSuffix();
+    const notes = this.notes();
     return this.categories().map((category, i) => ({
       category,
       cells: series.map((s, col) => {
         const value = s.data[i];
-        return value == null ? empty : (formats[col] ?? format)(value);
+        const text = value == null ? empty : (formats[col] ?? format)(value);
+        return value == null || !suffix ? text : text + suffix(col, i);
       }),
+      note: notes ? (notes[i] ?? '') : null,
     }));
   });
 }
