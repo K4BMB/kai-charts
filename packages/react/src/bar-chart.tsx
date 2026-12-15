@@ -8,6 +8,9 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  type LegendAlign,
+  type LegendMarker,
+  type LegendPosition,
   partialCategories,
   partialLegendItem,
   resolvePartialFrom,
@@ -39,6 +42,7 @@ import { Legend } from './legend';
 import { ReferenceLines } from './reference-lines';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import { fontStyle, useFontSizes } from './use-font-sizes';
 
 export interface BarChartProps {
   /** Category labels (x axis when vertical, y axis when horizontal). */
@@ -50,6 +54,16 @@ export interface BarChartProps {
   stacked?: boolean;
   /** Chart height in px. Width always follows the container. */
   height?: number;
+  /** Legend above or under the plot, or none (`none` = `showLegend={false}`). */
+  legendPosition?: LegendPosition;
+  /** How the legend items line up. Default `center`. */
+  legendAlign?: LegendAlign;
+  /** Shape of the series swatches. Default `square`. */
+  legendMarker?: LegendMarker;
+  /** Font size of the axis labels in this chart, px (sets `--kc-tick-font-size`). */
+  tickFontSize?: number;
+  /** Font size of the value labels in this chart, px (sets `--kc-value-font-size`). */
+  valueFontSize?: number;
   /** `'auto'` shows the legend only with 2+ series. Clicking an item toggles the series. */
   showLegend?: boolean | 'auto';
   /** Print the value at the end of each bar (the total when stacked). */
@@ -132,6 +146,11 @@ export function BarChart({
   stacked = false,
   height = 280,
   showLegend = 'auto',
+  legendPosition = 'bottom',
+  legendAlign = 'center',
+  legendMarker = 'square',
+  tickFontSize,
+  valueFontSize,
   showValues = false,
   showGrid = true,
   showTable = false,
@@ -157,14 +176,19 @@ export function BarChart({
   referenceLines = NO_REFERENCES,
   markers = NO_MARKERS,
   partialFrom = null,
-  partialLabel = 'Parcial',
+  partialLabel: partialLabelProp,
   onBarClick,
   className,
   style,
 }: BarChartProps) {
   const config = useKaiChartsConfig();
+  const partialLabel = partialLabelProp ?? config.texts.partialLabel;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
+  /** Sizes as drawn (theme tokens included), measured after each render. */
+  const fonts = useFontSizes(rootRef);
+  const tickFont = tickFontSize ?? fonts.tick;
+  const valueFont = Math.max(valueFontSize ?? fonts.value, tickFont);
   /** Unique id of the hatch pattern of this chart (`useId` has colons: drop them for `url()`). */
   const patternId = `kc-partial-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   /** Prefix of the ids of this chart's gradients (`kc-grad-<id>-<key>`). */
@@ -239,6 +263,8 @@ export function BarChart({
         markers: visibleMarkers,
         partialFrom,
         partialLabel,
+        fontSize: tickFont,
+        valueFontSize: valueFont,
       }),
     [
       width,
@@ -266,12 +292,14 @@ export function BarChart({
       visibleMarkers,
       partialFrom,
       partialLabel,
+      tickFont,
+      valueFont,
     ],
   );
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
   const showTooltip = (bar: BarShape) =>
-    setTooltip(barTooltip(layout, visibleSeries, bar, formatter));
+    setTooltip(barTooltip(layout, visibleSeries, bar, formatter, config.texts.partialRowName));
   const toggleSeries = (index: number) => {
     const names = [...series.map((s) => s.name), ...markers.map((m) => m.name)];
     const name = names[index];
@@ -292,6 +320,9 @@ export function BarChart({
   };
 
   const rootClass = className ? `kc-chart kc-bar-chart ${className}` : 'kc-chart kc-bar-chart';
+  const legendShown =
+    legendPosition !== 'none' &&
+    isLegendVisible(showLegend, series.length + markers.length + (hasPartial ? 1 : 0));
   let content;
   if (loading) {
     content = <ChartState kind="loading" height={height} text={config.loadingText} />;
@@ -300,6 +331,15 @@ export function BarChart({
   } else {
     content = (
       <>
+        {legendShown && legendPosition === 'top' && (
+          <Legend
+            items={legendItems}
+            onToggle={toggleSeries}
+            position="top"
+            align={legendAlign}
+            marker={legendMarker}
+          />
+        )}
         <div className="kc-plot">
           <svg
             className="kc-svg"
@@ -421,8 +461,13 @@ export function BarChart({
           </svg>
           <Tooltip state={tooltip} />
         </div>
-        {isLegendVisible(showLegend, series.length + markers.length + (hasPartial ? 1 : 0)) && (
-          <Legend items={legendItems} onToggle={toggleSeries} />
+        {legendShown && legendPosition === 'bottom' && (
+          <Legend
+            items={legendItems}
+            onToggle={toggleSeries}
+            align={legendAlign}
+            marker={legendMarker}
+          />
         )}
         {showTable && (
           <ChartTable
@@ -438,7 +483,7 @@ export function BarChart({
   }
 
   return (
-    <div ref={rootRef} className={rootClass} style={style}>
+    <div ref={rootRef} className={rootClass} style={fontStyle(style, tickFontSize, valueFontSize)}>
       {content}
     </div>
   );

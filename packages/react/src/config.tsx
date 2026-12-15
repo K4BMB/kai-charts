@@ -1,14 +1,19 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { KC_DEFAULTS, type KaiChartsDefaults } from 'kai-charts-core';
+import {
+  KC_DEFAULTS,
+  mergeConfig,
+  type KaiChartsConfigInput,
+  type KaiChartsDefaults,
+} from 'kai-charts-core';
 
-/** Global defaults shared by every chart (locale and texts). Same shape as the Angular config. */
+/** Global defaults shared by every chart (locale and every text). Same shape as the Angular config. */
 export type KaiChartsConfig = KaiChartsDefaults;
 
 const KaiChartsContext = createContext<KaiChartsConfig>(KC_DEFAULTS);
 
 export interface KaiChartsProviderProps {
-  /** Overrides merged over the parent provider (or `KC_DEFAULTS`). */
-  config: Partial<KaiChartsConfig>;
+  /** Overrides merged over the parent provider (or `KC_DEFAULTS`); `texts` can be partial. */
+  config: KaiChartsConfigInput;
   children?: ReactNode;
 }
 
@@ -16,23 +21,19 @@ export interface KaiChartsProviderProps {
  * Registers app-wide defaults for kai-charts. Providers nest: each one merges over its parent.
  *
  * ```tsx
- * <KaiChartsProvider config={{ locale: 'en-US', emptyText: 'No data' }}>
+ * <KaiChartsProvider config={{ locale: 'en-US', texts: { emptyText: 'No data' } }}>
  *   <App />
  * </KaiChartsProvider>
  * ```
  */
 export function KaiChartsProvider({ config, children }: KaiChartsProviderProps) {
   const parent = useContext(KaiChartsContext);
-  const { locale, emptyText, loadingText, categoryHeader } = config;
-  const value = useMemo<KaiChartsConfig>(
-    () => ({
-      locale: locale ?? parent.locale,
-      emptyText: emptyText ?? parent.emptyText,
-      loadingText: loadingText ?? parent.loadingText,
-      categoryHeader: categoryHeader ?? parent.categoryHeader,
-    }),
-    [parent, locale, emptyText, loadingText, categoryHeader],
+  // Keyed by content so an inline `config={{ … }}` does not rebuild every chart on each render.
+  const key = JSON.stringify(config, (_, value) =>
+    typeof value === 'function' ? String(value) : value,
   );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo<KaiChartsConfig>(() => mergeConfig(parent, config), [parent, key]);
   return <KaiChartsContext.Provider value={value}>{children}</KaiChartsContext.Provider>;
 }
 

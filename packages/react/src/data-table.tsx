@@ -1,7 +1,22 @@
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 import {
   buildDataTableModel,
   dataTableCsv,
+  dataTableExportEvent,
+  resolveStickyColumns,
+  stickyColumnOffsets,
+  type DataTableCsvDecimal,
+  type DataTableCsvDelimiter,
+  type DataTableCsvPreset,
+  type DataTableExportEvent,
   nextDataTableSort,
   type DataTableCellView,
   type DataTableColumn,
@@ -12,6 +27,8 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig } from './config';
+
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Payload of `onSortChange`: the column and its new direction (`null` = back to input order). */
 export interface DataTableSortChangeEvent {
@@ -35,6 +52,8 @@ export interface DataTableProps {
   pageSize?: number | null;
   /** Header and totals stick while the grid scrolls inside its box. */
   stickyHeader?: boolean;
+  /** How many columns, from the left (order of `columns`), stay fixed when scrolling sideways. */
+  stickyColumns?: number;
   /** Tighter cell padding. */
   dense?: boolean;
   /** Text of the body row when there are no rows (defaults to the provider config). */
@@ -43,6 +62,16 @@ export interface DataTableProps {
   exportFileName?: string | null;
   /** Text of the export button. */
   exportLabel?: string;
+  /** `excel-es` = `;` and `,`, the CSV Excel opens split into columns in Spanish locales. */
+  exportPreset?: DataTableCsvPreset;
+  /** Field separator (default: the preset's). */
+  exportDelimiter?: DataTableCsvDelimiter;
+  /** Decimal mark (default: the preset's). */
+  exportDecimal?: DataTableCsvDecimal;
+  /** `event`: the button calls `onExportRequest` and the app builds its own file. */
+  exportMode?: 'download' | 'event';
+  /** With `exportMode="event"`: columns and every row in the visible order, for the app's file. */
+  onExportRequest?: (event: DataTableExportEvent) => void;
   /** First cell of the totals row when that column is not totalled. */
   totalLabel?: string;
   /** Text printed instead of the `Intl` symbol of a currency, e.g. `{ VES: 'Bs' }`. */
@@ -117,11 +146,17 @@ export function DataTable({
   sortable = true,
   pageSize = 25,
   stickyHeader = true,
+  stickyColumns = 0,
+  exportPreset = 'rfc4180',
+  exportDelimiter,
+  exportDecimal,
+  exportMode = 'download',
+  onExportRequest,
   dense = false,
   emptyText,
   exportFileName = null,
-  exportLabel = 'Exportar CSV',
-  totalLabel = 'Total',
+  exportLabel: exportLabelProp,
+  totalLabel: totalLabelProp,
   currencyLabels,
   rowKey = 'id',
   caption = '',
@@ -135,6 +170,8 @@ export function DataTable({
   style,
 }: DataTableProps) {
   const config = useKaiChartsConfig();
+  const exportLabel = exportLabelProp ?? config.texts.exportLabel;
+  const totalLabel = totalLabelProp ?? config.texts.totalLabel;
   const resolvedLocale = locale ?? config.locale;
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const [page, setPage] = useState(0);
@@ -149,6 +186,7 @@ export function DataTable({
         totals,
         rowKey,
         totalLabel,
+        mixedCurrencyText: config.texts.mixedCurrencyText,
         currencyLabels,
       }),
     [
@@ -161,6 +199,7 @@ export function DataTable({
       totals,
       rowKey,
       totalLabel,
+      config.texts.mixedCurrencyText,
       currencyLabels,
     ],
   );
@@ -186,8 +225,56 @@ export function DataTable({
     onPageChange?.(target + 1);
   };
   const exportCsv = () => {
+    if (exportMode === 'event') {
+      onExportRequest?.(dataTableExportEvent(columns, rows, sort, resolvedLocale));
+      return;
+    }
     if (!exportFileName) return;
-    downloadCsv(dataTableCsv(columns, rows, sort, resolvedLocale), exportFileName);
+    downloadCsv(
+      dataTableCsv(columns, rows, sort, resolvedLocale, {
+        preset: exportPreset,
+        delimiter: exportDelimiter,
+        decimal: exportDecimal,
+      }),
+      exportFileName,
+    );
+  };
+  const exportVisible = !!exportFileName || exportMode === 'event';
+
+  const stickyCount = resolveStickyColumns(stickyColumns, columns.length);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  /** Left offsets of the fixed columns and the width they cover, measured after each render. */
+  const [sticky, setSticky] = useState<{ lefts: number[]; width: number }>({
+    lefts: [],
+    width: 0,
+  });
+  useIsomorphicLayoutEffect(() => {
+    if (stickyCount === 0 || !scrollRef.current) return;
+    const cells = scrollRef.current.querySelectorAll<HTMLElement>('thead th');
+    const widths = Array.from(cells)
+      .slice(0, stickyCount)
+      .map((cell) => cell.getBoundingClientRect().width);
+    const next = stickyColumnOffsets(widths);
+    setSticky((current) =>
+      current.width === next.width && current.lefts.join() === next.lefts.join() ? current : next,
+    );
+  });
+  const stickyClass = (base: string, i: number) =>
+    i < stickyCount
+      ? `${base} kc-data-table__cell--sticky${i === stickyCount - 1 ? ' kc-data-table__cell--sticky-last' : ''}`
+      : base;
+  const stickyStyle = (base: CSSProperties | undefined, i: number): CSSProperties | undefined =>
+    i < stickyCount ? { ...base, left: sticky.lefts[i] ?? 0 } : base;
+  /** A fixed wrap column with `maxWidth` takes it as its width, so the text wraps inside it. */
+  const stickyHeaderStyle = (
+    header: DataTableHeaderView,
+    base: CSSProperties | undefined,
+    i: number,
+  ) => {
+    const style = stickyStyle(base, i);
+    return i < stickyCount && header.wrap && header.maxWidth && !header.minWidth
+      ? { ...style, minWidth: header.maxWidth }
+      : style;
   };
 
   const clickable = onRowClick !== undefined;
@@ -201,6 +288,7 @@ export function DataTable({
 
   const rootClasses = ['kc-chart', 'kc-data-table'];
   if (stickyHeader) rootClasses.push('kc-data-table--sticky');
+  if (stickyCount > 0) rootClasses.push('kc-data-table--sticky-columns');
   if (dense) rootClasses.push('kc-data-table--dense');
   if (model.wrap) rootClasses.push('kc-data-table--wrap');
   if (className) rootClasses.push(className);
@@ -218,7 +306,7 @@ export function DataTable({
   const showPager = !!pageSize && model.page.count > 1;
   return (
     <div className={rootClass} style={style}>
-      {exportFileName && (
+      {exportVisible && (
         <div className="kc-data-table__toolbar">
           <button
             type="button"
@@ -230,7 +318,11 @@ export function DataTable({
           </button>
         </div>
       )}
-      <div className="kc-data-table__scroll">
+      <div
+        ref={scrollRef}
+        className="kc-data-table__scroll"
+        style={stickyCount ? { scrollPaddingInlineStart: sticky.width } : undefined}
+      >
         <table
           className="kc-data-table__table"
           aria-label={caption === '' && label !== '' ? label : undefined}
@@ -238,25 +330,29 @@ export function DataTable({
           {caption !== '' && <caption>{caption}</caption>}
           <thead>
             <tr>
-              {model.headers.map((header) => (
+              {model.headers.map((header, i) => (
                 <th
                   key={header.key}
                   scope="col"
-                  className={
+                  className={stickyClass(
                     header.wrap
                       ? `kc-align--${header.align} kc-data-table__cell--wrap`
-                      : `kc-align--${header.align}`
-                  }
-                  style={
+                      : `kc-align--${header.align}`,
+                    i,
+                  )}
+                  style={stickyHeaderStyle(
+                    header,
                     header.width || header.minWidth || header.maxWidth
                       ? {
                           ...(header.width ? { width: header.width } : {}),
                           ...(header.minWidth ? { minWidth: header.minWidth } : {}),
                           ...(header.maxWidth ? { maxWidth: header.maxWidth } : {}),
                         }
-                      : undefined
-                  }
+                      : undefined,
+                    i,
+                  )}
                   aria-sort={sortable ? header.ariaSort : undefined}
+                  data-kc-part={i < stickyCount ? 'sticky-cell' : undefined}
                 >
                   {sortable ? (
                     <button
@@ -300,12 +396,14 @@ export function DataTable({
                   {row.cells.map((cell, i) => (
                     <td
                       key={cell.key}
-                      className={cellClass(cell, true)}
-                      style={
+                      className={stickyClass(cellClass(cell, true), i)}
+                      style={stickyStyle(
                         model.headers[i]?.maxWidth
                           ? { maxWidth: model.headers[i].maxWidth }
-                          : undefined
-                      }
+                          : undefined,
+                        i,
+                      )}
+                      data-kc-part={i < stickyCount ? 'sticky-cell' : undefined}
                     >
                       {cell.badgeColor ? (
                         <span
@@ -326,8 +424,14 @@ export function DataTable({
           {model.totals && model.rows.length > 0 && (
             <tfoot>
               <tr className="kc-data-table__totals">
-                {model.totals.map((cell) => (
-                  <td key={cell.key} className={cellClass(cell, false)} title={cell.title}>
+                {model.totals.map((cell, i) => (
+                  <td
+                    key={cell.key}
+                    className={stickyClass(cellClass(cell, false), i)}
+                    style={stickyStyle(undefined, i)}
+                    title={cell.title}
+                    data-kc-part={i < stickyCount ? 'sticky-cell' : undefined}
+                  >
                     {cell.text}
                   </td>
                 ))}
@@ -337,23 +441,23 @@ export function DataTable({
         </table>
       </div>
       {showPager && (
-        <nav className="kc-data-table__pager" aria-label="Paginación">
+        <nav className="kc-data-table__pager" aria-label={config.texts.paginationLabel}>
           <button
             type="button"
             className="kc-data-table__page-btn"
-            aria-label="Página anterior"
+            aria-label={config.texts.previousPage}
             disabled={model.page.index === 0}
             onClick={() => goTo(-1)}
           >
             ‹
           </button>
           <span className="kc-data-table__page-info">
-            {`${model.page.from}–${model.page.to} de ${model.page.total}`}
+            {config.texts.pageRange(model.page.from, model.page.to, model.page.total)}
           </span>
           <button
             type="button"
             className="kc-data-table__page-btn"
-            aria-label="Página siguiente"
+            aria-label={config.texts.nextPage}
             disabled={model.page.index === model.page.count - 1}
             onClick={() => goTo(1)}
           >

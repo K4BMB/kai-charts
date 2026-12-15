@@ -83,7 +83,7 @@ const ARIA_SORT: Record<SortDirection, 'descending' | 'ascending'> = {
 export function RankingTable({
   rows = [],
   columns = [],
-  entityHeader = 'Estado / Unidad',
+  entityHeader: entityHeaderProp,
   sortBy,
   sortDirection = 'desc',
   limit,
@@ -101,6 +101,7 @@ export function RankingTable({
   style,
 }: RankingTableProps) {
   const config = useKaiChartsConfig();
+  const entityHeader = entityHeaderProp ?? config.texts.rankingNameHeader;
   const resolvedLocale = locale ?? config.locale;
   const formatter = useMemo(
     () => createValueFormatter(resolvedLocale, valueFormat),

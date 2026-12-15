@@ -8,6 +8,9 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
+  type LegendAlign,
+  type LegendMarker,
+  type LegendPosition,
   bandTooltipRow,
   categoryTooltip,
   computeLineLayout,
@@ -39,6 +42,7 @@ import { Legend } from './legend';
 import { ReferenceLines } from './reference-lines';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import { fontStyle, useFontSizes } from './use-font-sizes';
 
 export interface LineChartProps {
   /** Category labels along the x axis. */
@@ -53,6 +57,16 @@ export interface LineChartProps {
   includeZero?: boolean;
   /** Chart height in px. Width always follows the container. */
   height?: number;
+  /** Legend above or under the plot, or none (`none` = `showLegend={false}`). */
+  legendPosition?: LegendPosition;
+  /** How the legend items line up. Default `center`. */
+  legendAlign?: LegendAlign;
+  /** Shape of the series swatches. Default `square`. */
+  legendMarker?: LegendMarker;
+  /** Font size of the axis labels in this chart, px (sets `--kc-tick-font-size`). */
+  tickFontSize?: number;
+  /** Font size of the value labels in this chart, px (sets `--kc-value-font-size`). */
+  valueFontSize?: number;
   /** `'auto'` shows the legend only with 2+ series. Clicking an item toggles the series. */
   showLegend?: boolean | 'auto';
   showGrid?: boolean;
@@ -132,13 +146,18 @@ export function LineChart({
   includeZero = true,
   height = 280,
   showLegend = 'auto',
+  legendPosition = 'bottom',
+  legendAlign = 'center',
+  legendMarker = 'square',
+  tickFontSize,
+  valueFontSize,
   showGrid = true,
   showValueAxis = true,
   showCategoryAxis = true,
   showEndValues = false,
   endLabel = 'value',
   partialFrom = null,
-  partialLabel = 'Parcial',
+  partialLabel: partialLabelProp,
   pointRadius = 3,
   showTable = false,
   loading = false,
@@ -158,8 +177,13 @@ export function LineChart({
   style,
 }: LineChartProps) {
   const config = useKaiChartsConfig();
+  const partialLabel = partialLabelProp ?? config.texts.partialLabel;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
+  /** Sizes as drawn (theme tokens included), measured after each render. */
+  const fonts = useFontSizes(rootRef);
+  const tickFont = tickFontSize ?? fonts.tick;
+  const valueFont = Math.max(valueFontSize ?? fonts.value, tickFont);
 
   const [hiddenSeries, setHiddenSeries] = useState<ReadonlySet<string>>(() => new Set());
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -209,6 +233,9 @@ export function LineChart({
         consecutiveAlert,
         partialFrom,
         partialLabel,
+        fontSize: tickFont,
+        valueFontSize: valueFont,
+        valueLineHeight: fonts.valueLine,
       }),
     [
       width,
@@ -230,6 +257,9 @@ export function LineChart({
       consecutiveAlert,
       partialFrom,
       partialLabel,
+      tickFont,
+      valueFont,
+      fonts.valueLine,
     ],
   );
   /** Mirror table: the series and one column per reference line. */
@@ -263,10 +293,16 @@ export function LineChart({
       formatter,
       layout.width,
     );
-    const band = bandTooltipRow(layout.band?.ranges[point.categoryIndex], formatter);
+    const band = bandTooltipRow(
+      layout.band?.ranges[point.categoryIndex],
+      formatter,
+      config.texts.bandLabel,
+    );
     const extra = [
       ...(band ? [band] : []),
-      ...(point.partial ? [partialTooltipRow(layout.partialLabel)] : []),
+      ...(point.partial
+        ? [partialTooltipRow(layout.partialLabel, config.texts.partialRowName)]
+        : []),
     ];
     setTooltip(extra.length ? { ...tip, rows: [...tip.rows, ...extra] } : tip);
   };
@@ -289,6 +325,8 @@ export function LineChart({
   };
 
   const rootClass = className ? `kc-chart kc-line-chart ${className}` : 'kc-chart kc-line-chart';
+  const legendShown =
+    legendPosition !== 'none' && isLegendVisible(showLegend, series.length + (hasPartial ? 1 : 0));
   let content;
   if (loading) {
     content = <ChartState kind="loading" height={height} text={config.loadingText} />;
@@ -297,6 +335,15 @@ export function LineChart({
   } else {
     content = (
       <>
+        {legendShown && legendPosition === 'top' && (
+          <Legend
+            items={legendItems}
+            onToggle={toggleSeries}
+            position="top"
+            align={legendAlign}
+            marker={legendMarker}
+          />
+        )}
         <div className="kc-plot">
           <svg
             className="kc-svg"
@@ -408,8 +455,13 @@ export function LineChart({
           </svg>
           <Tooltip state={tooltip} />
         </div>
-        {isLegendVisible(showLegend, series.length + (hasPartial ? 1 : 0)) && (
-          <Legend items={legendItems} onToggle={toggleSeries} />
+        {legendShown && legendPosition === 'bottom' && (
+          <Legend
+            items={legendItems}
+            onToggle={toggleSeries}
+            align={legendAlign}
+            marker={legendMarker}
+          />
         )}
         {showTable && (
           <ChartTable
@@ -425,7 +477,7 @@ export function LineChart({
   }
 
   return (
-    <div ref={rootRef} className={rootClass} style={style}>
+    <div ref={rootRef} className={rootClass} style={fontStyle(style, tickFontSize, valueFontSize)}>
       {content}
     </div>
   );

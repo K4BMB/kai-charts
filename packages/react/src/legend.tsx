@@ -1,4 +1,4 @@
-import type { LegendItem } from 'kai-charts-core';
+import type { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
 
 export interface LegendProps {
   items: readonly LegendItem[];
@@ -6,15 +6,30 @@ export interface LegendProps {
   interactive?: boolean;
   /** Called with the index of the clicked item so the chart can toggle that series. */
   onToggle?: (index: number) => void;
+  /** `top` puts the margin under the legend (it sits above the plot). */
+  position?: 'top' | 'bottom';
+  align?: LegendAlign;
+  marker?: LegendMarker;
 }
 
 /**
  * Series legend. Same markup as the Angular `kc-legend` so
  * `kai-charts-core/styles/legend.css` serves both renderers.
  */
-export function Legend({ items, interactive = true, onToggle }: LegendProps) {
+export function Legend({
+  items,
+  interactive = true,
+  onToggle,
+  position = 'bottom',
+  align = 'center',
+  marker = 'square',
+}: LegendProps) {
+  let className = 'kc-legend';
+  if (position === 'top') className += ' kc-legend--top';
+  if (align !== 'center') className += ` kc-legend--${align}`;
+  if (marker !== 'square') className += ` kc-legend--marker-${marker}`;
   return (
-    <ul className="kc-legend">
+    <ul className={className}>
       {items.map((item, index) => (
         <li key={index}>
           <button

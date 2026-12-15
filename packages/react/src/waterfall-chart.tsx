@@ -77,7 +77,6 @@ export interface WaterfallChartProps {
 const NO_CATEGORIES: readonly string[] = [];
 const NO_DATA: readonly ChartValue[] = [];
 /** Header of the running-total column of the mirror table. */
-const CUMULATIVE_NAME = 'Acumulado';
 
 /**
  * Waterfall (bridge) chart: how a starting amount turns into a result step by step. Totals
@@ -101,8 +100,8 @@ export function WaterfallChart({
   valueFormat,
   axisFormat,
   colors,
-  valueName = 'Valor',
-  missingText = 'sin dato',
+  valueName: valueNameProp,
+  missingText: missingTextProp,
   showTable = false,
   loading = false,
   label = '',
@@ -113,6 +112,8 @@ export function WaterfallChart({
   style,
 }: WaterfallChartProps) {
   const config = useKaiChartsConfig();
+  const valueName = valueNameProp ?? config.texts.valueHeader;
+  const missingText = missingTextProp ?? config.texts.missingText;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -135,6 +136,7 @@ export function WaterfallChart({
   const layout = useMemo(
     () =>
       computeWaterfallLayout({
+        cumulativeText: config.texts.cumulativeHeader,
         width,
         height,
         categories,
@@ -157,6 +159,7 @@ export function WaterfallChart({
       showValues,
       colors,
       missingText,
+      config.texts.cumulativeHeader,
     ],
   );
   const bars = useMemo(() => layout.steps.filter((step) => step.kind !== 'missing'), [layout]);
@@ -167,7 +170,7 @@ export function WaterfallChart({
     () => [
       { name: valueName, data: [...data] },
       {
-        name: CUMULATIVE_NAME,
+        name: config.texts.cumulativeHeader,
         data: layout.steps.map((step) => (step.kind === 'missing' ? null : step.cumulative)),
       },
     ],
@@ -181,7 +184,7 @@ export function WaterfallChart({
       y,
       placement: 'top',
       title: step.category,
-      rows: waterfallTooltipRows(step, valueName),
+      rows: waterfallTooltipRows(step, valueName, config.texts.cumulativeHeader),
     });
   const activate = (step: WaterfallStepView, event?: KeyboardEvent<SVGPathElement>) => {
     event?.preventDefault();

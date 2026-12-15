@@ -186,7 +186,7 @@ export function MonthCalendar({
           <button
             type="button"
             className="kc-calendar__nav"
-            aria-label="Mes anterior"
+            aria-label={config.texts.previousMonth}
             onClick={() => navigate(-1)}
           >
             <svg
@@ -209,7 +209,7 @@ export function MonthCalendar({
           <button
             type="button"
             className="kc-calendar__nav"
-            aria-label="Mes siguiente"
+            aria-label={config.texts.nextMonth}
             onClick={() => navigate(1)}
           >
             <svg

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import {
   PERIOD_PRESETS,
-  PERIOD_PRESET_LABELS,
+  periodPresetLabel,
   detectPeriodPreset,
   parseIsoDate,
   periodError,
@@ -121,13 +121,14 @@ export function PeriodPicker({
   maxRangeDays = 366,
   weekStartsOn = 1,
   locale,
-  label = 'Período',
+  label: labelProp,
   today,
   onValueChange,
   className,
   style,
 }: PeriodPickerProps) {
   const config = useKaiChartsConfig();
+  const label = labelProp ?? config.texts.periodLabel;
   const resolvedLocale = locale ?? config.locale;
   const todayIso = today ?? toIsoDate(new Date());
   const [firstFortnight, secondFortnight] = fortnightStartDays;
@@ -155,7 +156,7 @@ export function PeriodPicker({
 
   /** Applies a chip or step range when it is valid; otherwise only shows why. */
   const apply = (next: PeriodValue, nextPreset: PeriodPreset) => {
-    const error = periodError(next, maxRangeDays);
+    const error = periodError(next, maxRangeDays, config.texts);
     if (error !== null) {
       setState((previous) => ({ ...previous, blocked: error }));
       return;
@@ -194,7 +195,7 @@ export function PeriodPicker({
 
   /** A day picked in the calendars: applied and emitted only when the draft is valid. */
   const editDraft = (next: PeriodValue) => {
-    if (periodError(next, maxRangeDays) !== null) {
+    if (periodError(next, maxRangeDays, config.texts) !== null) {
       setState((previous) => ({ ...previous, draft: next, blocked: null }));
       return;
     }
@@ -210,7 +211,9 @@ export function PeriodPicker({
   const pickFrom = (day: CalendarDayView) => editDraft({ from: day.iso, to: draft.to });
   const pickTo = (day: CalendarDayView) => editDraft({ from: draft.from, to: day.iso });
 
-  const error = current.blocked ?? (preset === 'custom' ? periodError(draft, maxRangeDays) : null);
+  const error =
+    current.blocked ??
+    (preset === 'custom' ? periodError(draft, maxRangeDays, config.texts) : null);
   const rootClass = className ? `kc-period ${className}` : 'kc-period';
 
   return (
@@ -227,7 +230,7 @@ export function PeriodPicker({
                 aria-pressed={active}
                 onClick={() => choose(chip)}
               >
-                {PERIOD_PRESET_LABELS[chip]}
+                {periodPresetLabel(chip, config.texts)}
               </button>
             );
           })}
@@ -236,7 +239,7 @@ export function PeriodPicker({
           <button
             type="button"
             className="kc-period__step"
-            aria-label="Período anterior"
+            aria-label={config.texts.previousPeriod}
             onClick={() => step(-1)}
           >
             ‹
@@ -246,12 +249,12 @@ export function PeriodPicker({
             aria-live="polite"
             title={`${range.from} – ${range.to}`}
           >
-            {periodLabel(range, preset, resolvedLocale)}
+            {periodLabel(range, preset, resolvedLocale, config.texts)}
           </span>
           <button
             type="button"
             className="kc-period__step"
-            aria-label="Período siguiente"
+            aria-label={config.texts.nextPeriod}
             onClick={() => step(1)}
           >
             ›
@@ -261,9 +264,9 @@ export function PeriodPicker({
       {preset === 'custom' && (
         <div className="kc-period__custom">
           <div className="kc-period__calendar">
-            <p className="kc-period__calendar-title">Desde</p>
+            <p className="kc-period__calendar-title">{config.texts.fromLabel}</p>
             <MonthCalendar
-              label="Desde"
+              label={config.texts.fromLabel}
               year={fromMonth.year}
               month={fromMonth.month}
               range={draft}
@@ -277,9 +280,9 @@ export function PeriodPicker({
             />
           </div>
           <div className="kc-period__calendar">
-            <p className="kc-period__calendar-title">Hasta</p>
+            <p className="kc-period__calendar-title">{config.texts.toLabel}</p>
             <MonthCalendar
-              label="Hasta"
+              label={config.texts.toLabel}
               year={toMonth.year}
               month={toMonth.month}
               range={draft}

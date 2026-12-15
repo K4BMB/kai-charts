@@ -67,7 +67,7 @@ export function RankingList({
   sort = 'desc',
   showBars = true,
   showRank = true,
-  targetLabel = 'Meta',
+  targetLabel: targetLabelProp,
   barFill = 'solid',
   gradient,
   valueFormat,
@@ -80,6 +80,7 @@ export function RankingList({
   style,
 }: RankingListProps) {
   const config = useKaiChartsConfig();
+  const targetLabel = targetLabelProp ?? config.texts.targetLabel;
   const resolvedLocale = locale ?? config.locale;
   const formatter = useMemo(
     () => createValueFormatter(resolvedLocale, valueFormat),

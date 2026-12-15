@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { hasStateMap, loadStateMap, type RegionMapGeometry } from 'kai-charts-core';
 import { RegionMap, type RegionMapProps } from './region-map';
+import { useKaiChartsConfig } from './config';
 
 export interface StateMapProps extends RegionMapProps {
   /** State id (`VE-V`), name (`Zulia`) or alias (`Esequibo`); loaded with `loadStateMap()`. */
@@ -64,10 +65,13 @@ export function useStateMap(
 export function StateMap({
   state = '',
   geometry: preloaded,
-  regionHeader = 'Municipio',
-  unknownStateText = 'Estado no disponible',
+  regionHeader: regionHeaderProp,
+  unknownStateText: unknownStateTextProp,
   ...props
 }: StateMapProps) {
+  const config = useKaiChartsConfig();
+  const regionHeader = regionHeaderProp ?? config.texts.municipalityHeader;
+  const unknownStateText = unknownStateTextProp ?? config.texts.stateUnavailable;
   const { geometry, status } = useStateMap(state, preloaded);
   return (
     <RegionMap

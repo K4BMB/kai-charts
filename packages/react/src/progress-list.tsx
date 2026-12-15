@@ -57,10 +57,10 @@ export function ProgressList({
   items = [],
   max,
   showValues = true,
-  targetLabel = 'Meta',
+  targetLabel: targetLabelProp,
   barFill = 'solid',
   gradient,
-  projectedLabel = 'Proyectado',
+  projectedLabel: projectedLabelProp,
   valueFormat,
   locale,
   label = '',
@@ -71,6 +71,8 @@ export function ProgressList({
   style,
 }: ProgressListProps) {
   const config = useKaiChartsConfig();
+  const targetLabel = targetLabelProp ?? config.texts.targetLabel;
+  const projectedLabel = projectedLabelProp ?? config.texts.projectedLabel;
   const resolvedLocale = locale ?? config.locale;
   const formatter = useMemo(
     () => createValueFormatter(resolvedLocale, valueFormat),

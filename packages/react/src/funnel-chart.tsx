@@ -23,6 +23,7 @@ import { ChartTable } from './chart-table';
 import { useKaiChartsConfig } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import { useFontSizes } from './use-font-sizes';
 
 export interface FunnelChartProps {
   /** Steps in order. */
@@ -83,9 +84,9 @@ export function FunnelChart({
   barHeight = 30,
   valueFormat,
   percentFormat,
-  valueName = 'Valor',
-  stepHeader = 'Paso',
-  missingText = 'sin dato',
+  valueName: valueNameProp,
+  stepHeader: stepHeaderProp,
+  missingText: missingTextProp,
   showTable = false,
   loading = false,
   label = '',
@@ -96,8 +97,13 @@ export function FunnelChart({
   style,
 }: FunnelChartProps) {
   const config = useKaiChartsConfig();
+  const valueName = valueNameProp ?? config.texts.valueHeader;
+  const stepHeader = stepHeaderProp ?? config.texts.stepHeader;
+  const missingText = missingTextProp ?? config.texts.missingText;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
+  /** Font size as drawn (theme tokens included), measured after each render. */
+  const fonts = useFontSizes(rootRef);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
   const resolvedLocale = locale ?? config.locale;
@@ -112,7 +118,9 @@ export function FunnelChart({
   const layout = useMemo(
     () =>
       computeFunnelLayout({
+        texts: config.texts,
         width,
+        fontSize: fonts.tick,
         steps,
         align,
         showConversion,
@@ -121,15 +129,26 @@ export function FunnelChart({
         missingText,
         barHeight,
       }),
-    [width, steps, align, showConversion, formatter, percentFormatter, missingText, barHeight],
+    [
+      width,
+      fonts.tick,
+      steps,
+      align,
+      showConversion,
+      formatter,
+      percentFormatter,
+      missingText,
+      barHeight,
+      config.texts,
+    ],
   );
   /** Mirror table: value, share of the first step and of the previous one. */
   const tableCategories = useMemo(() => steps.map((step) => step.label), [steps]);
   const tableSeries = useMemo<ChartSeries[]>(
     () => [
       { name: valueName, data: layout.steps.map((v) => v.value) },
-      { name: 'Del inicio', data: layout.steps.map((v) => v.fromStart) },
-      { name: 'Del anterior', data: layout.steps.map((v) => v.fromPrevious) },
+      { name: config.texts.fromStartHeader, data: layout.steps.map((v) => v.fromStart) },
+      { name: config.texts.fromPreviousHeader, data: layout.steps.map((v) => v.fromPrevious) },
     ],
     [valueName, layout],
   );
@@ -145,7 +164,7 @@ export function FunnelChart({
       y: view.missing ? view.textY - 8 : view.y,
       placement: 'top',
       title: view.step.label,
-      rows: funnelTooltipRows(view, valueName),
+      rows: funnelTooltipRows(view, valueName, config.texts),
     });
   const activate = (view: FunnelStepView, event?: KeyboardEvent<SVGElement>) => {
     event?.preventDefault();

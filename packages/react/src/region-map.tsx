@@ -10,6 +10,7 @@ import {
   VENEZUELA_MAP,
   buildMapModel,
   mapEmptyLegendText,
+  KC_TEXTS,
   createValueFormatter,
   mapTooltipPlacement,
   mapTooltipRows,
@@ -129,9 +130,9 @@ export function RegionMap({
   showTable = false,
   showCapitals = true,
   showSeats = false,
-  capitalHeader = 'Capital',
-  municipalitiesHeader = 'Municipios',
-  valueHeader = 'Valor',
+  capitalHeader: capitalHeaderProp,
+  municipalitiesHeader: municipalitiesHeaderProp,
+  valueHeader: valueHeaderProp,
   emptyText,
   emptyLegendFormat,
   minOpacity = 0.18,
@@ -145,6 +146,9 @@ export function RegionMap({
   style,
 }: RegionMapInternalProps) {
   const config = useKaiChartsConfig();
+  const capitalHeader = capitalHeaderProp ?? config.texts.capitalHeader;
+  const municipalitiesHeader = municipalitiesHeaderProp ?? config.texts.municipalitiesHeader;
+  const valueHeader = valueHeaderProp ?? config.texts.valueHeader;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
 
@@ -357,7 +361,14 @@ export function RegionMap({
             {model.empty > 0 && (
               <span className="kc-map__legend-empty">
                 <i className="kc-map__legend-swatch" />
-                {mapEmptyLegendText(model, resolvedEmptyText, emptyLegendFormat)}
+                {mapEmptyLegendText(
+                  model,
+                  resolvedEmptyText,
+                  emptyLegendFormat ??
+                    (config.texts.mapEmpty === KC_TEXTS.mapEmpty
+                      ? undefined
+                      : config.texts.mapEmpty),
+                )}
               </span>
             )}
           </div>
