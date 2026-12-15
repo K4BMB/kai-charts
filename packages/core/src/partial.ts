@@ -27,8 +27,8 @@ export function partialLegendItem(label: string, shape: 'hatch' | 'dashed'): Leg
 }
 
 /** Tooltip row of a partial category: `Estado = Parcial · corte 14:00`. */
-export function partialTooltipRow(label: string): TooltipRow {
-  return { name: 'Estado', value: label };
+export function partialTooltipRow(label: string, rowName = 'Estado'): TooltipRow {
+  return { name: rowName, value: label };
 }
 
 /** Categories of the mirror table: partial ones carry their label (`14 dic (Parcial)`). */

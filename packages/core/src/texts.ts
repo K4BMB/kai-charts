@@ -1,0 +1,146 @@
+/**
+ * Every text kai-charts writes by itself (labels, table headers, accessible names), with its
+ * es-VE default. Texts that carry numbers are functions. Change them app-wide with
+ * `provideKaiCharts({ texts })` (Angular) or `<KaiChartsProvider config={{ texts }}>` (React);
+ * a component input (`emptyText`, `exportLabel`, `totalLabel`, `partialLabel`, `targetLabel`…)
+ * still wins over the global value.
+ */
+export interface KcTexts {
+  // States and mirror tables
+  /** Empty state of a chart without data. */
+  emptyText: string;
+  /** Announced while a chart is loading. */
+  loadingText: string;
+  /** Header of the category column of the mirror tables. */
+  categoryHeader: string;
+  /** Header of the value column and tooltip row (funnel, waterfall, maps). */
+  valueHeader: string;
+  /** First cell of a totals row. */
+  totalLabel: string;
+  /** A step or category without a value (funnel, waterfall). */
+  missingText: string;
+  // Partial periods, goals and bands
+  partialLabel: string;
+  /** Tooltip row name of a partial category (`Estado = Parcial`). */
+  partialRowName: string;
+  targetLabel: string;
+  projectedLabel: string;
+  /** Tooltip row of a reference band (`Banda = 90 – 110`). */
+  bandLabel: string;
+  // Funnel
+  stepHeader: string;
+  fromStartHeader: string;
+  fromPreviousHeader: string;
+  detailHeader: string;
+  /** Accessible name part: `46% del inicio`. */
+  fromStartAria: (text: string) => string;
+  /** Accessible name part: `−12% respecto del anterior`. */
+  fromPreviousAria: (text: string) => string;
+  // Waterfall
+  cumulativeHeader: string;
+  // Maps
+  capitalHeader: string;
+  municipalitiesHeader: string;
+  municipalityHeader: string;
+  stateUnavailable: string;
+  /** Legend of the grey regions: `Sin datos: 19 de 26`. */
+  mapEmpty: (empty: number, total: number) => string;
+  // Ranking table
+  rankingNameHeader: string;
+  // Data table
+  exportLabel: string;
+  mixedCurrencyText: string;
+  paginationLabel: string;
+  previousPage: string;
+  nextPage: string;
+  /** Pager text: `1–20 de 200`. */
+  pageRange: (from: number, to: number, total: number) => string;
+  // Calendar
+  previousMonth: string;
+  nextMonth: string;
+  // Period picker
+  periodLabel: string;
+  previousPeriod: string;
+  nextPeriod: string;
+  fromLabel: string;
+  toLabel: string;
+  presetWeek: string;
+  presetFortnight: string;
+  presetMonth: string;
+  presetQuarter: string;
+  presetYear: string;
+  presetLast30: string;
+  presetLast90: string;
+  presetCustom: string;
+  invalidDate: string;
+  endBeforeStart: string;
+  rangeTooLong: (maxDays: number) => string;
+  /** Label of an ISO week: `Sem 42`. */
+  weekLabel: (week: number) => string;
+  /** Label of a quarter: `T4 2026`. */
+  quarterLabel: (quarter: number, year: number) => string;
+}
+
+/** The es-VE texts (what every component wrote before 0.16). */
+export const KC_TEXTS: KcTexts = {
+  emptyText: 'Sin datos',
+  loadingText: 'Cargando…',
+  categoryHeader: 'Categoría',
+  valueHeader: 'Valor',
+  totalLabel: 'Total',
+  missingText: 'sin dato',
+  partialLabel: 'Parcial',
+  partialRowName: 'Estado',
+  targetLabel: 'Meta',
+  projectedLabel: 'Proyectado',
+  bandLabel: 'Banda',
+  stepHeader: 'Paso',
+  fromStartHeader: 'Del inicio',
+  fromPreviousHeader: 'Del anterior',
+  detailHeader: 'Detalle',
+  fromStartAria: (text) => `${text} del inicio`,
+  fromPreviousAria: (text) => `${text} respecto del anterior`,
+  cumulativeHeader: 'Acumulado',
+  capitalHeader: 'Capital',
+  municipalitiesHeader: 'Municipios',
+  municipalityHeader: 'Municipio',
+  stateUnavailable: 'Estado no disponible',
+  mapEmpty: (empty, total) => `Sin datos: ${empty} de ${total}`,
+  rankingNameHeader: 'Estado / Unidad',
+  exportLabel: 'Exportar CSV',
+  mixedCurrencyText: 'Monedas mixtas',
+  paginationLabel: 'Paginación',
+  previousPage: 'Página anterior',
+  nextPage: 'Página siguiente',
+  pageRange: (from, to, total) => `${from}–${to} de ${total}`,
+  previousMonth: 'Mes anterior',
+  nextMonth: 'Mes siguiente',
+  periodLabel: 'Período',
+  previousPeriod: 'Período anterior',
+  nextPeriod: 'Período siguiente',
+  fromLabel: 'Desde',
+  toLabel: 'Hasta',
+  presetWeek: 'Semana',
+  presetFortnight: 'Quincena',
+  presetMonth: 'Mes',
+  presetQuarter: 'Trimestre',
+  presetYear: 'Año',
+  presetLast30: 'Últimos 30 días',
+  presetLast90: 'Últimos 90 días',
+  presetCustom: 'Personalizado',
+  invalidDate: 'Fecha inválida',
+  endBeforeStart: 'La fecha final es anterior a la inicial',
+  rangeTooLong: (maxDays) => `El rango no puede superar ${maxDays} días`,
+  weekLabel: (week) => `Sem ${week}`,
+  quarterLabel: (quarter, year) => `T${quarter} ${year}`,
+};
+
+/** `base` with the keys of `overrides` that are set (a partial dictionary changes only those). */
+export function mergeTexts(base: KcTexts, overrides?: Partial<KcTexts> | null): KcTexts {
+  if (!overrides) return base;
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value !== undefined && value !== null) merged[key] = value;
+  }
+  return merged as unknown as KcTexts;
+}

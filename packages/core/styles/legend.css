@@ -8,7 +8,43 @@
   padding: 0;
   list-style: none;
   font-family: var(--kc-font-family, inherit);
-  font-size: var(--kc-font-size, 12px);
+  font-size: var(--kc-legend-font-size, var(--kc-font-size, 12px));
+}
+
+/* Placement (`legendPosition`, `legendAlign`): above the plot, to the start or the end. */
+.kc-legend--top {
+  margin: 0 0 8px;
+}
+
+.kc-legend--start {
+  justify-content: flex-start;
+}
+
+.kc-legend--end {
+  justify-content: flex-end;
+}
+
+/* Marker of the series (`legendMarker`); marker, partial and goal swatches keep their shape. */
+.kc-legend--marker-circle
+  .kc-legend__swatch:not(
+    .kc-legend__swatch--tick,
+    .kc-legend__swatch--diamond,
+    .kc-legend__swatch--hatch,
+    .kc-legend__swatch--dashed
+  ) {
+  border-radius: 50%;
+}
+
+.kc-legend--marker-line
+  .kc-legend__swatch:not(
+    .kc-legend__swatch--tick,
+    .kc-legend__swatch--diamond,
+    .kc-legend__swatch--hatch,
+    .kc-legend__swatch--dashed
+  ) {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
 }
 
 .kc-legend__item {

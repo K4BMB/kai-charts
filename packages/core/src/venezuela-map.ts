@@ -1,3 +1,4 @@
+import { KC_TEXTS } from './texts.js';
 import { seriesColor } from './palette.js';
 import { round2 } from './text.js';
 import { clamp } from './tone.js';
@@ -272,12 +273,14 @@ export function normalizeRegionId(input: string): string | undefined {
  */
 export function mapEmptyLegendText(
   model: Pick<MapModel, 'empty' | 'total'>,
-  emptyText = 'Sin datos',
+  emptyText?: string,
   format?: (empty: number, total: number) => string,
 ): string {
-  return format
-    ? format(model.empty, model.total)
-    : `${emptyText}: ${model.empty} de ${model.total}`;
+  if (format) return format(model.empty, model.total);
+  // An explicit `emptyText` keeps the 0.15 text; otherwise the dictionary (`mapEmpty`) writes it.
+  return emptyText !== undefined
+    ? `${emptyText}: ${model.empty} de ${model.total}`
+    : KC_TEXTS.mapEmpty(model.empty, model.total);
 }
 
 /** Joins geometry and data: value per region, opacity scale, markers, capitals and legend. */

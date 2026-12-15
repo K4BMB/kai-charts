@@ -47,7 +47,12 @@
    * --kc-tooltip-text: #f9fafb;
    * --kc-tooltip-opacity: 0.82;                                    1 = solid tooltip
    * --kc-font-family: inherit;
-   * --kc-font-size: 12px;
+   * --kc-table-sticky-shadow: 1px 0 0 var(--kc-border);              cut of the fixed table columns
+   * --kc-font-size: 12px;                                          base size; the layouts measure it
+   * --kc-tick-font-size: 1em;                                      axis labels (bars, lines, waterfall)
+   * --kc-value-font-size: 1em;                                     value and end labels
+   * --kc-legend-font-size: var(--kc-font-size);
+   * --kc-tooltip-font-size: var(--kc-font-size);
    * --kc-radius: 6px;
    */
 }

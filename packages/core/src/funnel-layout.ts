@@ -1,3 +1,4 @@
+import { KC_TEXTS, type KcTexts } from './texts.js';
 import type { TooltipRow } from './bar-chart.js';
 import { estimateTextWidth, round2, truncateLabel } from './text.js';
 import { toneColor, type Tone } from './tone.js';
@@ -31,6 +32,8 @@ export interface FunnelLayoutOptions {
   percentFormat: ValueFormatter;
   /** Text of a step without data (default `sin dato`). */
   missingText?: string;
+  /** Accessible name parts (default `46% del inicio`, `−12% respecto del anterior`). */
+  texts?: Partial<Pick<KcTexts, 'fromStartAria' | 'fromPreviousAria'>>;
   fontSize?: number;
   /** Bar thickness in px (default 30). */
   barHeight?: number;
@@ -184,8 +187,8 @@ export function computeFunnelLayout(o: FunnelLayoutOptions): FunnelLayout {
         : truncateLabel(fullText, plotW, fontSize);
 
     const aria = [`${step.label}: ${valueText}`];
-    if (fromStartText) aria.push(`${fromStartText} del inicio`);
-    if (deltaText) aria.push(`${deltaText} respecto del anterior`);
+    if (fromStartText) aria.push((o.texts?.fromStartAria ?? KC_TEXTS.fromStartAria)(fromStartText));
+    if (deltaText) aria.push((o.texts?.fromPreviousAria ?? KC_TEXTS.fromPreviousAria)(deltaText));
     const ariaLabel = aria.join(', ') + (step.sublabel ? `. ${step.sublabel}` : '');
 
     steps.push({
@@ -220,12 +223,18 @@ export function computeFunnelLayout(o: FunnelLayoutOptions): FunnelLayout {
 }
 
 /** Tooltip rows of a step: `Valor`, then `Del inicio` and `Del anterior` when they exist. */
-export function funnelTooltipRows(view: FunnelStepView, valueName = 'Valor'): TooltipRow[] {
+export function funnelTooltipRows(
+  view: FunnelStepView,
+  valueName = KC_TEXTS.valueHeader,
+  texts: Partial<Pick<KcTexts, 'fromStartHeader' | 'fromPreviousHeader' | 'detailHeader'>> = {},
+): TooltipRow[] {
   const rows: TooltipRow[] = [
     { name: valueName, value: view.valueText, ...(view.missing ? {} : { color: view.color }) },
   ];
-  if (view.fromStartText) rows.push({ name: 'Del inicio', value: view.fromStartText });
-  if (view.fromPreviousText) rows.push({ name: 'Del anterior', value: view.fromPreviousText });
-  if (view.step.sublabel) rows.push({ name: 'Detalle', value: view.step.sublabel });
+  const t = { ...KC_TEXTS, ...texts };
+  if (view.fromStartText) rows.push({ name: t.fromStartHeader, value: view.fromStartText });
+  if (view.fromPreviousText)
+    rows.push({ name: t.fromPreviousHeader, value: view.fromPreviousText });
+  if (view.step.sublabel) rows.push({ name: t.detailHeader, value: view.step.sublabel });
   return rows;
 }

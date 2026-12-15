@@ -1,5 +1,7 @@
 /* kai-charts · funnel chart (one bar per step, the change between steps). */
 .kc-funnel-chart {
+  /* Set by this stylesheet: the renderers measure the real font sizes only when it applies. */
+  --kc-measure-fonts: 1;
   display: block;
   position: relative;
   font-family: var(--kc-font-family, inherit);

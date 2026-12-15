@@ -53,7 +53,10 @@ export interface BarLayoutOptions {
   axisFormat?: ValueFormatter;
   /** Color each bar by the sign of its value (`--kc-positive` / `--kc-negative`). */
   colorBySign?: boolean;
+  /** Font size of the axis ticks, px (default 12; the renderers pass the measured one). */
   fontSize?: number;
+  /** Font size of the value labels, px (default `fontSize`). */
+  valueFontSize?: number;
   /** Share of each category band occupied by bars, 0.1–1 (default 0.7). Thin bars: 0.25. */
   barWidth?: number;
   /**
@@ -233,6 +236,7 @@ const BAND_FILL = 0.7;
  */
 export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   const fontSize = o.fontSize ?? 12;
+  const valueFont = o.valueFontSize ?? fontSize;
   const { horizontal, stacked, categories, series, format } = o;
   const categoryCount = categories.length;
   const seriesCount = series.length;
@@ -292,7 +296,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   // 2. Margins, estimated from label widths (SVG text cannot be measured before render).
   const tickLabelWidth = maxWidth(tickLabels, fontSize);
   const categoryLabelWidth = maxWidth(categories, fontSize);
-  const valueLabelWidth = o.showValues ? maxWidth(formattedValues, fontSize) : 0;
+  const valueLabelWidth = o.showValues ? maxWidth(formattedValues, valueFont) : 0;
   // Value labels of negative bars sit on the far side of the baseline: reserve room for them.
   const negativeLabelRoom = o.showValues && !stacked && min < 0;
   let left: number;
@@ -319,7 +323,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   } else {
     left = showValueAxis ? tickLabelWidth + TICK_GAP + 2 : PAD;
     right = PAD;
-    top = PAD + (o.showValues ? fontSize + 4 : 0);
+    top = PAD + (o.showValues ? valueFont + 4 : 0);
     if (showCategoryAxis) {
       const bandGuess = (o.width - left - right) / Math.max(1, categoryCount);
       bottomFit = fitBottomLabels(categories, bandGuess, fontSize);
@@ -328,7 +332,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
         left = Math.max(left, bottomFit.reachLeft - bandGuess / 2 + 4);
       }
     }
-    if (negativeLabelRoom) bottom += fontSize + 4;
+    if (negativeLabelRoom) bottom += valueFont + 4;
   }
   const plot: Rect = {
     x: left,
@@ -355,7 +359,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   // 4. Bars and value labels.
   const bars: BarShape[] = [];
   const valueLabels: ValueLabel[] = [];
-  const labelOffset = fontSize / 2 + 3;
+  const labelOffset = valueFont / 2 + 3;
   for (let ci = 0; ci < categoryCount; ci++) {
     const category = categories[ci];
     const groupStart = bandOrigin + ci * band + (band - groupSize) / 2;
@@ -485,7 +489,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
   });
   const valueTicks = allValueTicks.filter((_, i) => shownTicks.has(i));
   // Category labels move away from the baseline when negative value labels need the space.
-  const categoryShift = negativeLabelRoom ? (horizontal ? valueLabelWidth + 4 : fontSize + 4) : 0;
+  const categoryShift = negativeLabelRoom ? (horizontal ? valueLabelWidth + 4 : valueFont + 4) : 0;
   const thinned = !horizontal && showCategoryAxis && bottomFit.visible.length < categoryCount;
   const allCategoryTicks: AxisTick[] = categories.map((category, i) => {
     const center = round2(bandOrigin + i * band + band / 2);

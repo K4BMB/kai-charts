@@ -1,5 +1,11 @@
 export * from './types.js';
-export { KC_DEFAULTS, type KaiChartsDefaults } from './defaults.js';
+export {
+  KC_DEFAULTS,
+  mergeConfig,
+  type KaiChartsConfigInput,
+  type KaiChartsDefaults,
+} from './defaults.js';
+export { KC_TEXTS, mergeTexts, type KcTexts } from './texts.js';
 export { KC_DEFAULT_PALETTE, KC_PALETTE_SIZE, seriesColor } from './palette.js';
 export { createValueFormatter, withoutNegativeZero } from './format.js';
 export { niceDomain, scaleLinear, tickStep, type NiceDomain } from './scale.js';
@@ -49,14 +55,19 @@ export {
   toLegendItems,
   toMarkerLegendItems,
   toggleHidden,
+  type LegendAlign,
   type LegendItem,
+  type LegendMarker,
+  type LegendPosition,
   type TooltipRow,
   type TooltipState,
 } from './bar-chart.js';
 export {
+  END_LABEL_AUTO_SHARE,
   computeLineLayout,
   linePath,
   lineSegments,
+  resolveEndLabelMode,
   spreadPositions,
   type CurveType,
   type EndLabelMode,
@@ -82,6 +93,13 @@ export {
   type ProgressOptions,
   type ProgressRowView,
 } from './progress.js';
+export {
+  DEFAULT_FONT_SIZES,
+  parsePx,
+  resolveFontSizes,
+  sameFontSizes,
+  type ChartFontSizes,
+} from './fonts.js';
 export {
   PARTIAL_LABEL,
   PARTIAL_PATTERN,
@@ -161,13 +179,21 @@ export {
 export {
   buildDataTableModel,
   dataTableCsv,
+  dataTableExportEvent,
   formatDataTableCell,
   nextDataTableSort,
+  resolveStickyColumns,
   sortDataTableRows,
+  stickyColumnOffsets,
   type DataTableAlign,
   type DataTableCellView,
   type DataTableColumn,
   type DataTableColumnType,
+  type DataTableCsvDecimal,
+  type DataTableCsvDelimiter,
+  type DataTableCsvOptions,
+  type DataTableCsvPreset,
+  type DataTableExportEvent,
   type DataTableHeaderView,
   type DataTableModel,
   type DataTableOptions,
@@ -200,6 +226,7 @@ export {
   periodDays,
   periodError,
   periodLabel,
+  periodPresetLabel,
   periodRange,
   shiftPeriod,
   toIsoDate,

@@ -17,6 +17,13 @@ export interface LegendItem {
   info?: boolean;
 }
 
+/** Where the legend goes: above or under the plot, or nowhere. */
+export type LegendPosition = 'top' | 'bottom' | 'none';
+/** How the legend items line up. */
+export type LegendAlign = 'start' | 'center' | 'end';
+/** Shape of the series swatches (marker, partial and goal swatches keep theirs). */
+export type LegendMarker = 'square' | 'circle' | 'line';
+
 export interface TooltipRow {
   name: string;
   value: string;
@@ -89,6 +96,7 @@ export function barTooltip(
   series: readonly ResolvedSeries[],
   bar: BarShape,
   format: ValueFormatter,
+  partialRowName?: string,
 ): TooltipState {
   // The active row takes the bar color (it differs from the series color with colorBySign).
   const rows = [
@@ -100,7 +108,7 @@ export function barTooltip(
       .filter((m) => m.categoryIndex === bar.categoryIndex)
       .map((m) => ({ name: m.name, value: m.valueText, color: m.color })),
     // A partial category says so (`Estado = Parcial · corte 14:00`).
-    ...(bar.partial ? [partialTooltipRow(layout.partialLabel)] : []),
+    ...(bar.partial ? [partialTooltipRow(layout.partialLabel, partialRowName)] : []),
   ];
   if (layout.horizontal) {
     const end = bar.x + bar.w;

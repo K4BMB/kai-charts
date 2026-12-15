@@ -135,6 +135,7 @@ export function consecutiveRuns(flags: readonly boolean[], n: number): [number, 
 export function bandTooltipRow(
   range: BandRange | null | undefined,
   format: ValueFormatter,
+  name = 'Banda',
 ): TooltipRow | null {
-  return range ? { name: 'Banda', value: `${format(range.lo)} – ${format(range.hi)}` } : null;
+  return range ? { name, value: `${format(range.lo)} – ${format(range.hi)}` } : null;
 }

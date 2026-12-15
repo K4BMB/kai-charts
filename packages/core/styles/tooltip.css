@@ -19,7 +19,7 @@
   );
   color: var(--kc-tooltip-text, #f9fafb);
   font-family: var(--kc-font-family, inherit);
-  font-size: var(--kc-font-size, 12px);
+  font-size: var(--kc-tooltip-font-size, var(--kc-font-size, 12px));
   line-height: 1.4;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);

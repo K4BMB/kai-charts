@@ -1,3 +1,5 @@
+import { KC_TEXTS, type KcTexts } from './texts.js';
+
 /** Preset periods of `kc-period-picker` / `PeriodPicker`. */
 export type PeriodPreset =
   'week' | 'fortnight' | 'month' | 'quarter' | 'year' | 'last30' | 'last90' | 'custom';
@@ -186,22 +188,49 @@ export function detectPeriodPreset(value: PeriodValue, options: PeriodOptions = 
 }
 
 /** Why a range cannot be applied (`null` when it is valid). */
-export function periodError(value: PeriodValue, maxRangeDays: number | null = 366): string | null {
+export function periodError(
+  value: PeriodValue,
+  maxRangeDays: number | null = 366,
+  texts: Partial<Pick<KcTexts, 'invalidDate' | 'endBeforeStart' | 'rangeTooLong'>> = {},
+): string | null {
+  const t = { ...KC_TEXTS, ...texts };
   const from = parseIsoDate(value.from);
   const to = parseIsoDate(value.to);
-  if (!from || !to) return 'Fecha inválida';
-  if (to < from) return 'La fecha final es anterior a la inicial';
+  if (!from || !to) return t.invalidDate;
+  if (to < from) return t.endBeforeStart;
   if (maxRangeDays !== null && maxRangeDays > 0 && periodDays(value) > maxRangeDays) {
-    return `El rango no puede superar ${maxRangeDays} días`;
+    return t.rangeTooLong(maxRangeDays);
   }
   return null;
+}
+
+/** Chip label of a preset from the texts (`presetWeek`… `presetCustom`). */
+export function periodPresetLabel(preset: PeriodPreset, texts: Partial<KcTexts> = {}): string {
+  const t = { ...KC_TEXTS, ...texts };
+  const keys: Record<PeriodPreset, keyof KcTexts> = {
+    week: 'presetWeek',
+    fortnight: 'presetFortnight',
+    month: 'presetMonth',
+    quarter: 'presetQuarter',
+    year: 'presetYear',
+    last30: 'presetLast30',
+    last90: 'presetLast90',
+    custom: 'presetCustom',
+  };
+  return t[keys[preset]] as string;
 }
 
 /**
  * Human label: `Sem 42` (ISO week), `1–15 oct 2026` (fortnight / custom in one month),
  * `Oct 2026`, `T4 2026`, `2026`, `28 dic 2026 – 3 ene 2027`.
  */
-export function periodLabel(value: PeriodValue, preset: PeriodPreset, locale = 'es-VE'): string {
+export function periodLabel(
+  value: PeriodValue,
+  preset: PeriodPreset,
+  locale = 'es-VE',
+  texts: Partial<Pick<KcTexts, 'weekLabel' | 'quarterLabel'>> = {},
+): string {
+  const t = { ...KC_TEXTS, ...texts };
   const from = parseIsoDate(value.from);
   const to = parseIsoDate(value.to);
   if (!from || !to) return '';
@@ -209,13 +238,13 @@ export function periodLabel(value: PeriodValue, preset: PeriodPreset, locale = '
     new Intl.DateTimeFormat(locale, { month: 'short' }).format(date).replace(/\.$/, '');
   switch (preset) {
     case 'week':
-      return `Sem ${isoWeek(from)}`;
+      return t.weekLabel(isoWeek(from));
     case 'month': {
       const name = month(from);
       return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${from.getFullYear()}`;
     }
     case 'quarter':
-      return `T${Math.floor(from.getMonth() / 3) + 1} ${from.getFullYear()}`;
+      return t.quarterLabel(Math.floor(from.getMonth() / 3) + 1, from.getFullYear());
     case 'year':
       return String(from.getFullYear());
     default: {

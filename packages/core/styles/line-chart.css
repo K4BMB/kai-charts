@@ -1,5 +1,7 @@
 /* kai-charts · line chart. Root element carries `.kc-line-chart`. */
 .kc-line-chart {
+  /* Set by this stylesheet: the renderers measure the real font sizes only when it applies. */
+  --kc-measure-fonts: 1;
   display: block;
   position: relative;
   font-family: var(--kc-font-family, inherit);
@@ -29,11 +31,13 @@
 }
 
 .kc-line-chart .kc-tick {
+  font-size: var(--kc-tick-font-size, 1em);
   fill: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
   dominant-baseline: middle;
 }
 
 .kc-line-chart .kc-value {
+  font-size: var(--kc-value-font-size, 1em);
   fill: currentColor;
   font-weight: 600;
   dominant-baseline: middle;

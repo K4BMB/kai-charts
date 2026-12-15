@@ -24,7 +24,14 @@ import {
 export type CurveType = 'linear' | 'smooth';
 
 /** Text of the end labels of a line chart. */
-export type EndLabelMode = 'value' | 'name' | 'both';
+/**
+ * What the end labels say: the value, the series name or both (`Name · 963`). `auto` is `both`
+ * unless the texts would take more than `END_LABEL_AUTO_SHARE` of the chart width; then `value`.
+ */
+export type EndLabelMode = 'value' | 'name' | 'both' | 'auto';
+
+/** Widest share of the chart width that `endLabel: 'auto'` gives to `both` texts. */
+export const END_LABEL_AUTO_SHARE = 0.3;
 
 export interface LineLayoutOptions {
   width: number;
@@ -52,7 +59,15 @@ export interface LineLayoutOptions {
   /** What the end labels say: the value (default), the series name or both (`Name · 963`). */
   endLabel?: EndLabelMode;
   pointRadius?: number;
+  /** Font size of the axis ticks, px (default 12; the renderers pass the measured one). */
   fontSize?: number;
+  /** Font size of the value and end labels, px (default `fontSize`). */
+  valueFontSize?: number;
+  /**
+   * Height of an end label's box as drawn, px (the renderers measure it). End labels are spread
+   * at least this far apart, so their boxes never cross. Default `valueFontSize + 2`.
+   */
+  valueLineHeight?: number;
   /** Goals or limits drawn across the plot; the value axis always includes them. */
   referenceLines?: readonly ReferenceLine[];
   /** Series that acts as «expected» and its tolerance: a band around it. */
@@ -149,6 +164,7 @@ const TICK_GAP = 6;
 /** Pure layout for the line chart (one or more series over shared categories). */
 export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const fontSize = o.fontSize ?? 12;
+  const valueFont = o.valueFontSize ?? fontSize;
   const pointRadius = o.pointRadius ?? 3;
   const showValueAxis = o.showValueAxis ?? true;
   const showCategoryAxis = o.showCategoryAxis ?? true;
@@ -198,7 +214,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
   const tickLabels = domain.ticks.map(o.axisFormat ?? format);
 
   // 2. Margins
-  const endMode = o.endLabel ?? 'value';
+  const endMode = resolveEndLabelMode(o, series, format, valueFont);
   const endText = (name: string, value: string) =>
     endMode === 'name' ? name : endMode === 'both' ? `${name} · ${value}` : value;
   const endLabelTexts = o.showEndValues
@@ -208,7 +224,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       })
     : [];
   let left = showValueAxis ? maxWidth(tickLabels, fontSize) + TICK_GAP + 2 : PAD;
-  const right = PAD + (o.showEndValues ? maxWidth(endLabelTexts, fontSize) + pointRadius + 6 : 0);
+  const right = PAD + (o.showEndValues ? maxWidth(endLabelTexts, valueFont) + pointRadius + 6 : 0);
   const top = PAD + pointRadius;
   let bottom = showCategoryAxis ? fontSize + TICK_GAP + PAD : PAD + pointRadius;
   // Category labels wider than the point spacing are rotated (fitBottomLabels).
@@ -424,7 +440,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
       const last = s.points[s.points.length - 1];
       return last ? [{ s, last }] : [];
     });
-    const gap = fontSize + 2;
+    const gap = Math.max(valueFont + 2, o.valueLineHeight ?? 0);
     const lo = plot.y;
     const hi = plot.y + plot.h;
     const capacity = Math.max(1, Math.floor((hi - lo) / gap) + 1);
@@ -593,4 +609,27 @@ function maxWidth(texts: readonly string[], fontSize: number): number {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * The effective end-label mode: `auto` becomes `both` when the widest `Name · value` text fits in
+ * `END_LABEL_AUTO_SHARE` of the chart width, `value` otherwise (the name stays in the legend and
+ * the tooltip).
+ */
+export function resolveEndLabelMode(
+  o: Pick<LineLayoutOptions, 'endLabel' | 'width'>,
+  series: readonly { name: string; data: readonly ChartValue[] }[],
+  format: ValueFormatter,
+  fontSize: number,
+): Exclude<EndLabelMode, 'auto'> {
+  const mode = o.endLabel ?? 'value';
+  if (mode !== 'auto') return mode;
+  const widest = Math.max(
+    0,
+    ...series.map((s) => {
+      const last = [...s.data].reverse().find(isFiniteValue);
+      return last === undefined ? 0 : estimateTextWidth(`${s.name} · ${format(last)}`, fontSize);
+    }),
+  );
+  return widest <= o.width * END_LABEL_AUTO_SHARE ? 'both' : 'value';
 }

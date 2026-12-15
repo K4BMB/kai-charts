@@ -171,6 +171,35 @@
   bottom: 0;
 }
 
+/*
+ * Fixed first columns (`stickyColumns`): opaque cells with a mark at the cut. The renderers set
+ * `left` on the later ones from the measured widths. Header and totals stay above the body and
+ * the corner above both, so it is fixed in both directions.
+ */
+.kc-data-table__table .kc-data-table__cell--sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--kc-surface, #fff);
+}
+
+.kc-data-table__table .kc-data-table__cell--sticky-last {
+  box-shadow: var(
+    --kc-table-sticky-shadow,
+    1px 0 0 var(--kc-border, color-mix(in srgb, currentColor 18%, transparent))
+  );
+}
+
+.kc-data-table--sticky-columns.kc-data-table--sticky .kc-data-table__table thead th,
+.kc-data-table--sticky-columns.kc-data-table--sticky .kc-data-table__totals td {
+  z-index: 2;
+}
+
+.kc-data-table--sticky-columns .kc-data-table__table thead th.kc-data-table__cell--sticky,
+.kc-data-table--sticky-columns .kc-data-table__totals td.kc-data-table__cell--sticky {
+  z-index: 3;
+}
+
 .kc-data-table__empty td {
   padding: 24px 10px;
   text-align: center;

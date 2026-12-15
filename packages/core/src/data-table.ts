@@ -315,13 +315,46 @@ export function sortDataTableRows(
  * raw values — numbers with a dot decimal and no grouping, dates `YYYY-MM-DD`, `null` empty —
  * so spreadsheets parse them. RFC 4180 quoting, `\r\n` line ends, no BOM (the renderer adds it).
  */
+/** CSV flavours: RFC 4180 (comma, dot) or the one Excel opens in Spanish locales (`;`, `,`). */
+export type DataTableCsvPreset = 'rfc4180' | 'excel-es';
+export type DataTableCsvDelimiter = ',' | ';' | '\t';
+export type DataTableCsvDecimal = '.' | ',';
+
+export interface DataTableCsvOptions {
+  /** `rfc4180` (default): `,` and `.`. `excel-es`: `;` and `,`, so Excel in es-VE/es-ES splits columns. */
+  preset?: DataTableCsvPreset;
+  /** Field separator; default from the preset. */
+  delimiter?: DataTableCsvDelimiter;
+  /** Decimal mark of numbers, money and percents; default from the preset. */
+  decimal?: DataTableCsvDecimal;
+}
+
+const CSV_PRESETS: Record<
+  DataTableCsvPreset,
+  { delimiter: DataTableCsvDelimiter; decimal: DataTableCsvDecimal }
+> = {
+  rfc4180: { delimiter: ',', decimal: '.' },
+  'excel-es': { delimiter: ';', decimal: ',' },
+};
+
+/**
+ * CSV of every row (all pages) in the current order, without the totals row: numbers without
+ * thousands separators, percents in points, dates `yyyy-mm-dd`, `\r\n` line ends. Texts with the
+ * delimiter, quotes or line breaks go quoted with doubled quotes. The UTF-8 BOM is added by the
+ * renderers when they download it. Without options the output is the 0.15 one, byte for byte.
+ */
 export function dataTableCsv(
   columns: readonly DataTableColumn[],
   rows: readonly DataTableRow[],
   sort: DataTableSort | null | undefined,
   locale: string,
+  options: DataTableCsvOptions = {},
 ): string {
-  const lines = [columns.map((c) => csvField(c.header))];
+  const preset = CSV_PRESETS[options.preset ?? 'rfc4180'];
+  const delimiter = options.delimiter ?? preset.delimiter;
+  const decimal = options.decimal ?? preset.decimal;
+  const field = (text: string) => csvField(text, delimiter);
+  const lines = [columns.map((c) => field(c.header))];
   for (const { row } of sortDataTableRows(columns, rows, sort, locale)) {
     lines.push(
       columns.map((column) => {
@@ -329,17 +362,67 @@ export function dataTableCsv(
         const type = column.type ?? 'text';
         if (NUMERIC_TYPES.has(type)) {
           const n = numberOf(value);
-          return n === null ? '' : String(n);
+          if (n === null) return '';
+          const text = String(n);
+          return decimal === '.' ? text : text.replace('.', decimal);
         }
         if (type === 'date') {
           const date = dateOf(value);
-          return date ? isoDate(date) : isBlank(value) ? '' : csvField(String(value));
+          return date ? isoDate(date) : isBlank(value) ? '' : field(String(value));
         }
-        return isBlank(value) ? '' : csvField(String(value));
+        return isBlank(value) ? '' : field(String(value));
       }),
     );
   }
-  return lines.map((cells) => cells.join(',')).join('\r\n') + '\r\n';
+  return lines.map((cells) => cells.join(delimiter)).join('\r\n') + '\r\n';
+}
+
+/** What the export button hands to the app with `exportMode: 'event'`: what the user sees. */
+export interface DataTableExportEvent {
+  columns: readonly DataTableColumn[];
+  /** Every row of every page, in the visible order. */
+  rows: DataTableRow[];
+  sort: DataTableSort | null;
+  /** Text of the table search (empty until the table has one). */
+  search: string;
+}
+
+/** The export event for the rows in the current order (same rows as `dataTableCsv`). */
+export function dataTableExportEvent(
+  columns: readonly DataTableColumn[],
+  rows: readonly DataTableRow[],
+  sort: DataTableSort | null | undefined,
+  locale: string,
+): DataTableExportEvent {
+  return {
+    columns,
+    rows: sortDataTableRows(columns, rows, sort, locale).map(({ row }) => row),
+    sort: sort ?? null,
+    search: '',
+  };
+}
+
+/** How many columns stay fixed: `stickyColumns` clamped to `0…columnCount`. */
+export function resolveStickyColumns(
+  stickyColumns: number | null | undefined,
+  columnCount: number,
+): number {
+  const n = Math.floor(Number(stickyColumns) || 0);
+  return Math.max(0, Math.min(n, columnCount));
+}
+
+/**
+ * Left offset of each fixed column from the measured widths of the first ones, and the width they
+ * cover together (the scroll padding that keeps focused cells out from under them).
+ */
+export function stickyColumnOffsets(widths: readonly number[]): { lefts: number[]; width: number } {
+  const lefts: number[] = [];
+  let left = 0;
+  for (const w of widths) {
+    lefts.push(Math.round(left * 100) / 100);
+    left += w;
+  }
+  return { lefts, width: Math.round(left * 100) / 100 };
 }
 
 function buildTotals(
@@ -528,6 +611,7 @@ function isoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function csvField(text: string): string {
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+function csvField(text: string, delimiter: string = ','): string {
+  const quote = /["\r\n]/.test(text) || text.includes(delimiter);
+  return quote ? `"${text.replace(/"/g, '""')}"` : text;
 }
