@@ -13,7 +13,6 @@
     <kc-legend
       [format]="legendFormat()"
       [template]="legendItemTpl()?.template"
-      [template]="legendItemTpl()?.template"
       [items]="legendItems()"
       (toggle)="toggleSeries($event)"
     />
@@ -178,7 +177,6 @@
   @if (legendVisible() && legendPosition() === 'bottom') {
     <kc-legend
       [format]="legendFormat()"
-      [template]="legendItemTpl()?.template"
       [template]="legendItemTpl()?.template"
       [items]="legendItems()"
       (toggle)="toggleSeries($event)"
