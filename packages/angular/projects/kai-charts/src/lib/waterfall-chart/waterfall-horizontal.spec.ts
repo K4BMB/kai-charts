@@ -81,18 +81,19 @@ describe('KcWaterfallChart — orientation="horizontal" (C16)', () => {
     expect(wrapped.length).toBeGreaterThan(0);
   });
 
-  it('opens the tooltip at the end of the focused bar, to the right', () => {
+  it('opens the tooltip at the end of the focused bar, on the side where it fits', () => {
     fixture.detectChanges();
-    const bar = bars()[3];
+    const bar = bars()[12];
     bar.dispatchEvent(new FocusEvent('focus'));
     fixture.detectChanges();
     const tooltip = element.querySelector<HTMLElement>('.kc-tooltip')!;
     expect(tooltip).not.toBeNull();
-    expect(tooltip.classList).toContain('kc-tooltip--right');
+    // The total ends near the right edge: its box only fits on the left of the bar end.
+    expect(tooltip.classList).toContain('kc-tooltip--left');
     const { right, top, bottom } = box(bar);
     expect(parseFloat(tooltip.style.left)).toBeCloseTo(right, 1);
     expect(parseFloat(tooltip.style.top)).toBeCloseTo((top + bottom) / 2, 1);
-    expect(tooltip.querySelector('.kc-tooltip__title')?.textContent?.trim()).toBe(TIME_STEPS[3]);
+    expect(tooltip.querySelector('.kc-tooltip__title')?.textContent?.trim()).toBe(TIME_STEPS[12]);
   });
 
   it('keeps the mirror table and the keyboard', () => {

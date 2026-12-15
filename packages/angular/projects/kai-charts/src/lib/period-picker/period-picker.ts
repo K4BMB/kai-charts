@@ -156,10 +156,13 @@ export class KcPeriodPicker {
    */
   protected readonly selection = linkedSignal<string, PeriodSelection>({
     source: this.valueKey,
-    computation: (key, previous) =>
-      previous && key === this.lastEmitted
-        ? previous.value
-        : untracked(() => periodSelection(this.value() ?? this.defaultRange(), this.context())),
+    computation: (key, previous) => {
+      if (previous && key === this.lastEmitted) return previous.value;
+      // A range the picker did not emit: forget the last emission, so that handing it back later
+      // re-syncs too (React's sync resets `emitted` the same way).
+      this.lastEmitted = null;
+      return untracked(() => periodSelection(this.value() ?? this.defaultRange(), this.context()));
+    },
   });
 
   /** Custom range being edited (may be invalid); reset to the applied range when it changes. */

@@ -87,6 +87,20 @@ describe('KcPeriodPicker — shortcuts and bounds (C15)', () => {
     expect(label()).toBe('1–7 dic 2026');
   });
 
+  it('3c. the emitted range handed back after another value re-syncs instead of keeping', () => {
+    fixture.componentRef.setInput('presets', RECENT);
+    fixture.detectChanges();
+    click(chip('Últimos 7 días'));
+    fixture.componentRef.setInput('value', { from: '2026-11-01', to: '2026-11-30' });
+    fixture.detectChanges();
+    expect(pressed()).toEqual(['Mes']);
+    fixture.componentRef.setInput('value', { from: '2026-12-08', to: '2026-12-14' });
+    fixture.detectChanges();
+    expect(pressed()).toEqual(['Últimos 7 días']);
+    expect(label()).toBe('8–14 dic 2026');
+    expect(changes).toHaveLength(1);
+  });
+
   it('3b. a different value handed in re-syncs the selection', () => {
     fixture.componentRef.setInput('presets', RECENT);
     fixture.componentRef.setInput('value', { from: '2026-12-13', to: '2026-12-13' });
