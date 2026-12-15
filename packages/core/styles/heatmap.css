@@ -1,0 +1,202 @@
+/* kai-charts · heatmap. Root element carries `.kc-heatmap`. An HTML grid (table) so the label
+   column can stick while the matrix scrolls sideways; cells are buttons with a roving tabindex. */
+.kc-heatmap {
+  display: block;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-heatmap__scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.kc-heatmap__table {
+  border-collapse: separate;
+  border-spacing: var(--kc-heatmap-gap, 2px);
+  table-layout: fixed;
+}
+
+.kc-heatmap__table th,
+.kc-heatmap__table td {
+  padding: 0;
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Row labels: sticky at the left, opaque so the cells scroll under them. */
+.kc-heatmap__row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left !important;
+  padding: 0 8px 0 0 !important;
+  background: var(--kc-surface, #fff);
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  max-width: var(--kc-heatmap-label-width, 10rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kc-heatmap--wrap .kc-heatmap__row-label {
+  white-space: normal;
+}
+
+.kc-heatmap__col-label {
+  color: var(--kc-tick-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
+  font-size: var(--kc-tick-font-size, 1em);
+  padding-bottom: 4px !important;
+}
+
+.kc-heatmap__col-label--today {
+  color: var(--kc-text, currentColor);
+  font-weight: var(--kc-font-weight-strong, 700);
+}
+
+/* Group header: one row across the matrix. */
+.kc-heatmap__group th {
+  text-align: left !important;
+  padding: 10px 0 4px !important;
+  font-weight: var(--kc-font-weight-strong, 700);
+  position: sticky;
+  left: 0;
+  background: var(--kc-surface, #fff);
+}
+
+.kc-heatmap__cell {
+  position: relative;
+  display: block;
+  width: var(--kc-heatmap-cell, 28px);
+  height: var(--kc-heatmap-cell, 28px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kc-heatmap-radius, 4px);
+  background: var(--kc-heatmap-empty, color-mix(in srgb, currentColor 8%, transparent));
+  color: var(--kc-heatmap-cell-text, #fff);
+  font: inherit;
+  font-size: var(--kc-value-font-size, 0.92em);
+  font-weight: 600;
+  line-height: var(--kc-heatmap-cell, 28px);
+  cursor: default;
+  outline: none;
+}
+
+.kc-heatmap__cell--clickable {
+  cursor: pointer;
+}
+
+.kc-heatmap__cell--empty {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+/* Sequential cells: light fills take the text color, dark ones keep white (set by the renderer). */
+.kc-heatmap__cell--light {
+  color: var(--kc-text, currentColor);
+}
+
+/* Partial column and low counts: a hatch over the fill, visible in black and white. */
+.kc-heatmap__cell--partial::after,
+.kc-heatmap__cell--low::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--kc-surface, #fff) 70%, transparent) 3px 5px
+  );
+  pointer-events: none;
+}
+
+.kc-heatmap__cell--low::after {
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 2px,
+    color-mix(in srgb, var(--kc-surface, #fff) 80%, transparent) 2px 4px
+  );
+}
+
+.kc-heatmap__cell--today {
+  box-shadow: inset 0 0 0 2px var(--kc-text, currentColor);
+}
+
+.kc-heatmap__cell:hover,
+.kc-heatmap__cell--active {
+  filter: brightness(0.92);
+}
+
+.kc-heatmap__cell:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--kc-surface, #fff),
+    0 0 0 4px var(--kc-focus, currentColor);
+  z-index: 1;
+}
+
+.kc-heatmap__total {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-legend-font-size, 0.92em);
+  padding-left: 8px !important;
+  text-align: left !important;
+}
+
+.kc-heatmap__col-total {
+  padding-top: 4px !important;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-legend-font-size, 0.92em);
+}
+
+/* Legend: categories with their symbol, or the gradient with its extremes. */
+.kc-heatmap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-legend-font-size, var(--kc-font-size, 12px));
+}
+
+.kc-heatmap__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kc-heatmap__legend-swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.kc-heatmap__legend-swatch--partial {
+  background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 5px);
+}
+
+.kc-heatmap__gradient {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-legend-font-size, var(--kc-font-size, 12px));
+}
+
+.kc-heatmap__gradient-bar {
+  width: 120px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.kc-heatmap .kc-plot {
+  position: relative;
+}

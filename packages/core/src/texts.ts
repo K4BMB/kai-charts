@@ -55,6 +55,8 @@ export interface KcTexts {
   lowCount: (n: number) => string;
   /** Heatmap: an empty cell in the tooltip and aria label. */
   noData: string;
+  /** Heatmap: aria suffix of the highlighted column: `Hoy`. */
+  todayLabel: string;
   /** Heatmap row total per category: `1 descuadre`. */
   countOf: (n: number, category: string) => string;
   /** Tooltip row of a reference band (`Banda = 90 – 110`). */
@@ -161,6 +163,7 @@ export const KC_TEXTS: KcTexts = {
   noteHeader: 'Nota',
   lowCount: (n) => `n = ${n} (poca muestra)`,
   noData: 'Sin dato',
+  todayLabel: 'Hoy',
   countOf: (n, category) => `${n} ${category.toLowerCase()}`,
   bandLabel: 'Banda',
   stepHeader: 'Paso',
