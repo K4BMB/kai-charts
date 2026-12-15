@@ -46,6 +46,26 @@
       </button>
     }
   </div>
+  <ng-template #legend>
+    <ul data-kc-part="legend" class="kc-calendar__legend">
+      @for (kind of grid().kinds; track kind.kind) {
+        <li data-kc-part="legend-item" class="kc-calendar__legend-item">
+          <i
+            data-kc-part="legend-marker"
+            class="kc-calendar__legend-swatch"
+            [style.background]="kind.color"
+          ></i
+          >{{ kind.name }}
+          @if (showTotals()) {
+            <span class="kc-calendar__legend-total">{{ kind.total }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </ng-template>
+  @if (showLegendList() && legendPosition() === 'top') {
+    <ng-container *ngTemplateOutlet="legend" />
+  }
   <table class="kc-calendar__grid" role="grid" [attr.aria-label]="label() || null">
     <thead>
       <tr>
@@ -102,20 +122,8 @@
       }
     </tbody>
   </table>
-  @if (showLegendList()) {
-    <ul data-kc-part="legend" class="kc-calendar__legend">
-      @for (kind of grid().kinds; track kind.kind) {
-        <li data-kc-part="legend-item" class="kc-calendar__legend-item">
-          <i
-            data-kc-part="legend-marker"
-            class="kc-calendar__legend-swatch"
-            [style.background]="kind.color"
-          ></i
-          >{{ kind.name }}
-          <span class="kc-calendar__legend-total">{{ kind.total }}</span>
-        </li>
-      }
-    </ul>
+  @if (showLegendList() && legendPosition() !== 'top') {
+    <ng-container *ngTemplateOutlet="legend" />
   }
   @if (footer()) {
     <p data-kc-part="caption" class="kc-calendar__footer">

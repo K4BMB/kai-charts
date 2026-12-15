@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from '@angular/core';
-import { TooltipState } from 'kai-charts-core';
+import { TooltipState, TooltipTheme } from 'kai-charts-core';
 
 /**
  * Visual tooltip positioned inside the chart plot. It is `aria-hidden`: the data point that
@@ -16,6 +16,7 @@ import { TooltipState } from 'kai-charts-core';
         class="kc-tooltip"
         [class.kc-tooltip--right]="s.placement === 'right'"
         [class.kc-tooltip--left]="s.placement === 'left'"
+        [class.kc-tooltip--light]="theme() === 'light'"
         [style.left.px]="s.x"
         [style.top.px]="s.y"
         aria-hidden="true"
@@ -46,4 +47,6 @@ import { TooltipState } from 'kai-charts-core';
 })
 export class KcTooltip {
   readonly state = input<TooltipState | null>(null);
+  /** `dark` (default) or `light` (surface color with a hairline). */
+  readonly theme = input<TooltipTheme>('dark');
 }

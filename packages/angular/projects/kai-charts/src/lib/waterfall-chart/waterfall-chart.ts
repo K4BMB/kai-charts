@@ -21,6 +21,7 @@ import {
   computeWaterfallLayout,
   createValueFormatter,
   waterfallTooltipRows,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
@@ -94,6 +95,8 @@ export class KcWaterfallChart {
   /** Render the data as an accessible, printable table below the chart. */
   readonly showTable = input(false, { transform: booleanAttribute });
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
   /** Accessible name of the chart; also used as the table caption. */
   readonly label = input('');
   /** Empty-state text (defaults to the global config). */

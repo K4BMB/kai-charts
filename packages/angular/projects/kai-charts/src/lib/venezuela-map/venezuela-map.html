@@ -91,7 +91,7 @@
           </g>
         }
       </svg>
-      <kc-tooltip [state]="tooltip()" />
+      <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
     </div>
     @if (showLegend() && m.legend.visible) {
       <div data-kc-part="legend" class="kc-map__legend">

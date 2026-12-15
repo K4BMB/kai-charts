@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,6 +16,9 @@ import {
   CalendarKind,
   buildMonthGrid,
   shiftMonth,
+  type CalendarLegendPosition,
+  type CalendarNavStyle,
+  type CalendarTodayStyle,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -53,7 +57,7 @@ const REFERENCE_SUNDAY = { year: 2023, month: 0, day: 1 };
 @Component({
   selector: 'kc-month-calendar',
   hostDirectives: [KcThemed],
-  imports: [KcChartState],
+  imports: [KcChartState, NgTemplateOutlet],
   templateUrl: './month-calendar.html',
   styles: `
     @import 'kai-charts-core/styles/month-calendar.css';
@@ -65,10 +69,25 @@ const REFERENCE_SUNDAY = { year: 2023, month: 0, day: 1 };
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-calendar',
+    '[class.kc-calendar--today-filled]': "todayStyle() === 'filled'",
+    '[class.kc-calendar--nav-ghost]': "navStyle() === 'ghost'",
+    '[class.kc-calendar--legend-top]': "legendPosition() === 'top'",
+    '[style.--kc-calendar-cell-size]': "token('--kc-calendar-cell-size', cellSize(), 'px')",
+    '[style.--kc-calendar-day-radius]': "token('--kc-calendar-day-radius', dayRadius(), 'px')",
+    '[style.--kc-calendar-nav-size]': "token('--kc-calendar-nav-size', navSize(), 'px')",
+    '[style.--kc-calendar-dot-size]': "token('--kc-calendar-dot-size', dotSize(), 'px')",
+    '[style.--kc-calendar-title-size]': "token('--kc-calendar-title-size', titleSize(), 'px')",
+    '[style.--kc-calendar-weekday-size]':
+      "token('--kc-calendar-weekday-size', weekdaySize(), 'px')",
   },
 })
 export class KcMonthCalendar {
   private readonly config = inject(KC_CONFIG);
+  private readonly themed = inject(KcThemed);
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
   /** Accessible names of the month buttons (from the global dictionary). */
   protected readonly texts = this.config.texts;
   /** Fallback period when `year`/`month` are not provided: the month at creation time. */
@@ -98,6 +117,38 @@ export class KcMonthCalendar {
   readonly showLegend = input(true, { transform: booleanAttribute });
   /** Show the previous/next month buttons. */
   readonly showNav = input(true, { transform: booleanAttribute });
+  /** Legend under the grid (default), above it, or none (same as `showLegend=false`). */
+  readonly legendPosition = input<CalendarLegendPosition>('bottom');
+  /** Show the total per kind in the legend. */
+  readonly showTotals = input(true, { transform: booleanAttribute });
+  /** Today's number: a ring (default) or filled like a selected day. */
+  readonly todayStyle = input<CalendarTodayStyle>('ring');
+  /** Month buttons: filled (default) or without background (`ghost`). */
+  readonly navStyle = input<CalendarNavStyle>('filled');
+  /** Minimum height of a day, px (`--kc-calendar-cell-size`; 44). */
+  readonly cellSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Corner radius of a day, px (`--kc-calendar-day-radius`; `--kc-radius`). */
+  readonly dayRadius = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Side of the month buttons, px (`--kc-calendar-nav-size`; 32). */
+  readonly navSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Diameter of the event dots, px (`--kc-calendar-dot-size`; 6). */
+  readonly dotSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the month title, px (`--kc-calendar-title-size`; 1.05em). */
+  readonly titleSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the weekday headers, px (`--kc-calendar-weekday-size`; 0.85em). */
+  readonly weekdaySize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
   /** Free text under the legend; the part after the first `:` is rendered in bold. */
   readonly footer = input('');
   /** Accessible name of the grid table. */
@@ -146,7 +197,9 @@ export class KcMonthCalendar {
     );
   });
 
-  protected readonly showLegendList = computed(() => this.showLegend() && this.kinds().length > 0);
+  protected readonly showLegendList = computed(
+    () => this.showLegend() && this.legendPosition() !== 'none' && this.kinds().length > 0,
+  );
 
   protected readonly footerParts = computed<FooterParts>(() => {
     const footer = this.footer();

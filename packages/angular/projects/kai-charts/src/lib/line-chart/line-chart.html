@@ -184,7 +184,7 @@
         </text>
       }
     </svg>
-    <kc-tooltip [state]="tooltip()" />
+    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
   </div>
   @if (legendVisible() && legendPosition() === 'bottom') {
     <kc-legend

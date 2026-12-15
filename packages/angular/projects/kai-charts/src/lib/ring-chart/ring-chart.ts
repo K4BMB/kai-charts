@@ -21,6 +21,7 @@ import {
   describeTrend,
   type RingLegendPosition,
   type RingLineCap,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -130,6 +131,8 @@ export class KcRingChart {
   /** Accessible name of the svg. */
   readonly label = input('');
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
   /** Empty-state text (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
 

@@ -64,7 +64,7 @@
         }
       </div>
     }
-    <kc-tooltip [state]="tooltip()" />
+    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
   </div>
   @if (showLegend() && legendPosition() !== 'none') {
     <ul data-kc-part="legend" class="kc-ring__legend">

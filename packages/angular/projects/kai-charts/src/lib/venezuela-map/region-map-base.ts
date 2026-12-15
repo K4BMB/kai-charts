@@ -27,6 +27,7 @@ import {
   mapTooltipRows,
   regionAnchor,
   seriesColor,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { KC_CONFIG } from '../core/config';
 import { observeWidth } from '../core/resize';
@@ -106,6 +107,8 @@ export abstract class KcRegionMapBase {
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
 
   /** Emitted on click, Enter or Space over a region (`value` is `null` without data). */
   readonly regionClick = output<MapRegionClickEvent>();

@@ -36,6 +36,7 @@ import {
   toLegendItems,
   toMarkerLegendItems,
   toggleHidden,
+  type TooltipTheme,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -159,6 +160,8 @@ export class KcBarChart {
     transform: numberAttribute,
   });
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
+  readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
   /** Accessible name of the chart; also used as the table caption. */
   readonly label = input('');
   /** Header of the category column in the table (defaults to the global config). */
