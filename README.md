@@ -76,6 +76,13 @@ codes and seats from GeoNames (CC BY 4.0).
 (`barThicknessPx`, `barGapPx`) and gradients from light to full color in bars (`fill="gradient"`,
 per chart or per series) and in ranking and progress lists (`barFill="gradient"`).
 
+**Explain the number (v0.18).** Line series can be `dashed` / `dotted` and project to the close
+(`forecastFrom`: dotted stretch, hollow points, `Proyectado` in the tooltip); bar and line charts
+take `annotations` (numbered flags on a category with tooltip, keyboard and a printable list); the
+KPI card draws a `spark` mini trend and a `target` bar; maps get real `colorScale`s (linear, steps
+or quantiles with a class legend); calendar, tables and tooltip gain their customisation inputs
+and tokens.
+
 **One theme, stable parts, a gauge and table search (v0.17).** `provideKaiCharts({ theme: 'soft' })`
 (or `<KaiChartsProvider config={{ theme }}>`) gives the whole app one look from public `--kc-*`
 tokens and a few input defaults; every piece carries a stable `data-kc-part` name (`KC_PARTS`) to

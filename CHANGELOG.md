@@ -7,6 +7,48 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-15
+
+### Added
+
+- **Forecast and dashed series** (line chart): `ChartSeries.dash` (`solid` / `dashed` /
+  `dotted`, also in the legend swatch) and `ChartSeries.forecastFrom`: the projected stretch is
+  dotted with hollow points and a fainter area, the tooltip names the row `Proyectado`; works
+  after a partial period. Core: `LineSeriesShape.dash/forecastD/forecastAreaD/forecastFrom`,
+  `LinePoint.forecast`, `forecastRowName`.
+- **Annotations** (bar and line charts): `annotations` (`{ category, label, detail?, tone? }`,
+  by label or index) draw a thin line on the category and a numbered flag above the plot (one
+  flag per category, the count when several notes coincide), with tooltip, keyboard access and
+  `annotationClick` / `onAnnotationClick`; `showAnnotationList` prints the notes under the chart.
+  Core: `layoutAnnotations`, `annotationListItems`, `BarLayout.categoryCenters`,
+  `LineLayout.categoryCenters`, `annotationRoom`. Angular `g[kcAnnotations]` and
+  `kc-annotation-list`; React `Annotations` and `AnnotationList`.
+- **KPI mini trend and goal**: `spark` (`null` = gap, `sparkPartialLast` hollow last dot) and
+  `target` (a thin bar capped at 100 % and `90% de la meta` / `+8% sobre la meta`, `targetLabel`),
+  with an accessible name `Label: value; 90% de la meta; tendencia en alza`. Core:
+  `computeSparkline`, `describeTarget`; texts `ofTarget`, `overTarget`, `trendUp`, `trendDown`,
+  `trendFlat`.
+- **Map color scales**: `colorScale` (`{ from, to }` mixed with `color-mix`, or an array of
+  class colors), `scaleType` (`linear` / `steps` / `quantile`), `steps`, `legendFormat` and a
+  stepped legend with one swatch per class; `legendPosition`, `emptyColor`, `borderColor`,
+  `borderWidth` and `hoverStyle` (`darken` / `outline`). Core: `MapRegionView.fill`,
+  `MapLegend.gradient/classes`, `mixColors`.
+- **Calendar**: `cellSize`, `dayRadius`, `todayStyle` (`ring` / `filled`), `navStyle` (`filled`
+  / `ghost`), `navSize`, `dotSize`, `titleSize`, `weekdaySize`, `legendPosition`, `showTotals`
+  and their `--kc-calendar-*` tokens.
+- **Tables** (`kc-ranking-table`, `kc-data-table`): `headerCase`, `headerSize`, `cellSize`,
+  `zebra`, `boldValues` and the tokens `--kc-table-header-size`, `--kc-table-cell-size`,
+  `--kc-table-zebra-bg`, `--kc-table-value-weight`.
+- **Tooltip theme**: `tooltipTheme` (`dark` / `light`) on every chart with a tooltip and the
+  theme key `KcTheme.tooltipTheme`.
+- Demos: block «Explicar el número» (forecast against the goal, annotated days, KPI with trend
+  and goal) and three more cards in «Temas» (calendar, stepped map scale, zebra table).
+
+### Pending
+
+- The mirror table does not mark projected cells nor carries the «Nota» column yet; the
+  Playground panel «Tema» comes in the next version.
+
 ## [0.17.0] - 2026-12-15
 
 ### Breaking
