@@ -22,6 +22,7 @@ import { WaterfallSandbox } from './sandboxes/waterfall-sandbox';
 import { FunnelSandbox } from './sandboxes/funnel-sandbox';
 import { GaugeSandbox } from './sandboxes/gauge-sandbox';
 import { ScatterSandbox } from './sandboxes/scatter-sandbox';
+import { HeatmapSandbox } from './sandboxes/heatmap-sandbox';
 import { CustomSandbox } from './sandboxes/custom-sandbox';
 import { ThemePanel } from './sandboxes/theme-panel';
 
@@ -53,6 +54,7 @@ import { ThemePanel } from './sandboxes/theme-panel';
     FunnelSandbox,
     GaugeSandbox,
     ScatterSandbox,
+    HeatmapSandbox,
     CustomSandbox,
     ThemePanel,
   ],

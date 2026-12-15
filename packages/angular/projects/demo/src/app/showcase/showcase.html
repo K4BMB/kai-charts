@@ -1273,6 +1273,86 @@
       </section>
     </div>
   </section>
+
+  <section class="block">
+    <h2 class="block__title">Matriz</h2>
+    <section class="card">
+      <h2>Cuadre diario</h2>
+      <p class="hint">
+        Semáforo por estación y día: cada categoría lleva su símbolo (se lee sin color), las
+        jornadas agrupan las filas, el descuadre trae su detalle en el tooltip, hoy va resaltado y
+        parcial (rayado), y los totales cuentan por categoría. Tab entra a la matriz y las flechas
+        recorren las celdas.
+      </p>
+      <kc-heatmap
+        [rows]="empty() ? [] : heatmapStatus.rows"
+        [columns]="heatmapStatus.columns"
+        [data]="heatmapStatus.data"
+        [categories]="heatmapCategories"
+        [rowGroups]="heatmapStatus.rowGroups"
+        [details]="heatmapStatus.details"
+        [today]="heatmapStatus.today"
+        [partialFrom]="heatmapStatus.partialFrom"
+        rowTotals
+        columnTotals
+        [showTable]="showTable()"
+        [loading]="loading()"
+        rowHeader="Estación"
+        label="Cuadre diario"
+        (cellClick)="onHeatmapClick($event)"
+      />
+    </section>
+    <div class="grid">
+      <section class="card">
+        <h2>Trámites por hora</h2>
+        <p class="hint">
+          Hora × día de la semana en un teléfono: celdas de 22 px (<code>cellSize</code>), la matriz
+          se desplaza de lado y la columna del día queda fija; los totales por columna muestran la
+          hora pico.
+        </p>
+        <div class="phone-frame">
+          <kc-heatmap
+            [rows]="empty() ? [] : heatmapHours.rows"
+            [columns]="heatmapHours.columns"
+            [data]="heatmapHours.data"
+            columnTotals
+            [cellSize]="22"
+            [showTable]="showTable()"
+            [loading]="loading()"
+            rowHeader="Día"
+            label="Trámites por hora y día"
+            (cellClick)="onHeatmapClick($event)"
+          />
+        </div>
+      </section>
+      <section class="card">
+        <h2>Actas devueltas por oficina</h2>
+        <p class="hint">
+          Porcentaje de devolución por oficina y semana, ordenadas por total
+          (<code>rowSort="total-desc"</code>). Las celdas con menos de 30 actas
+          (<code>minCount</code>) salen rayadas y el tooltip avisa de la muestra; los nombres largos
+          se parten (<code>wrap</code>).
+        </p>
+        <kc-heatmap
+          [rows]="empty() ? [] : heatmapReturns.rows"
+          [columns]="heatmapReturns.columns"
+          [data]="heatmapReturns.data"
+          [counts]="heatmapReturns.counts"
+          [minCount]="heatmapReturns.minCount"
+          [valueFormat]="percentPoints"
+          rowSort="total-desc"
+          totals="mean"
+          rowTotals
+          wrap
+          [showTable]="showTable()"
+          [loading]="loading()"
+          rowHeader="Oficina"
+          label="Actas devueltas por oficina"
+          (cellClick)="onHeatmapClick($event)"
+        />
+      </section>
+    </div>
+  </section>
 </main>
 
 <footer class="status" aria-live="polite">
@@ -1283,6 +1363,7 @@
     mapa, una fila de las listas o de la tabla o un día del calendario para ver el evento
     <code>barClick</code> / <code>pointClick</code> / <code>ringClick</code> /
     <code>regionClick</code> / <code>itemClick</code> / <code>rowClick</code> /
-    <code>dayClick</code> / <code>stepClick</code> (cascada y embudo) / <code>gaugeClick</code>.
+    <code>dayClick</code> / <code>stepClick</code> (cascada y embudo) / <code>gaugeClick</code> /
+    <code>cellClick</code> (matriz).
   }
 </footer>

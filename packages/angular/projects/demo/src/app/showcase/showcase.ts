@@ -46,6 +46,8 @@ import {
   DataTableExportEvent,
   KcGaugeChart,
   type GaugeClickEvent,
+  KcHeatmap,
+  type HeatmapCellEvent,
   ChartAnnotation,
   KcCellTpl,
   KcCenterTpl,
@@ -119,6 +121,10 @@ import {
   CUSTOM_COLUMNS,
   CUSTOM_ROWS,
   CHANNEL_BY_DAY,
+  HEATMAP_CATEGORIES,
+  HEATMAP_HOURS,
+  HEATMAP_RETURNS,
+  HEATMAP_STATUS,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
@@ -140,6 +146,8 @@ const ARRIVAL_DELAY = 800;
 const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
 /** Whole percent for the custom tooltip and legend of the «Personalizada» card. */
 const SHARE = new Intl.NumberFormat('es-VE', { style: 'percent', maximumFractionDigits: 0 });
+/** Percentage points already in 0–100 (returns matrix). */
+const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
 
 @Component({
   selector: 'app-showcase',
@@ -164,6 +172,7 @@ const SHARE = new Intl.NumberFormat('es-VE', { style: 'percent', maximumFraction
     KcFunnelChart,
     KcGaugeChart,
     KcScatterChart,
+    KcHeatmap,
     KcCellTpl,
     KcHeaderTpl,
     KcToolbarTpl,
@@ -281,6 +290,13 @@ export class Showcase {
   protected readonly channelByDay = CHANNEL_BY_DAY;
   /** What the consumer's own buttons of the «Personalizada» card did last. */
   protected readonly customAction = signal('ninguna todavía');
+  // 0.20: heatmap
+  protected readonly heatmapCategories = HEATMAP_CATEGORIES;
+  protected readonly heatmapStatus = HEATMAP_STATUS;
+  protected readonly heatmapHours = HEATMAP_HOURS;
+  protected readonly heatmapReturns = HEATMAP_RETURNS;
+  /** Percentage points of the returns matrix (`12%`), not a proportion. */
+  protected readonly percentPoints = (value: number) => `${PERCENT_POINTS.format(value)}%`;
 
   /** Map data: starts EMPTY (all grey) and grows while the arrival simulation runs. */
   protected readonly mapData = signal<MapDatum[]>([]);
@@ -480,6 +496,15 @@ export class Showcase {
       category: String(item['office']),
       series: 'Oficina',
       value: Number(item['records']),
+    });
+  }
+
+  /** A cell of the balance matrix: `Estación 4 · 8 dic` and the category it shows. */
+  protected onHeatmapClick({ rowLabel, colLabel, category, value }: HeatmapCellEvent): void {
+    this.lastClick.set({
+      category: `${rowLabel} · ${colLabel}`,
+      series: 'Cuadre',
+      value: category?.label ?? value ?? 'sin dato',
     });
   }
 

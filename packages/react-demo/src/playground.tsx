@@ -16,6 +16,7 @@ import { WaterfallSandbox } from './playground/sandboxes/waterfall';
 import { FunnelSandbox } from './playground/sandboxes/funnel';
 import { GaugeSandbox } from './playground/sandboxes/gauge';
 import { ScatterSandbox } from './playground/sandboxes/scatter';
+import { HeatmapSandbox } from './playground/sandboxes/heatmap';
 import { CustomSandbox } from './playground/sandboxes/custom';
 import { ThemePanel } from './playground/theme-panel';
 import './playground.css';
@@ -37,6 +38,7 @@ const SANDBOXES: Record<ChartId, ComponentType> = {
   funnel: FunnelSandbox,
   gauge: GaugeSandbox,
   scatter: ScatterSandbox,
+  heatmap: HeatmapSandbox,
   custom: CustomSandbox,
   theme: ThemePanel,
 };

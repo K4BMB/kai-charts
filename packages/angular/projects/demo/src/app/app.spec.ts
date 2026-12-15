@@ -23,7 +23,7 @@ describe('App', () => {
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the thirteen blocks', async () => {
+  it('renders every showcase chart inside the fourteen blocks', async () => {
     await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
     const fixture = TestBed.createComponent(Showcase);
     await fixture.whenStable();
@@ -45,6 +45,7 @@ describe('Showcase', () => {
       'Tablas en el teléfono y en Excel',
       'Temas',
       'Medidor',
+      'Matriz',
     ]);
     expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(11);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(9);
@@ -180,6 +181,36 @@ describe('Showcase', () => {
     expect(custom.querySelector('kc-ring-chart .custom-center__label')?.textContent?.trim()).toBe(
       'Saldo del mes',
     );
+    // 0.20 «Matriz»: three heatmaps; the balance card has 48 cells, one of them «!» with its
+    // detail, two groups, today and partial on the last day; the hours card scrolls inside the
+    // phone frame; the returns card hatches its two low-count cells.
+    const heatmaps = compiled.querySelectorAll('kc-heatmap');
+    expect(heatmaps).toHaveLength(3);
+    const balance = heatmaps[0];
+    expect(balance.querySelectorAll('.kc-heatmap__cell')).toHaveLength(48);
+    const alerts = Array.from(balance.querySelectorAll('.kc-heatmap__cell')).filter(
+      (cell) => cell.textContent?.trim() === '!',
+    );
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].getAttribute('aria-label')).toBe(
+      'Estación 4 · 8 dic = Descuadre. Faltan 7 trámites',
+    );
+    expect(balance.querySelectorAll('.kc-heatmap__group th')).toHaveLength(2);
+    expect(balance.querySelectorAll('.kc-heatmap__cell--today')).toHaveLength(6);
+    expect(balance.querySelectorAll('.kc-heatmap__cell--partial')).toHaveLength(6);
+    expect(balance.querySelectorAll('[data-kc-part="row-total"]')).toHaveLength(6);
+    expect(balance.querySelectorAll('[data-kc-part="column-total"]')).toHaveLength(8);
+    const hours = compiled.querySelector('.phone-frame kc-heatmap')!;
+    expect(hours.querySelectorAll('.kc-heatmap__cell')).toHaveLength(7 * 24);
+    expect(hours.querySelectorAll('[data-kc-part="column-total"]')).toHaveLength(24);
+    expect(hours.querySelector('.kc-plot')?.getAttribute('style')).toContain(
+      '--kc-heatmap-cell: 22px',
+    );
+    const returns = heatmaps[2];
+    expect(returns.classList).toContain('kc-heatmap--wrap');
+    expect(returns.querySelectorAll('.kc-heatmap__cell--low')).toHaveLength(2);
+    expect(returns.querySelectorAll('[data-kc-part="row-header"]')).toHaveLength(12);
+    expect(returns.querySelector('.kc-heatmap__gradient')?.textContent).toContain('%');
     const catalogMap = compiled.querySelectorAll('kc-venezuela-map')[1];
     expect(catalogMap.querySelector('.kc-map__legend-empty')?.textContent?.trim()).toBe(
       'Sin datos: 19 de 26',
@@ -267,6 +298,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(6);
+    expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(3);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -288,6 +320,21 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(6);
+    expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(3);
+  });
+
+  it('reports cellClick of the balance matrix in the footer', async () => {
+    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
+    const fixture = TestBed.createComponent(Showcase);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    compiled
+      .querySelector<HTMLButtonElement>('kc-heatmap .kc-heatmap__cell[data-row="3"][data-col="1"]')!
+      .click();
+    await fixture.whenStable();
+    expect(compiled.querySelector('footer.status')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Último clic: Estación 4 · 8 dic · Cuadre = Descuadre',
+    );
   });
 });
 
@@ -309,6 +356,7 @@ describe('Playground', () => {
     funnel: 'kc-funnel-chart',
     gauge: 'kc-gauge-chart',
     scatter: 'kc-scatter-chart',
+    heatmap: 'kc-heatmap',
     custom: 'kc-data-table',
   };
 
@@ -334,10 +382,10 @@ describe('Playground', () => {
     expect(compiled.querySelector('code')?.textContent).toContain('<kc-bar-chart');
   });
 
-  it('shows the eighteen chips and marks the active one', async () => {
+  it('shows the nineteen chips and marks the active one', async () => {
     const { compiled } = await create('ring');
     const chips = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.chart-picker .chip'));
-    expect(chips).toHaveLength(18);
+    expect(chips).toHaveLength(19);
     expect(chips.map((c) => c.textContent?.trim())).toEqual([
       'Barras',
       'Líneas',
@@ -355,10 +403,12 @@ describe('Playground', () => {
       'Embudo',
       'Medidor',
       'Dispersión',
+      'Matriz',
       'Personalizada',
       'Tema',
     ]);
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/scatter');
+    expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/heatmap');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/custom');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/theme');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/map');
@@ -454,6 +504,38 @@ describe('Playground', () => {
     await fixture.whenStable();
     expect(chart.querySelectorAll('[data-kc-part="median"]')).toHaveLength(0);
     expect(code()).not.toContain('showMedian');
+  });
+
+  it('draws the balance matrix in the heatmap sandbox, switches scale and reports cellClick', async () => {
+    const { fixture, compiled } = await create('heatmap');
+    const chart = () => compiled.querySelector('.stage kc-heatmap')!;
+    expect(chart().querySelectorAll('.kc-heatmap__cell')).toHaveLength(48);
+    expect(chart().querySelectorAll('.kc-heatmap__group th')).toHaveLength(2);
+    expect(chart().querySelectorAll('.kc-heatmap__legend-item')).toHaveLength(5);
+    const code = () => compiled.querySelector('.panel pre code')?.textContent ?? '';
+    expect(code()).toContain('[categories]="categories"');
+    expect(code()).toContain('[today]="7"');
+    expect(code()).toContain('const categories: HeatmapCategory[]');
+
+    chart()
+      .querySelector<HTMLButtonElement>('.kc-heatmap__cell[data-row="3"][data-col="1"]')!
+      .click();
+    await fixture.whenStable();
+    const status = () => compiled.querySelector('.status')?.textContent?.replace(/\s+/g, ' ');
+    expect(status()).toContain('Último evento: cellClick · Estación 4 · 8 dic · Descuadre');
+
+    const scale = Array.from(compiled.querySelectorAll<HTMLSelectElement>('.panel select')).find(
+      (s) => s.value === 'categorical',
+    )!;
+    scale.value = 'sequential';
+    scale.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    expect(chart().querySelectorAll('.kc-heatmap__cell')).toHaveLength(12 * 8);
+    expect(chart().querySelectorAll('.kc-heatmap__cell--low')).toHaveLength(2);
+    expect(chart().querySelector('.kc-heatmap__gradient')).not.toBeNull();
+    expect(code()).toContain('scale="sequential"');
+    expect(code()).toContain('[minCount]="30"');
+    expect(code()).toContain('rowSort="total-desc"');
   });
 
   it('toggles each template of the custom sandbox and writes its ng-template', async () => {

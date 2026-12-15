@@ -6,6 +6,7 @@ import {
   FunnelChart,
   KaiChartsProvider,
   GaugeChart,
+  Heatmap,
   KpiCard,
   LineChart,
   MonthCalendar,
@@ -39,6 +40,7 @@ import {
   type TableRow,
   type WaterfallStepEvent,
   type GaugeBand,
+  type HeatmapCellEvent,
 } from 'kai-charts-react';
 import { KpiIcon } from './kpi-icon';
 import {
@@ -104,6 +106,10 @@ import {
   CUSTOM_TABLE_COLUMNS,
   CUSTOM_TABLE_ROWS,
   RECORDS_BY_REQUEST,
+  HEATMAP_HOURS,
+  HEATMAP_RETURNS,
+  HEATMAP_STATUS,
+  RETURN_PERCENT,
 } from './sample-data';
 import './showcase.css';
 
@@ -345,6 +351,12 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
       label: String(row['office']),
       source: 'Ver detalle',
       value: 'botón de la celda',
+    });
+  const onHeatmapClick = (e: HeatmapCellEvent) =>
+    setLastEvent({
+      label: `${e.rowLabel} · ${e.colLabel}`,
+      source: 'Matriz',
+      value: e.category ? e.category.label : (e.value ?? 'sin dato'),
     });
   const onExcelClick = () =>
     setLastEvent({ label: 'Descargar Excel', source: 'toolbar', value: 'botón de la app' });
@@ -1665,6 +1677,88 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             </section>
           </div>
         </section>
+
+        <section className="block">
+          <h2 className="block__title">Matriz</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Cuadre diario</h2>
+              <p className="hint">
+                Un color y un símbolo por estado (<code>categories</code>), las estaciones agrupadas
+                por jornada (<code>rowGroups</code>), el detalle de cada celda en el tooltip (
+                <code>details</code>), hoy resaltado y el último día parcial. Los totales cuentan
+                los descuadres por fila y por día; clic en una celda para ver{' '}
+                <code>onCellClick</code>.
+              </p>
+              <Heatmap
+                rows={empty ? [] : HEATMAP_STATUS.rows}
+                columns={empty ? [] : HEATMAP_STATUS.columns}
+                data={empty ? [] : HEATMAP_STATUS.data}
+                categories={HEATMAP_STATUS.categories}
+                rowGroups={HEATMAP_STATUS.rowGroups}
+                details={HEATMAP_STATUS.details}
+                today={HEATMAP_STATUS.today}
+                partialFrom={HEATMAP_STATUS.partialFrom}
+                rowTotals
+                columnTotals
+                showTable={showTable}
+                loading={loading}
+                label="Cuadre diario por estación"
+                rowHeader="Estación"
+                onCellClick={onHeatmapClick}
+              />
+            </section>
+            <section className="card">
+              <h2>Trámites por hora</h2>
+              <p className="hint">
+                Siete días por veinticuatro horas en celdas de 22 px (<code>cellSize</code>): el
+                pico de 9 a 12 salta a la vista y el domingo queda vacío. En el teléfono la matriz
+                se desliza de lado y la columna del día se queda quieta; el pie suma cada hora (
+                <code>columnTotals</code>).
+              </p>
+              <Heatmap
+                rows={empty ? [] : HEATMAP_HOURS.rows}
+                columns={empty ? [] : HEATMAP_HOURS.columns}
+                data={empty ? [] : HEATMAP_HOURS.data}
+                scale="sequential"
+                columnTotals
+                cellSize={22}
+                showTable={showTable}
+                loading={loading}
+                label="Trámites por hora y día de la semana"
+                rowHeader="Día"
+                onCellClick={onHeatmapClick}
+              />
+            </section>
+            <section className="card">
+              <h2>Actas devueltas por oficina</h2>
+              <p className="hint">
+                Porcentaje por oficina y semana, ordenadas de más a menos devoluciones (
+                <code>rowSort="total-desc"</code>). Con menos de 30 actas (<code>counts</code>,{' '}
+                <code>minCount</code>) la celda va rayada y el tooltip avisa «poca muestra»; los
+                nombres largos se parten en dos líneas (<code>wrap</code>).
+              </p>
+              <Heatmap
+                rows={empty ? [] : HEATMAP_RETURNS.rows}
+                columns={empty ? [] : HEATMAP_RETURNS.columns}
+                data={empty ? [] : HEATMAP_RETURNS.data}
+                counts={HEATMAP_RETURNS.counts}
+                minCount={HEATMAP_RETURNS.minCount}
+                scale="sequential"
+                valueFormat={RETURN_PERCENT}
+                rowSort="total-desc"
+                totals="mean"
+                rowTotals
+                wrap
+                showTable={showTable}
+                loading={loading}
+                label="Actas devueltas por oficina y semana"
+                rowHeader="Oficina"
+                onCellClick={onHeatmapClick}
+              />
+            </section>
+          </div>
+        </section>
       </main>
 
       <footer className="status" aria-live="polite">
@@ -1677,7 +1771,8 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
             Haz clic (o Enter/Espacio con el teclado) sobre una barra, un punto, un estado, un
             anillo, una fila o un día para ver los eventos <code>onBarClick</code> /{' '}
             <code>onPointClick</code> / <code>onRegionClick</code> / <code>onItemClick</code> /{' '}
-            <code>onRowClick</code> / <code>onDayClick</code> / <code>onStepClick</code>.
+            <code>onRowClick</code> / <code>onDayClick</code> / <code>onStepClick</code> /{' '}
+            <code>onCellClick</code>.
           </>
         )}
       </footer>

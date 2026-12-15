@@ -1,0 +1,207 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Datos</h2>
+      <label class="field wide">
+        Escala (scale)
+        <select [value]="scale()" (change)="setScale(text($event))">
+          <option value="categorical">Categórica (semáforo)</option>
+          <option value="sequential">Secuencial (degradado)</option>
+          <option value="diverging">Divergente (centro en 0)</option>
+        </select>
+      </label>
+      <label class="field">
+        Columnas (una por línea)
+        <textarea
+          rows="4"
+          [value]="columnsText()"
+          (input)="columnsText.set(text($event))"
+        ></textarea>
+      </label>
+      <app-rows-editor
+        [columns]="editorColumns()"
+        [(rows)]="rows"
+        [json]="json()"
+        [newRow]="newRow"
+      />
+      <p class="hint">
+        @if (scale() === 'categorical') {
+          Cada celda es una categoría: 0 Cuadra, 1 Descuadre, 2 Sin cierre, 3 Sin actividad. El
+          detalle de la Estación 4 el 8 dic viene del ejemplo (<code>details</code>).
+        } @else {
+          Cada celda es un valor; el degradado va del mínimo al máximo de la matriz. Con
+          <code>minCount</code>, las muestras del ejemplo (<code>counts</code>) rayan las celdas con
+          pocas actas.
+        }
+      </p>
+    </section>
+
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="cellLabel()"
+            [disabled]="scale() === 'categorical'"
+            (change)="cellLabel.set(!cellLabel())"
+          />
+          Valor en la celda (cellLabel)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="rowTotals()" (change)="rowTotals.set(!rowTotals())" />
+          Totales por fila (rowTotals)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="columnTotals()"
+            (change)="columnTotals.set(!columnTotals())"
+          />
+          Totales por columna (columnTotals)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="grouped()"
+            [disabled]="scale() !== 'categorical'"
+            (change)="grouped.set(!grouped())"
+          />
+          Grupos de filas (rowGroups)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="showLegend()"
+            (change)="showLegend.set(!showLegend())"
+          />
+          Leyenda (showLegend)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
+          Tabla espejo (showTable)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="wrap()" (change)="wrap.set(!wrap())" /> Nombres largos
+          en dos líneas (wrap)</label
+        >
+        <label class="field">
+          Columna de hoy (today)
+          <input
+            type="number"
+            min="0"
+            placeholder="Ninguna"
+            [value]="today() ?? ''"
+            (input)="setOptionalNumber(today, $event)"
+          />
+        </label>
+        <label class="field">
+          Parcial desde (partialFrom)
+          <input
+            type="number"
+            min="0"
+            placeholder="Ninguna"
+            [value]="partialFrom() ?? ''"
+            (input)="setOptionalNumber(partialFrom, $event)"
+          />
+        </label>
+        <label class="field">
+          Muestra mínima (minCount)
+          <input
+            type="number"
+            min="0"
+            placeholder="Sin umbral"
+            [disabled]="scale() === 'categorical'"
+            [value]="minCount() ?? ''"
+            (input)="setOptionalNumber(minCount, $event)"
+          />
+        </label>
+        <label class="field">
+          Orden de filas (rowSort)
+          <select [value]="rowSort()" (change)="rowSort.set($any(text($event)))">
+            <option value="none">Como llegan</option>
+            <option value="total-desc">Mayor total primero</option>
+            <option value="label">Alfabético</option>
+          </select>
+        </label>
+        <label
+          appRange
+          text="Celda (cellSize)"
+          unit="px"
+          min="0"
+          max="48"
+          step="2"
+          auto
+          class="wide"
+          [(value)]="cellSize"
+        ></label>
+        <label class="field">
+          Cabecera de las filas (rowHeader)
+          <input type="text" [value]="rowHeader()" (input)="rowHeader.set(text($event))" />
+        </label>
+        <label class="field">
+          Tooltip (tooltipTheme)
+          <select [value]="tooltipTheme()" (change)="tooltipTheme.set($any(text($event)))">
+            <option value="dark">Oscuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
+          Cargando</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin
+          datos</label
+        >
+        <label class="field wide">
+          Etiqueta accesible (label)
+          <input type="text" [value]="label()" (input)="label.set(text($event))" />
+        </label>
+        <app-format-fields [(locale)]="locale" [showFormat]="false" />
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-heatmap
+        [rows]="rowLabels()"
+        [columns]="columns()"
+        [data]="data()"
+        [scale]="scale()"
+        [categories]="categories()"
+        [valueFormat]="valueFormat()"
+        [cellLabel]="cellLabel()"
+        [rowTotals]="rowTotals()"
+        [columnTotals]="columnTotals()"
+        [rowGroups]="rowGroups()"
+        [details]="details()"
+        [today]="today()"
+        [partialFrom]="partialFrom()"
+        [counts]="counts()"
+        [minCount]="minCount()"
+        [rowSort]="rowSort()"
+        [wrap]="wrap()"
+        [cellSize]="cellSize() || undefined"
+        [showLegend]="showLegend()"
+        [showTable]="showTable()"
+        [rowHeader]="rowHeader()"
+        [tooltipTheme]="tooltipTheme()"
+        [loading]="loading()"
+        [label]="label()"
+        [locale]="locale()"
+        (cellClick)="onCellClick($event)"
+      />
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Edita las filas y columnas del panel y la matriz se actualiza al instante. Clic en una celda
+      (o Tab, flechas y Enter con el teclado) para ver <code>cellClick</code>.
+    </p>
+  </div>
+</div>

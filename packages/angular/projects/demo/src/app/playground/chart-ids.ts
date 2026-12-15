@@ -16,6 +16,7 @@ export const CHART_IDS = [
   'funnel',
   'gauge',
   'scatter',
+  'heatmap',
   'custom',
   'theme',
 ] as const;
@@ -45,6 +46,7 @@ export const CHARTS: readonly ChartEntry[] = [
   { id: 'funnel', label: 'Embudo' },
   { id: 'gauge', label: 'Medidor' },
   { id: 'scatter', label: 'Dispersión' },
+  { id: 'heatmap', label: 'Matriz' },
   { id: 'custom', label: 'Personalizada' },
   { id: 'theme', label: 'Tema' },
 ];

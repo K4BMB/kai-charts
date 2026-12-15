@@ -9,6 +9,8 @@ import type {
   FunnelStep,
   GaugeBand,
   GaugeTarget,
+  HeatmapCategory,
+  HeatmapRowGroup,
   MapDatum,
   PeriodValue,
   ProgressItem,
@@ -1103,3 +1105,120 @@ export const CUSTOM_TABLE_ROWS: DataTableRow[] = [
   { id: 'c-04', office: 'Sucre', records: 720, progress: 39.4 },
   { id: 'c-05', office: 'Libertador', records: 905, progress: 71.2 },
 ];
+
+// ---- 0.20: heatmap (C10 / R14) ------------------------------------------------------------------
+
+/** A matrix sample: rows × columns with its values (`[row][col]`, `null` = no data). */
+export interface MatrixSample {
+  rows: string[];
+  columns: string[];
+  data: (number | null)[][];
+}
+
+/** Categories of the daily balance: the value in `data` → label, tone and symbol. */
+export const HEATMAP_STATUS_CATEGORIES: HeatmapCategory[] = [
+  { value: 0, label: 'Cuadra', tone: 'success', symbol: '✓' },
+  { value: 1, label: 'Descuadre', tone: 'danger', symbol: '!' },
+  { value: 2, label: 'Sin cierre', tone: 'warning' },
+  { value: 3, label: 'Sin actividad', tone: 'neutral' },
+];
+
+const HEATMAP_DAYS = ['7 dic', '8 dic', '9 dic', '10 dic', '11 dic', '12 dic', '13 dic', '14 dic'];
+const HEATMAP_STATIONS = [
+  'Estación 1',
+  'Estación 2',
+  'Estación 3',
+  'Estación 4',
+  'Estación 5',
+  'Estación 6',
+];
+
+/**
+ * Daily balance of six service points over eight days (C10): two journeys, one «Descuadre»
+ * (Estación 4, 8 dic, with its detail), one «Sin cierre» (Estación 6, 12 dic) and «Sin
+ * actividad» on the three days before Jornada Sur starts. The last day is today and partial.
+ */
+export const HEATMAP_STATUS: MatrixSample & {
+  categories: HeatmapCategory[];
+  rowGroups: HeatmapRowGroup[];
+  details: (string | null)[][];
+  today: number;
+  partialFrom: number;
+} = {
+  rows: HEATMAP_STATIONS,
+  columns: HEATMAP_DAYS,
+  data: HEATMAP_STATIONS.map((_, r) =>
+    HEATMAP_DAYS.map((_, c) =>
+      r >= 4 && c < 3 ? 3 : r === 3 && c === 1 ? 1 : r === 5 && c === 5 ? 2 : 0,
+    ),
+  ),
+  categories: HEATMAP_STATUS_CATEGORIES,
+  rowGroups: [
+    { label: 'Jornada Norte', rows: 4 },
+    { label: 'Jornada Sur', rows: 2 },
+  ],
+  details: HEATMAP_STATIONS.map((_, r) =>
+    HEATMAP_DAYS.map((_, c) => (r === 3 && c === 1 ? 'Faltan 7 trámites' : null)),
+  ),
+  today: 7,
+  partialFrom: 7,
+};
+
+const WEEKDAYS_SHORT = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+
+/** Deterministic procedures of an hour: a bell around 10:30 (peak 9–12), nothing at night. */
+function proceduresAtHour(day: number, hour: number): number {
+  if (day === 6 || hour < 7 || hour > 18) return 0;
+  const distance = Math.abs(hour - 10.5);
+  const bell = Math.exp(-(distance * distance) / 8);
+  const dayFactor = [1, 0.95, 0.9, 0.85, 0.8, 0.45][day];
+  const noise = ((day * 7 + hour * 13) % 11) - 5;
+  return Math.max(0, Math.min(120, Math.round(118 * bell * dayFactor + noise)));
+}
+
+/** Procedures per hour and weekday (7 rows × 24 columns): the peak is 9–12, Sunday is closed. */
+export const HEATMAP_HOURS: MatrixSample = {
+  rows: WEEKDAYS_SHORT,
+  columns: Array.from({ length: 24 }, (_, h) => String(h)),
+  data: WEEKDAYS_SHORT.map((_, d) => Array.from({ length: 24 }, (_, h) => proceduresAtHour(d, h))),
+};
+
+const RETURN_OFFICES = [
+  'Oficina Chacao',
+  'Oficina Baruta',
+  'Oficina El Hatillo',
+  'Oficina Sucre',
+  'Oficina Libertador',
+  'Oficina Guaicaipuro',
+  'Oficina Los Salias',
+  'Oficina Carrizal',
+  'Oficina Plaza',
+  'Oficina Zamora',
+  'Oficina Cristóbal Rojas',
+  'Oficina Urdaneta',
+];
+const RETURN_WEEKS = ['S45', 'S46', 'S47', 'S48', 'S49', 'S50', 'S51', 'S52'];
+
+/** Deterministic return rate (0–25 %) and sample size (0–500) of an office in a week. */
+const returnRate = (o: number, w: number) => (o * 5 + w * 3 + ((o * w) % 7) * 2) % 26;
+const returnCount = (o: number, w: number) => (o * 83 + w * 47 + ((o + w) % 5) * 60) % 501;
+
+/**
+ * Returned records per office and week, in percent, with the sample size of each cell
+ * (`counts`): two cells have n = 2 and read as low sample under `minCount` 30 (R14).
+ */
+export const HEATMAP_RETURNS: MatrixSample & { counts: number[][]; minCount: number } = {
+  rows: RETURN_OFFICES,
+  columns: RETURN_WEEKS,
+  data: RETURN_OFFICES.map((_, o) => RETURN_WEEKS.map((_, w) => returnRate(o, w))),
+  counts: RETURN_OFFICES.map((_, o) =>
+    RETURN_WEEKS.map((_, w) =>
+      (o === 2 && w === 1) || (o === 9 && w === 6) ? 2 : Math.max(30, returnCount(o, w)),
+    ),
+  ),
+  minCount: 30,
+};
+
+/** Percent with no decimals for the return-rate heatmap (values are already 0–100). */
+export const RETURN_PERCENT = (value: number) =>
+  `${new Intl.NumberFormat('es-VE').format(value)} %`;

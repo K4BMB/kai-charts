@@ -16,6 +16,7 @@ export const CHARTS = [
   { id: 'funnel', label: 'Embudo' },
   { id: 'gauge', label: 'Medidor' },
   { id: 'scatter', label: 'Dispersión' },
+  { id: 'heatmap', label: 'Matriz' },
   { id: 'custom', label: 'Personalizada' },
   { id: 'theme', label: 'Tema' },
 ] as const;

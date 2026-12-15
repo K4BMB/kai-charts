@@ -24,6 +24,8 @@ import {
   toIsoDate,
   GaugeBand,
   GaugeTarget,
+  HeatmapCategory,
+  HeatmapRowGroup,
   type ChartAnnotation,
 } from 'kai-charts';
 
@@ -1084,3 +1086,102 @@ export const CHANNEL_BY_DAY: BarSample = {
     { name: 'Ciudadano', data: [3, 5, 2, 4, 3] },
   ],
 };
+
+// ---- 0.20: heatmap (C10 / R14) ---------------------------------------------------------------
+
+export interface HeatmapSample {
+  rows: string[];
+  columns: string[];
+  data: (number | null)[][];
+}
+
+/** Traffic-light categories of the daily balance: a symbol per category reads without color. */
+export const HEATMAP_CATEGORIES: HeatmapCategory[] = [
+  { value: 0, label: 'Cuadra', tone: 'success', symbol: '✓' },
+  { value: 1, label: 'Descuadre', tone: 'danger', symbol: '!' },
+  { value: 2, label: 'Sin cierre', tone: 'warning' },
+  { value: 3, label: 'Sin actividad', tone: 'neutral' },
+];
+
+/**
+ * Daily balance of six service points over eight days (C10): two journeys, one unbalanced day
+ * with its detail, one day without closing, and the south journey starting on the fourth day.
+ * The last day is today and still partial.
+ */
+export const HEATMAP_STATUS: HeatmapSample & {
+  details: (string | null)[][];
+  rowGroups: HeatmapRowGroup[];
+  today: number;
+  partialFrom: number;
+} = (() => {
+  const columns = ['7 dic', '8 dic', '9 dic', '10 dic', '11 dic', '12 dic', '13 dic', '14 dic'];
+  const rows = Array.from({ length: 6 }, (_, i) => `Estación ${i + 1}`);
+  const data = rows.map((_, r) =>
+    columns.map((_, c) =>
+      r >= 4 && c < 3 ? 3 : r === 3 && c === 1 ? 1 : r === 5 && c === 5 ? 2 : 0,
+    ),
+  );
+  const details = data.map((row) => row.map(() => null as string | null));
+  details[3][1] = 'Faltan 7 trámites';
+  return {
+    rows,
+    columns,
+    data,
+    details,
+    rowGroups: [
+      { label: 'Jornada Norte', rows: 4 },
+      { label: 'Jornada Sur', rows: 2 },
+    ],
+    today: 7,
+    partialFrom: 7,
+  };
+})();
+
+/**
+ * Procedures per hour and weekday: a morning peak (9–12), a lighter Saturday and an idle
+ * Sunday. 7 rows × 24 columns, to be read on a phone with the day column fixed.
+ */
+export const HEATMAP_HOURS: HeatmapSample = (() => {
+  const rows = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+  const columns = Array.from({ length: 24 }, (_, h) => String(h));
+  const data = rows.map((_, d) =>
+    columns.map((_, h) => {
+      if (d === 6) return 0;
+      if (h < 7 || h > 19) return 0;
+      if (h > 17) return 4 + ((d * 5 + h) % 7);
+      const peak = h >= 9 && h <= 12;
+      const base = peak ? 82 : 28;
+      const value = base + ((d * 7 + h * 13) % (peak ? 39 : 36));
+      return d === 5 ? Math.round(value / 2) : value;
+    }),
+  );
+  return { rows, columns, data };
+})();
+
+/**
+ * Share of returned records per office and week (percentage points, 0–25) with the sample size
+ * of every cell: two cells have only two records, so they are hatched under `minCount` 30.
+ */
+export const HEATMAP_RETURNS: HeatmapSample & { counts: (number | null)[][]; minCount: number } =
+  (() => {
+    const rows = [
+      'Chacao',
+      'Baruta',
+      'El Hatillo',
+      'Sucre',
+      'Libertador',
+      'Guaicaipuro',
+      'Los Salias',
+      'Carrizal',
+      'Plaza',
+      'Zamora',
+      'Brión',
+      'Paz Castillo',
+    ];
+    const columns = Array.from({ length: 8 }, (_, i) => `Sem ${i + 1}`);
+    const data = rows.map((_, r) => columns.map((_, c) => (r * 37 + c * 53 + ((r * c) % 11)) % 26));
+    const counts = rows.map((_, r) => columns.map((_, c) => 60 + ((r * 131 + c * 71) % 440)));
+    counts[2][5] = 2;
+    counts[9][1] = 2;
+    return { rows, columns, data, counts, minCount: 30 };
+  })();
