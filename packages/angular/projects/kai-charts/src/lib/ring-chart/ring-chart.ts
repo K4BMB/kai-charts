@@ -19,6 +19,8 @@ import {
   computeRingLayout,
   createValueFormatter,
   describeTrend,
+  type RingLegendPosition,
+  type RingLineCap,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -27,6 +29,7 @@ import { ItemClickEvent } from '../core/events';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 import { KcTrendChip } from '../core/trend-chip';
+import { KcThemed } from '../core/themed';
 
 /** Default `valueFormat` of the ring chart: ratios shown as percentages (`0.917` → `91,7%`). */
 const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
@@ -42,6 +45,7 @@ const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractio
  */
 @Component({
   selector: 'kc-ring-chart',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcTooltip, KcTrendChip],
   templateUrl: './ring-chart.html',
   styles: `
@@ -49,7 +53,15 @@ const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractio
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'kc-chart kc-ring' },
+  host: {
+    class: 'kc-chart kc-ring',
+    '[class.kc-ring--partial]': 'layout().partial',
+    '[class.kc-ring--legend-right]': "legendPosition() === 'right'",
+    '[style.--kc-ring-line-cap]': "token('--kc-ring-line-cap', lineCap())",
+    '[style.--kc-ring-label-size]': "token('--kc-ring-label-size', centerLabelSize(), 'px')",
+    '[style.--kc-ring-value-size]': "token('--kc-ring-value-size', centerValueSize(), 'px')",
+    '[style.--kc-ring-value-color]': "token('--kc-ring-value-color', centerValueColor())",
+  },
 })
 export class KcRingChart {
   private readonly config = inject(KC_CONFIG);
@@ -77,6 +89,40 @@ export class KcRingChart {
   readonly invertTrend = input(false, { transform: booleanAttribute });
   /** Name and value per ring under the figure. */
   readonly showLegend = input(true, { transform: booleanAttribute });
+  /** `bottom` (default), `right` (a column beside the rings) or `none`. */
+  readonly legendPosition = input<RingLegendPosition>('bottom');
+  /** Where the rings start, degrees clockwise from the top (default `0`). */
+  readonly startAngle = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Where they end (default `startAngle + 360`); `-90` → `90` draws a half ring. */
+  readonly endAngle = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Track of every ring (default: the ring color at `trackOpacity`, or `--kc-ring-track`). */
+  readonly trackColor = input<string | undefined>(undefined);
+  /** Opacity of the track when it takes the ring color (default `0.14`). */
+  readonly trackOpacity = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Ends of the arcs (`--kc-ring-line-cap`; default `round`). */
+  readonly lineCap = input<RingLineCap | undefined>(undefined);
+  /** Font size of `centerLabel`, px (`--kc-ring-label-size`). */
+  readonly centerLabelSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of `centerValue`, px (`--kc-ring-value-size`; 1.5rem). */
+  readonly centerValueSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Color of `centerValue` (`--kc-ring-value-color`). */
+  readonly centerValueColor = input<string | undefined>(undefined);
+
+  private readonly themed = inject(KcThemed);
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
   /** `Intl.NumberFormat` options or a custom `(value) => string`; percent with 1 decimal by default. */
   readonly valueFormat = input<ValueFormat>(RING_FORMAT);
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */
@@ -107,9 +153,14 @@ export class KcRingChart {
       format: this.formatter(),
       thickness: this.thickness(),
       gap: this.gap(),
+      startAngle: this.startAngle(),
+      endAngle: this.endAngle(),
+      trackColor: this.trackColor(),
+      trackOpacity: this.trackOpacity(),
+      lineCap: this.lineCap(),
     }),
   );
-  protected readonly viewBox = computed(() => `0 0 ${this.size()} ${this.size()}`);
+  protected readonly viewBox = computed(() => this.layout().viewBox);
 
   protected readonly centerValueText = computed(() => {
     const value = this.centerValue();
@@ -128,12 +179,12 @@ export class KcRingChart {
   );
 
   protected showTooltip(ring: RingShape): void {
-    const { cx, cy } = this.layout();
+    const { cx, cy, viewBoxY } = this.layout();
     // The figure is at most `size` wide: scale the viewBox anchor to the rendered width.
     const k = Math.min(this.width(), this.size()) / this.size();
     this.tooltip.set({
       x: Math.round(cx * k * 100) / 100,
-      y: Math.round((cy - ring.r) * k * 100) / 100,
+      y: Math.round((cy - ring.r - viewBoxY) * k * 100) / 100,
       placement: 'top',
       title: ring.name,
       rows: [{ name: ring.name, value: ring.valueText, color: ring.color, active: true }],

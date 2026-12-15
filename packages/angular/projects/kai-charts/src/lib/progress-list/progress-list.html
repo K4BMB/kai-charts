@@ -5,6 +5,7 @@
 } @else {
   @for (row of rows(); track $index) {
     <li
+      data-kc-part="item"
       [class]="'kc-progress__item kc-tone--' + row.tone + ' kc-progress__item--clickable'"
       [style.--kc-row-color]="row.color"
       tabindex="0"
@@ -15,12 +16,13 @@
     >
       <div class="kc-progress__head">
         <span class="kc-progress__dot" aria-hidden="true"></span>
-        <span class="kc-progress__label">{{ row.label }}</span>
+        <span data-kc-part="label" class="kc-progress__label">{{ row.label }}</span>
         @if (showValues()) {
-          <span class="kc-progress__value">{{ row.valueText }}</span>
+          <span data-kc-part="value" class="kc-progress__value">{{ row.valueText }}</span>
         }
       </div>
       <div
+        data-kc-part="track"
         class="kc-progress__track"
         [class.kc-progress__track--target]="row.targetPercent !== undefined"
         role="progressbar"
@@ -29,9 +31,10 @@
         [attr.aria-valuenow]="row.value"
         [attr.aria-label]="row.ariaLabel"
       >
-        <div class="kc-progress__bar" [style.width.%]="row.percent"></div>
+        <div data-kc-part="bar" class="kc-progress__bar" [style.width.%]="row.percent"></div>
         @if (row.projectedPercent !== undefined) {
           <div
+            data-kc-part="projected"
             class="kc-progress__projected"
             [style.left.%]="row.percent"
             [style.width.%]="row.projectedWidth"
@@ -40,6 +43,7 @@
         }
         @if (row.targetPercent !== undefined) {
           <span
+            data-kc-part="target"
             class="kc-progress__target"
             [style.left.%]="row.targetPercent"
             [attr.title]="row.targetText"
@@ -47,7 +51,7 @@
         }
       </div>
       @if (row.caption) {
-        <div class="kc-progress__caption">{{ row.caption }}</div>
+        <div data-kc-part="caption" class="kc-progress__caption">{{ row.caption }}</div>
       }
     </li>
   }

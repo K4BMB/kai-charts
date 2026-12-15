@@ -27,6 +27,7 @@ import { KcChartTable } from '../core/chart-table';
 import { KC_CONFIG } from '../core/config';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
+import { KcThemed } from '../core/themed';
 
 /** Payload of `stepClick`. */
 export interface WaterfallStepEvent {
@@ -51,6 +52,7 @@ export interface WaterfallStepEvent {
  */
 @Component({
   selector: 'kc-waterfall-chart',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcChartTable, KcTooltip],
   templateUrl: './waterfall-chart.html',
   styles: `

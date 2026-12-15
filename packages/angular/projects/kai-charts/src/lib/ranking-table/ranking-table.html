@@ -13,16 +13,25 @@
     }
     <thead>
       <tr>
-        <th scope="col" class="kc-align--left">{{ entityHeader() }}</th>
+        <th scope="col" class="kc-align--left" data-kc-part="header-cell" data-kc-column="entity">
+          {{ entityHeader() }}
+        </th>
         @for (header of headers(); track header.key) {
           <th
             scope="col"
+            data-kc-part="header-cell"
+            [attr.data-kc-column]="header.key"
             [class]="'kc-align--' + header.align"
             [class.kc-ranking-table__sortable]="header.sortable"
             [attr.aria-sort]="ariaSort(header)"
           >
             @if (header.sortable) {
-              <button type="button" class="kc-ranking-table__sort-btn" (click)="sort(header)">
+              <button
+                type="button"
+                data-kc-part="sort-button"
+                class="kc-ranking-table__sort-btn"
+                (click)="sort(header)"
+              >
                 @if (header.sorted === 'desc') {
                   {{ header.header
                   }}<span class="kc-ranking-table__sort" aria-hidden="true">▾</span>
@@ -43,6 +52,7 @@
     <tbody>
       @for (row of model().rows; track row.id) {
         <tr
+          data-kc-part="row"
           class="kc-ranking-table__row kc-ranking-table__row--clickable"
           [class.kc-ranking-table__row--first]="row.rank === 1"
           [class.kc-ranking-table__row--active]="row.active"
@@ -54,10 +64,12 @@
           (keydown.enter)="activate(row, $event)"
           (keydown.space)="activate(row, $event)"
         >
-          <td class="kc-align--left">
+          <td class="kc-align--left" data-kc-part="cell" data-kc-column="entity">
             <div class="kc-ranking-table__entity">
               @if (showRank()) {
-                <span class="kc-ranking-table__rank" aria-hidden="true">{{ row.rank }}</span>
+                <span data-kc-part="rank" class="kc-ranking-table__rank" aria-hidden="true">{{
+                  row.rank
+                }}</span>
               }
               <div>
                 <div class="kc-ranking-table__label">{{ row.label }}</div>
@@ -68,11 +80,19 @@
             </div>
           </td>
           @for (cell of row.cells; track cell.key) {
-            <td [class]="'kc-align--' + cell.align">
-              <span class="kc-ranking-table__value">
+            <td
+              [class]="'kc-align--' + cell.align"
+              data-kc-part="cell"
+              [attr.data-kc-column]="cell.key"
+            >
+              <span data-kc-part="value" class="kc-ranking-table__value">
                 <span class="kc-ranking-table__text">{{ cell.text }}</span>
                 @if (cell.percent !== null) {
-                  <i class="kc-ranking-table__bar" [style.width.%]="cell.percent"></i>
+                  <i
+                    data-kc-part="bar"
+                    class="kc-ranking-table__bar"
+                    [style.width.%]="cell.percent"
+                  ></i>
                 }
               </span>
             </td>

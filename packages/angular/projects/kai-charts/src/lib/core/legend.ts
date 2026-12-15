@@ -19,6 +19,7 @@ import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
   encapsulation: ViewEncapsulation.None,
   template: `
     <ul
+      data-kc-part="legend"
       class="kc-legend"
       [class.kc-legend--top]="position() === 'top'"
       [class.kc-legend--start]="align() === 'start'"
@@ -30,6 +31,7 @@ import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
         <li>
           <button
             type="button"
+            data-kc-part="legend-item"
             class="kc-legend__item"
             [class.kc-legend__item--hidden]="item.hidden"
             [attr.aria-pressed]="interactive() && !item.info ? !item.hidden : null"
@@ -37,6 +39,7 @@ import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
             (click)="toggle.emit($index)"
           >
             <span
+              data-kc-part="legend-marker"
               class="kc-legend__swatch"
               [class.kc-legend__swatch--tick]="item.shape === 'tick'"
               [class.kc-legend__swatch--diamond]="item.shape === 'diamond'"

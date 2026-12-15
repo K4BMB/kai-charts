@@ -3,6 +3,7 @@
     @for (chip of chips(); track chip.preset) {
       <button
         type="button"
+        data-kc-part="chip"
         class="kc-period__chip"
         [class.kc-period__chip--active]="chip.preset === preset()"
         [attr.aria-pressed]="chip.preset === preset()"
@@ -15,15 +16,19 @@
   <div class="kc-period__nav">
     <button
       type="button"
+      data-kc-part="nav-button"
       class="kc-period__step"
       [attr.aria-label]="texts.previousPeriod"
       (click)="step(-1)"
     >
       ‹
     </button>
-    <span class="kc-period__label" aria-live="polite" [attr.title]="title()">{{ text() }}</span>
+    <span data-kc-part="label" class="kc-period__label" aria-live="polite" [attr.title]="title()">{{
+      text()
+    }}</span>
     <button
       type="button"
+      data-kc-part="nav-button"
       class="kc-period__step"
       [attr.aria-label]="texts.nextPeriod"
       (click)="step(1)"
@@ -34,7 +39,7 @@
 </div>
 @if (preset() === 'custom') {
   <div class="kc-period__custom">
-    <div class="kc-period__calendar">
+    <div data-kc-part="calendar" class="kc-period__calendar">
       <p class="kc-period__calendar-title">{{ texts.fromLabel }}</p>
       <kc-month-calendar
         [label]="texts.fromLabel"
@@ -50,7 +55,7 @@
         (monthChange)="fromMonth.set($event)"
       />
     </div>
-    <div class="kc-period__calendar">
+    <div data-kc-part="calendar" class="kc-period__calendar">
       <p class="kc-period__calendar-title">{{ texts.toLabel }}</p>
       <kc-month-calendar
         [label]="texts.toLabel"
@@ -69,5 +74,5 @@
   </div>
 }
 @if (error(); as message) {
-  <p class="kc-period__error" role="alert">{{ message }}</p>
+  <p data-kc-part="error" class="kc-period__error" role="alert">{{ message }}</p>
 }

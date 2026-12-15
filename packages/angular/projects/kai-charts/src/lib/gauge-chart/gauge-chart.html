@@ -1,0 +1,105 @@
+@if (loading()) {
+  <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
+} @else {
+  @let l = layout();
+  <div
+    data-kc-part="plot"
+    class="kc-gauge__figure"
+    [style.max-width.px]="l.size"
+    role="meter"
+    [attr.aria-label]="label() || null"
+    [attr.aria-valuemin]="min()"
+    [attr.aria-valuemax]="max()"
+    [attr.aria-valuenow]="l.ariaValueNow"
+    [attr.aria-valuetext]="l.ariaValueText"
+    tabindex="0"
+    (click)="activate()"
+    (keydown.enter)="activate($event)"
+    (keydown.space)="activate($event)"
+  >
+    <svg class="kc-svg kc-gauge__svg" [attr.viewBox]="l.viewBox" aria-hidden="true">
+      <path
+        data-kc-part="track"
+        class="kc-gauge__track"
+        [attr.d]="l.trackPath"
+        [style.stroke-width]="strokeWidth()"
+      />
+      @for (band of l.bands; track band.key) {
+        <path
+          data-kc-part="band"
+          class="kc-gauge__band"
+          [class.kc-gauge__band--active]="band.active"
+          [attr.d]="band.path"
+          [attr.stroke-width]="l.bandWidth"
+          [style.stroke]="band.color"
+        />
+      }
+      @if (l.valuePath) {
+        <path
+          data-kc-part="value-arc"
+          class="kc-gauge__value"
+          [attr.d]="l.valuePath"
+          [style.stroke-width]="strokeWidth()"
+          [style.stroke]="l.valueColor"
+        />
+      }
+      @if (l.target; as t) {
+        <line
+          data-kc-part="target"
+          class="kc-gauge__target"
+          [attr.x1]="t.x1"
+          [attr.y1]="t.y1"
+          [attr.x2]="t.x2"
+          [attr.y2]="t.y2"
+        />
+      }
+    </svg>
+    <div class="kc-gauge__center" [style.bottom.%]="l.centerBottom">
+      <span data-kc-part="center-value" class="kc-gauge__number" [style.font-size]="numberSize()">{{
+        l.valueText
+      }}</span>
+      @if (l.bandLabel) {
+        <div data-kc-part="band-label" class="kc-gauge__band-label">{{ l.bandLabel }}</div>
+      }
+    </div>
+  </div>
+  @if (caption()) {
+    <div data-kc-part="caption" class="kc-gauge__caption">{{ caption() }}</div>
+  }
+  @if (l.target; as t) {
+    <div data-kc-part="target-label" class="kc-gauge__target-label">
+      <i class="kc-gauge__target-key" aria-hidden="true"></i><span>{{ t.text }}</span>
+    </div>
+  }
+  @if (showTable()) {
+    <div class="kc-table-wrap" data-kc-part="mirror-table">
+      <table class="kc-table">
+        @if (label()) {
+          <caption>
+            {{
+              label()
+            }}
+          </caption>
+        }
+        <tbody>
+          <tr>
+            <th scope="row">{{ texts.valueHeader }}</th>
+            <td>{{ l.valueText }}</td>
+          </tr>
+          @if (l.bandLabel) {
+            <tr>
+              <th scope="row">{{ texts.bandLabel }}</th>
+              <td>{{ l.bandLabel }}</td>
+            </tr>
+          }
+          @if (l.target; as t) {
+            <tr>
+              <th scope="row">{{ texts.targetLabel }}</th>
+              <td>{{ t.text }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

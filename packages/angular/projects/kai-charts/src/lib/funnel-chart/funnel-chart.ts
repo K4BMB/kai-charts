@@ -29,6 +29,7 @@ import { ItemClickEvent } from '../core/events';
 import { observeFontSizes } from '../core/fonts';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
+import { KcThemed } from '../core/themed';
 
 const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
 
@@ -46,6 +47,7 @@ const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDig
  */
 @Component({
   selector: 'kc-funnel-chart',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcChartTable, KcTooltip],
   templateUrl: './funnel-chart.html',
   styles: `

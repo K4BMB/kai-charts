@@ -15,6 +15,7 @@ import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
 import { KcTooltip } from '../core/tooltip';
 import { KcRegionMapBase } from '../venezuela-map/region-map-base';
+import { KcThemed } from '../core/themed';
 
 /**
  * The Venezuela map one level down: **one state, filled in municipality by municipality**. Same
@@ -30,6 +31,7 @@ import { KcRegionMapBase } from '../venezuela-map/region-map-base';
  */
 @Component({
   selector: 'kc-state-map',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcChartTable, KcTooltip],
   templateUrl: '../venezuela-map/venezuela-map.html',
   styles: `

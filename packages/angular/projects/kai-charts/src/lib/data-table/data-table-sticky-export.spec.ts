@@ -42,10 +42,11 @@ describe('data table: fixed columns and export (R7, R8)', () => {
       const [first, second] = Array.from(host.querySelectorAll<HTMLElement>(selector));
       expect(first.classList.contains('kc-data-table__cell--sticky')).toBe(true);
       expect(first.classList.contains('kc-data-table__cell--sticky-last')).toBe(true);
-      expect(first.getAttribute('data-kc-part')).toBe('sticky-cell');
+      // data-kc-part is a list of parts, like the `part` attribute: match with ~=.
+      expect(first.getAttribute('data-kc-part')!.split(' ')).toContain('sticky-cell');
       expect(first.style.left).toBe('0px');
       expect(second.className).not.toContain('sticky');
-      expect(second.hasAttribute('data-kc-part')).toBe(false);
+      expect(second.getAttribute('data-kc-part')!.split(' ')).not.toContain('sticky-cell');
     }
     const scroll = host.querySelector<HTMLElement>('.kc-data-table__scroll')!;
     expect(scroll.style.getPropertyValue('scroll-padding-inline-start')).toBe('0px');
@@ -61,7 +62,7 @@ describe('data table: fixed columns and export (R7, R8)', () => {
   it('without stickyColumns nothing changes in the DOM', async () => {
     const host = (await mount({})).nativeElement as HTMLElement;
     expect(host.classList.contains('kc-data-table--sticky-columns')).toBe(false);
-    expect(host.querySelector('[data-kc-part]')).toBeNull();
+    expect(host.querySelector('[data-kc-part~="sticky-cell"]')).toBeNull();
     expect(host.querySelector('.kc-data-table__cell--sticky')).toBeNull();
     expect(host.querySelector('.kc-data-table__scroll')!.getAttribute('style')).toBeNull();
   });

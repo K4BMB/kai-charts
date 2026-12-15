@@ -2,32 +2,55 @@
   <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
 } @else {
   @let m = model();
-  @if (exportVisible()) {
-    <div class="kc-data-table__toolbar">
-      <button
-        type="button"
-        class="kc-data-table__export"
-        [disabled]="m.page.total === 0"
-        (click)="exportCsv()"
-      >
-        {{ exportLabel() }}
-      </button>
+  @if (exportVisible() || searchable()) {
+    <div
+      class="kc-data-table__toolbar"
+      [class.kc-data-table__toolbar--search]="searchable()"
+      data-kc-part="toolbar"
+    >
+      @if (searchable()) {
+        <input
+          type="search"
+          class="kc-data-table__search"
+          data-kc-part="search"
+          [value]="searchText()"
+          [attr.placeholder]="texts.searchPlaceholder"
+          [attr.aria-label]="texts.searchLabel"
+          (input)="setSearch($any($event.target).value)"
+          (keydown.escape)="clearSearch($event)"
+        />
+        <span class="kc-data-table__status" aria-live="polite">{{
+          m.search ? texts.searchResults(m.search.matched) : ''
+        }}</span>
+      }
+      @if (exportVisible()) {
+        <button
+          type="button"
+          class="kc-data-table__export"
+          data-kc-part="export-button"
+          [disabled]="m.page.total === 0"
+          (click)="exportCsv()"
+        >
+          {{ exportLabel() }}
+        </button>
+      }
     </div>
   }
   <div
     class="kc-data-table__scroll"
+    data-kc-part="scroll"
     [style.scroll-padding-inline-start.px]="stickyCount() ? sticky().width : null"
   >
     <table class="kc-data-table__table" [attr.aria-label]="caption() ? null : label() || null">
       @if (caption()) {
-        <caption>
+        <caption data-kc-part="caption">
           {{
             caption()
           }}
         </caption>
       }
       <thead>
-        <tr>
+        <tr data-kc-part="header-row">
           @for (header of m.headers; track header.key) {
             <th
               scope="col"
@@ -40,10 +63,18 @@
               [class.kc-data-table__cell--sticky]="$index < stickyCount()"
               [class.kc-data-table__cell--sticky-last]="$index === stickyCount() - 1"
               [style.left.px]="$index < stickyCount() ? (sticky().lefts[$index] ?? 0) : null"
-              [attr.data-kc-part]="$index < stickyCount() ? 'sticky-cell' : null"
+              [attr.data-kc-part]="
+                $index < stickyCount() ? 'header-cell sticky-cell' : 'header-cell'
+              "
+              [attr.data-kc-column]="header.key"
             >
               @if (sortable()) {
-                <button type="button" class="kc-data-table__sort" (click)="toggleSort(header)">
+                <button
+                  type="button"
+                  class="kc-data-table__sort"
+                  data-kc-part="sort-button"
+                  (click)="toggleSort(header)"
+                >
                   @if (header.sorted) {
                     {{ header.header
                     }}<span class="kc-data-table__sort-glyph" aria-hidden="true">{{
@@ -65,6 +96,7 @@
           <tr
             class="kc-data-table__row kc-data-table__row--clickable"
             tabindex="0"
+            data-kc-part="row"
             [attr.data-key]="row.key"
             (click)="activate(row)"
             (keydown.enter)="activate(row, $event)"
@@ -80,27 +112,86 @@
                 [class.kc-data-table__cell--sticky]="$index < stickyCount()"
                 [class.kc-data-table__cell--sticky-last]="$index === stickyCount() - 1"
                 [style.left.px]="$index < stickyCount() ? (sticky().lefts[$index] ?? 0) : null"
-                [attr.data-kc-part]="$index < stickyCount() ? 'sticky-cell' : null"
+                [attr.data-kc-part]="$index < stickyCount() ? 'cell sticky-cell' : 'cell'"
+                [attr.data-kc-column]="cell.key"
               >
                 @if (cell.badgeColor) {
-                  <span class="kc-data-table__badge" [style.--kc-badge-color]="cell.badgeColor">{{
-                    cell.text
-                  }}</span>
+                  <span
+                    class="kc-data-table__badge"
+                    data-kc-part="badge"
+                    [style.--kc-badge-color]="cell.badgeColor"
+                  >
+                    @if (cell.segments) {
+                      @for (segment of cell.segments; track $index) {
+                        @if (segment.match) {
+                          <mark class="kc-data-table__match" data-kc-part="match">{{
+                            segment.text
+                          }}</mark>
+                        } @else {
+                          <span>{{ segment.text }}</span>
+                        }
+                      }
+                    } @else {
+                      {{ cell.text }}
+                    }
+                  </span>
+                } @else if (cell.segments) {
+                  @for (segment of cell.segments; track $index) {
+                    @if (segment.match) {
+                      <mark class="kc-data-table__match" data-kc-part="match">{{
+                        segment.text
+                      }}</mark>
+                    } @else {
+                      <span>{{ segment.text }}</span>
+                    }
+                  }
                 } @else {
                   {{ cell.text }}
+                }
+                @if (cell.bar; as bar) {
+                  <span
+                    class="kc-data-table__cell-bar"
+                    [class.kc-data-table__cell-bar--hidden]="bar.hidden"
+                    data-kc-part="cell-bar"
+                    aria-hidden="true"
+                    [style.--kc-cell-bar-color]="bar.color"
+                  >
+                    @if (bar.ratio > 0 && !bar.hidden) {
+                      <span
+                        class="kc-data-table__cell-bar-fill"
+                        [style.width.%]="bar.ratio * 100"
+                      ></span>
+                    }
+                  </span>
                 }
               </td>
             }
           </tr>
         } @empty {
-          <tr class="kc-data-table__empty">
-            <td [attr.colspan]="m.headers.length || 1">{{ emptyLabel() }}</td>
-          </tr>
+          @if (m.search) {
+            <tr class="kc-data-table__empty kc-data-table__no-results" data-kc-part="no-results">
+              <td [attr.colspan]="m.headers.length || 1">
+                {{ texts.noResults(m.search.text) }}
+                <button
+                  type="button"
+                  class="kc-data-table__clear"
+                  data-kc-part="clear-search"
+                  (click)="clearSearch()"
+                >
+                  {{ texts.clearSearch }}
+                </button>
+              </td>
+            </tr>
+          } @else {
+            <tr class="kc-data-table__empty" data-kc-part="empty">
+              <td [attr.colspan]="m.headers.length || 1">{{ emptyLabel() }}</td>
+            </tr>
+          }
         }
       </tbody>
       @if (m.totals && m.rows.length) {
         <tfoot>
-          <tr class="kc-data-table__totals">
+          <tr class="kc-data-table__totals" data-kc-part="totals">
             @for (cell of m.totals; track cell.key) {
               <td
                 [class]="'kc-data-table__cell kc-align--' + cell.align"
@@ -110,7 +201,10 @@
                 [class.kc-data-table__cell--sticky]="$index < stickyCount()"
                 [class.kc-data-table__cell--sticky-last]="$index === stickyCount() - 1"
                 [style.left.px]="$index < stickyCount() ? (sticky().lefts[$index] ?? 0) : null"
-                [attr.data-kc-part]="$index < stickyCount() ? 'sticky-cell' : null"
+                [attr.data-kc-part]="
+                  $index < stickyCount() ? 'total-cell sticky-cell' : 'total-cell'
+                "
+                [attr.data-kc-column]="cell.key"
               >
                 {{ cell.text }}
               </td>
@@ -121,22 +215,30 @@
     </table>
   </div>
   @if (showPager()) {
-    <nav class="kc-data-table__pager" [attr.aria-label]="texts.paginationLabel">
+    <nav
+      class="kc-data-table__pager"
+      data-kc-part="pager"
+      [attr.aria-label]="texts.paginationLabel"
+    >
       <button
         type="button"
         class="kc-data-table__page-btn"
+        data-kc-part="page-button"
         [attr.aria-label]="texts.previousPage"
         [disabled]="m.page.index === 0"
         (click)="goTo(-1)"
       >
         ‹
       </button>
-      <span class="kc-data-table__page-info">{{
-        texts.pageRange(m.page.from, m.page.to, m.page.total)
+      <span class="kc-data-table__page-info" data-kc-part="page-info">{{
+        m.search
+          ? texts.pageRangeFiltered(m.page.from, m.page.to, m.search.matched, m.search.total)
+          : texts.pageRange(m.page.from, m.page.to, m.page.total)
       }}</span>
       <button
         type="button"
         class="kc-data-table__page-btn"
+        data-kc-part="page-button"
         [attr.aria-label]="texts.nextPage"
         [disabled]="m.page.index === m.page.count - 1"
         (click)="goTo(1)"

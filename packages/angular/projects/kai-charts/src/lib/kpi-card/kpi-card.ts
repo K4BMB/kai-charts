@@ -13,6 +13,7 @@ import { TrendView, ValueFormat, createValueFormatter, describeTrend } from 'kai
 import { optionalNumberAttribute } from '../core/attributes';
 import { KC_CONFIG } from '../core/config';
 import { KcTrendChip } from '../core/trend-chip';
+import { KcThemed } from '../core/themed';
 
 /**
  * Marks the element projected as the icon of a `kc-kpi-card`. It carries no logic: the card
@@ -40,6 +41,7 @@ export class KcIcon {}
  */
 @Component({
   selector: 'kc-kpi-card',
+  hostDirectives: [KcThemed],
   imports: [KcTrendChip],
   templateUrl: './kpi-card.html',
   styles: `
@@ -51,7 +53,16 @@ export class KcIcon {}
     class: 'kc-chart kc-kpi',
     '[class.kc-kpi--loading]': 'loading()',
     '[class.kc-kpi--card]': "variant() === 'card'",
-    '[style.--kc-kpi-accent]': 'color() || null',
+    '[class.kc-kpi--compact]': "variant() === 'compact'",
+    '[class.kc-kpi--truncate]': 'truncated()',
+    '[style.--kc-kpi-accent]': 'accentToken()',
+    '[style.--kc-kpi-accent-surface]': "token('--kc-kpi-accent-surface', accentSurface())",
+    '[style.--kc-kpi-icon-circle-size]':
+      "token('--kc-kpi-icon-circle-size', iconCircleSize(), 'px')",
+    '[style.--kc-kpi-icon-size]': "token('--kc-kpi-icon-size', iconSize(), 'px')",
+    '[style.--kc-kpi-label-size]': "token('--kc-kpi-label-size', labelSize(), 'px')",
+    '[style.--kc-kpi-value-size]': "token('--kc-kpi-value-size', valueSize(), 'px')",
+    '[style.--kc-kpi-meta-size]': "token('--kc-kpi-meta-size', metaSize(), 'px')",
     '[attr.role]': 'loading() ? "status" : null',
     '[attr.aria-busy]': 'loading() ? "true" : null',
   },
@@ -80,10 +91,52 @@ export class KcKpiCard {
   readonly locale = input<string | undefined>(undefined);
   /** Accent color of the icon circle (`--kc-kpi-accent`); defaults to the first palette color. */
   readonly color = input<string | undefined>(undefined);
+  private readonly themed = inject(KcThemed);
+  /** `--kc-kpi-accent`: `color`, else the element's own style. */
+  protected readonly accentToken = computed(() =>
+    this.themed.token('--kc-kpi-accent', this.color()),
+  );
   /** Shows the skeleton instead of the texts. */
   readonly loading = input(false, { transform: booleanAttribute });
-  /** `card` draws the card frame (border, surface background, padding) around the KPI. */
-  readonly variant = input<'plain' | 'card'>('plain');
+  /**
+   * `card` draws the card frame (border, surface background, padding) around the KPI; `compact` is
+   * one row with a 46 px circle, a 14 px label, a 24 px value and the note in one line.
+   */
+  readonly variant = input<'plain' | 'card' | 'compact'>('plain');
+  /** Side of the icon circle, px (`--kc-kpi-icon-circle-size`; 48, compact 46). */
+  readonly iconCircleSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Size of the icon drawing, px (`--kc-kpi-icon-size`; 22). */
+  readonly iconSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Background of the icon circle (`--kc-kpi-accent-surface`; the accent at 12 %). */
+  readonly accentSurface = input<string | undefined>(undefined);
+  /** Font size of the label, px (`--kc-kpi-label-size`; compact 14). */
+  readonly labelSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the value, px (`--kc-kpi-value-size`; 1.7rem, compact 24). */
+  readonly valueSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the trend and note line, px (`--kc-kpi-meta-size`; compact 12). */
+  readonly metaSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Label and note in one line with «…» (the full text goes to `title`); compact does it by default. */
+  readonly truncate = input<boolean | undefined, unknown>(undefined, {
+    transform: (value: unknown) => (value === undefined ? undefined : booleanAttribute(value)),
+  });
+
+  protected readonly truncated = computed(() => this.truncate() ?? this.variant() === 'compact');
+  protected readonly labelTitle = computed(() => (this.truncated() ? this.label() : null));
+
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
 
   protected readonly hasIcon = computed(() => this.icon() !== undefined);
 

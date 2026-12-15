@@ -7,6 +7,7 @@ export {
   provideKaiCharts,
   type KaiChartsConfig,
 } from './core/config';
+export { KcThemed } from './core/themed';
 export { type ItemClickEvent } from './core/events';
 export { observeWidth } from './core/resize';
 export { KcLegend } from './core/legend';
@@ -22,6 +23,7 @@ export { KcVenezuelaMap, type MapRegionClickEvent } from './venezuela-map/venezu
 export { KcStateMap } from './state-map/state-map';
 export { KcLineChart } from './line-chart/line-chart';
 export { KcRingChart } from './ring-chart/ring-chart';
+export { KcGaugeChart } from './gauge-chart/gauge-chart';
 export { KcMonthCalendar, type MonthChangeEvent } from './month-calendar/month-calendar';
 export { KcRankingTable, type SortChangeEvent } from './ranking-table/ranking-table';
 export { KcDataTable, type DataTableSortChangeEvent } from './data-table/data-table';

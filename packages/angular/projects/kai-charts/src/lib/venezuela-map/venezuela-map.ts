@@ -10,6 +10,7 @@ import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
 import { KcTooltip } from '../core/tooltip';
 import { KcRegionMapBase } from './region-map-base';
+import { KcThemed } from '../core/themed';
 
 export type { MapRegionClickEvent } from './region-map-base';
 
@@ -27,6 +28,7 @@ export type { MapRegionClickEvent } from './region-map-base';
  */
 @Component({
   selector: 'kc-venezuela-map',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcChartTable, KcTooltip],
   templateUrl: './venezuela-map.html',
   styles: `

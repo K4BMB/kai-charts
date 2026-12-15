@@ -31,6 +31,7 @@ import {
 } from 'kai-charts-core';
 import { KC_CONFIG } from '../core/config';
 import { KcMonthCalendar, MonthChangeEvent } from '../month-calendar/month-calendar';
+import { KcThemed } from '../core/themed';
 
 /** `maxRangeDays` accepts a number, `null` (no limit) or a numeric attribute. */
 function maxRangeAttribute(value: unknown): number | null {
@@ -62,6 +63,7 @@ function monthOf(iso: string, fallback: string): MonthChangeEvent {
  */
 @Component({
   selector: 'kc-period-picker',
+  hostDirectives: [KcThemed],
   imports: [KcMonthCalendar],
   templateUrl: './period-picker.html',
   styles: `

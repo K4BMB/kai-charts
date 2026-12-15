@@ -16,7 +16,10 @@ import { TrendView } from 'kai-charts-core';
   encapsulation: ViewEncapsulation.None,
   template: `
     @let t = trend();
-    <span [class]="'kc-trend kc-trend--' + t.direction + ' kc-tone--' + t.tone">
+    <span
+      data-kc-part="trend"
+      [class]="'kc-trend kc-trend--' + t.direction + ' kc-tone--' + t.tone"
+    >
       <svg
         class="kc-trend__arrow"
         viewBox="0 0 12 12"

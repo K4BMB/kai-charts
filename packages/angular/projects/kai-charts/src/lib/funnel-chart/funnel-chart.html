@@ -4,7 +4,7 @@
   <kc-chart-state kind="empty" [height]="stateHeight()" [text]="emptyLabel()" />
 } @else {
   @let l = layout();
-  <div class="kc-plot">
+  <div data-kc-part="plot" class="kc-plot">
     <svg
       class="kc-svg"
       [attr.viewBox]="'0 0 ' + l.width + ' ' + l.height"
@@ -16,6 +16,7 @@
     >
       @for (d of l.deltas; track d.key) {
         <text
+          data-kc-part="change"
           [class]="'kc-funnel__delta kc-funnel__delta--' + d.kind"
           [attr.x]="d.x"
           [attr.y]="d.y"
@@ -27,6 +28,7 @@
       @for (s of l.steps; track s.key) {
         @if (s.missing) {
           <text
+            data-kc-part="missing"
             class="kc-funnel__missing"
             [attr.x]="s.textX"
             [attr.y]="s.textY"
@@ -46,6 +48,7 @@
           </text>
         } @else {
           <rect
+            data-kc-part="bar"
             class="kc-funnel__bar"
             [attr.x]="s.x"
             [attr.y]="s.y"
@@ -65,6 +68,7 @@
             (keydown.space)="activate(s, $event)"
           />
           <text
+            data-kc-part="step-label"
             class="kc-funnel__text"
             [class.kc-funnel__text--inside]="s.inside"
             [attr.x]="s.textX"

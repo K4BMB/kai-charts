@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -23,6 +24,7 @@ import {
   buildDataTableModel,
   dataTableCsv,
   dataTableExportEvent,
+  filterDataTableRows,
   resolveStickyColumns,
   stickyColumnOffsets,
   DataTableCsvDecimal,
@@ -35,6 +37,7 @@ import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
+import { KcThemed } from '../core/themed';
 
 /** Payload of `sortChange`: the column and its new direction (`null` = back to input order). */
 export interface DataTableSortChangeEvent {
@@ -58,6 +61,7 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
  */
 @Component({
   selector: 'kc-data-table',
+  hostDirectives: [KcThemed],
   imports: [KcChartState],
   templateUrl: './data-table.html',
   styles: `
@@ -124,6 +128,14 @@ export class KcDataTable {
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */
   readonly locale = input<string | undefined>(undefined);
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Shows a search box over the table (every word, any order, ignoring case and accents). */
+  readonly searchable = input(false, { transform: booleanAttribute });
+  /** Row fields searched (default: the `text` and `badge` columns). */
+  readonly searchKeys = input<readonly string[] | undefined>(undefined);
+  /** Text of the search (controlled with `searchChange`, e.g. to keep it in the URL). */
+  readonly search = input('');
+  /** Marks the matches with `<mark data-kc-part="match">`. */
+  readonly highlightMatches = input(false, { transform: booleanAttribute });
 
   /** Click, Enter or Space over a row: the original row and its index in `rows`. */
   readonly rowClick = output<ItemClickEvent<DataTableRow>>();
@@ -133,6 +145,8 @@ export class KcDataTable {
   readonly pageChange = output<number>();
   /** With `exportMode="event"`: columns and every row in the visible order, for the app's file. */
   readonly exportRequest = output<DataTableExportEvent>();
+  /** Each change of the search text. */
+  readonly searchChange = output<string>();
 
   protected readonly stickyCount = computed(() =>
     resolveStickyColumns(this.stickyColumns(), this.columns().length),
@@ -146,6 +160,8 @@ export class KcDataTable {
 
   protected readonly sort = signal<DataTableSort | null>(null);
   protected readonly page = signal(0);
+  /** The search in force: the `search` input until the user types. */
+  protected readonly searchText = linkedSignal(() => this.search());
   protected readonly loadingText = this.config.loadingText;
 
   private readonly resolvedLocale = computed(() => this.locale() ?? this.config.locale);
@@ -162,6 +178,11 @@ export class KcDataTable {
       totalLabel: this.totalLabel(),
       mixedCurrencyText: this.config.texts.mixedCurrencyText,
       currencyLabels: this.currencyLabels(),
+      search: this.searchText(),
+      searchKeys: this.searchKeys(),
+      highlightMatches: this.highlightMatches(),
+      totalFilteredLabel: this.config.texts.totalFiltered,
+      totalAllLabel: this.config.texts.totalAll,
     }),
   );
   protected readonly skeletonHeight = computed(() => {
@@ -169,7 +190,11 @@ export class KcDataTable {
     const visible = size ? Math.min(this.rows().length, size) : this.rows().length;
     return visible * ROW_HEIGHT || 240;
   });
-  protected readonly showPager = computed(() => !!this.pageSize() && this.model().page.count > 1);
+  /** With a search the pager stays to count what was found, even on a single page. */
+  protected readonly showPager = computed(() => {
+    const { page, search } = this.model();
+    return !!this.pageSize() && (page.count > 1 || (!!search && search.matched > 0));
+  });
   protected readonly glyph = SORT_GLYPH;
 
   constructor() {
@@ -210,6 +235,20 @@ export class KcDataTable {
     this.pageChange.emit(target + 1);
   }
 
+  protected setSearch(text: string): void {
+    if (text === this.searchText()) return;
+    this.searchText.set(text);
+    this.page.set(0);
+    this.searchChange.emit(text);
+  }
+
+  /** Esc in the box or the «Limpiar» button: empty search, focus back in the box. */
+  protected clearSearch(event?: Event): void {
+    event?.preventDefault();
+    this.setSearch('');
+    this.host.querySelector<HTMLInputElement>('.kc-data-table__search')?.focus();
+  }
+
   protected activate(row: DataTableRowView, event?: Event): void {
     event?.preventDefault();
     this.rowClick.emit({ item: row.row, index: row.index });
@@ -223,13 +262,27 @@ export class KcDataTable {
   protected exportCsv(): void {
     if (this.exportMode() === 'event') {
       this.exportRequest.emit(
-        dataTableExportEvent(this.columns(), this.rows(), this.sort(), this.resolvedLocale()),
+        dataTableExportEvent(
+          this.columns(),
+          this.rows(),
+          this.sort(),
+          this.resolvedLocale(),
+          this.searchText(),
+          this.searchKeys(),
+        ),
       );
       return;
     }
     const name = this.exportFileName();
     if (!name || typeof document === 'undefined') return;
-    const csv = dataTableCsv(this.columns(), this.rows(), this.sort(), this.resolvedLocale(), {
+    // What the user sees: the rows the search left, in the current order.
+    const rows = filterDataTableRows(
+      this.rows(),
+      this.columns(),
+      this.searchText(),
+      this.searchKeys(),
+    );
+    const csv = dataTableCsv(this.columns(), rows, this.sort(), this.resolvedLocale(), {
       preset: this.exportPreset(),
       delimiter: this.exportDelimiter(),
       decimal: this.exportDecimal(),

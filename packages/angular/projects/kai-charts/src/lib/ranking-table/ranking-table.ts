@@ -21,6 +21,7 @@ import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
+import { KcThemed } from '../core/themed';
 
 /** Payload of `sortChange`: the column key and the direction the host should apply. */
 export interface SortChangeEvent {
@@ -50,6 +51,7 @@ interface SortableHeader extends TableHeaderView {
  */
 @Component({
   selector: 'kc-ranking-table',
+  hostDirectives: [KcThemed],
   imports: [KcChartState],
   templateUrl: './ranking-table.html',
   styles: `

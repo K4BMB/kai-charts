@@ -5,6 +5,7 @@
     @if (showNav()) {
       <button
         type="button"
+        data-kc-part="nav-button"
         class="kc-calendar__nav"
         [attr.aria-label]="texts.previousMonth"
         (click)="navigate(-1)"
@@ -22,10 +23,11 @@
         </svg>
       </button>
     }
-    <h3 class="kc-calendar__title" aria-live="polite">{{ grid().title }}</h3>
+    <h3 data-kc-part="title" class="kc-calendar__title" aria-live="polite">{{ grid().title }}</h3>
     @if (showNav()) {
       <button
         type="button"
+        data-kc-part="nav-button"
         class="kc-calendar__nav"
         [attr.aria-label]="texts.nextMonth"
         (click)="navigate(1)"
@@ -48,7 +50,12 @@
     <thead>
       <tr>
         @for (weekday of grid().weekdays; track $index) {
-          <th scope="col" class="kc-calendar__weekday" [attr.abbr]="weekdayNames()[$index]">
+          <th
+            scope="col"
+            data-kc-part="weekday"
+            class="kc-calendar__weekday"
+            [attr.abbr]="weekdayNames()[$index]"
+          >
             {{ weekday }}
           </th>
         }
@@ -61,6 +68,7 @@
             <td class="kc-calendar__cell">
               <button
                 type="button"
+                data-kc-part="day"
                 class="kc-calendar__day kc-calendar__day--clickable"
                 [class.kc-calendar__day--outside]="!day.inMonth"
                 [class.kc-calendar__day--today]="day.isToday"
@@ -80,6 +88,7 @@
                 <span class="kc-calendar__dots" aria-hidden="true">
                   @for (dot of day.dots; track dot.kind) {
                     <i
+                      data-kc-part="dot"
                       class="kc-calendar__dot"
                       [class.kc-calendar__dot--many]="dot.count > 1"
                       [style.--kc-dot-color]="dot.color"
@@ -94,17 +103,22 @@
     </tbody>
   </table>
   @if (showLegendList()) {
-    <ul class="kc-calendar__legend">
+    <ul data-kc-part="legend" class="kc-calendar__legend">
       @for (kind of grid().kinds; track kind.kind) {
-        <li class="kc-calendar__legend-item">
-          <i class="kc-calendar__legend-swatch" [style.background]="kind.color"></i>{{ kind.name }}
+        <li data-kc-part="legend-item" class="kc-calendar__legend-item">
+          <i
+            data-kc-part="legend-marker"
+            class="kc-calendar__legend-swatch"
+            [style.background]="kind.color"
+          ></i
+          >{{ kind.name }}
           <span class="kc-calendar__legend-total">{{ kind.total }}</span>
         </li>
       }
     </ul>
   }
   @if (footer()) {
-    <p class="kc-calendar__footer">
+    <p data-kc-part="caption" class="kc-calendar__footer">
       @if (footerParts().strong) {
         {{ footerParts().text }} <strong>{{ footerParts().strong }}</strong>
       } @else {

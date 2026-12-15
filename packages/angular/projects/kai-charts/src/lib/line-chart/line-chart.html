@@ -13,7 +13,7 @@
       (toggle)="toggleSeries($event)"
     />
   }
-  <div class="kc-plot">
+  <div data-kc-part="plot" class="kc-plot">
     <svg
       class="kc-svg"
       [attr.viewBox]="'0 0 ' + l.width + ' ' + l.height"
@@ -26,6 +26,7 @@
       @if (showGrid()) {
         @for (g of l.gridLines; track g.key) {
           <line
+            data-kc-part="grid-line"
             class="kc-grid"
             [attr.x1]="g.x1"
             [attr.y1]="g.y1"
@@ -35,12 +36,19 @@
         }
       }
       @for (t of l.valueTicks; track t.key) {
-        <text class="kc-tick" [attr.x]="t.x" [attr.y]="t.y" [attr.text-anchor]="t.anchor">
+        <text
+          data-kc-part="axis-label"
+          class="kc-tick"
+          [attr.x]="t.x"
+          [attr.y]="t.y"
+          [attr.text-anchor]="t.anchor"
+        >
           {{ t.label }}
         </text>
       }
       @for (t of l.categoryTicks; track t.key) {
         <text
+          data-kc-part="axis-label"
           class="kc-tick"
           [attr.x]="t.x"
           [attr.y]="t.y"
@@ -60,6 +68,7 @@
         </text>
       }
       <line
+        data-kc-part="axis-line"
         class="kc-axis"
         [attr.x1]="l.axisLine.x1"
         [attr.y1]="l.axisLine.y1"
@@ -67,11 +76,17 @@
         [attr.y2]="l.axisLine.y2"
       />
       @if (l.band?.d) {
-        <path class="kc-line__band" [attr.d]="l.band!.d" [style.fill]="l.band!.color" />
+        <path
+          data-kc-part="band"
+          class="kc-line__band"
+          [attr.d]="l.band!.d"
+          [style.fill]="l.band!.color"
+        />
       }
       @for (s of l.series; track s.key) {
         @if (s.areaD) {
           <path
+            data-kc-part="area"
             class="kc-area"
             [attr.d]="s.areaD"
             [style.fill]="s.color"
@@ -81,6 +96,7 @@
       }
       @for (s of l.series; track s.key) {
         <path
+          data-kc-part="line"
           class="kc-line"
           [attr.d]="s.d"
           [style.stroke]="s.color"
@@ -88,6 +104,7 @@
         />
         @if (s.partialD) {
           <path
+            data-kc-part="line"
             class="kc-line kc-line--partial"
             [attr.d]="s.partialD"
             [style.stroke]="s.color"
@@ -101,6 +118,7 @@
       @for (s of l.series; track s.key) {
         @for (p of s.points; track p.key) {
           <circle
+            data-kc-part="point"
             class="kc-point"
             [class.kc-point--outside]="highlightOutside() && p.outside"
             [class.kc-point--partial]="p.partial"
@@ -125,6 +143,7 @@
       }
       @for (g of l.endGuides; track g.key) {
         <line
+          data-kc-part="end-guide"
           class="kc-line__end-guide"
           [attr.x1]="g.x1"
           [attr.y1]="g.y1"
@@ -133,12 +152,19 @@
         />
       }
       @for (v of l.endLabels; track v.key) {
-        <text class="kc-value" [attr.x]="v.x" [attr.y]="v.y" [attr.text-anchor]="v.anchor">
+        <text
+          data-kc-part="value-label"
+          class="kc-value"
+          [attr.x]="v.x"
+          [attr.y]="v.y"
+          [attr.text-anchor]="v.anchor"
+        >
           {{ v.text }}
         </text>
       }
       @for (r of l.referenceLines; track r.key) {
         <line
+          data-kc-part="reference-line"
           class="kc-reference"
           [attr.x1]="r.x1"
           [attr.y1]="r.y1"
@@ -147,6 +173,7 @@
           [style.stroke]="r.color"
         />
         <text
+          data-kc-part="reference-label"
           class="kc-reference__label"
           [attr.x]="r.textX"
           [attr.y]="r.textY"

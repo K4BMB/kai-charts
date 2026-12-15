@@ -13,7 +13,7 @@
       (toggle)="toggleSeries($event)"
     />
   }
-  <div class="kc-plot">
+  <div data-kc-part="plot" class="kc-plot">
     <svg
       class="kc-svg"
       [attr.viewBox]="'0 0 ' + l.width + ' ' + l.height"
@@ -58,6 +58,7 @@
       @if (showGrid()) {
         @for (g of l.gridLines; track g.key) {
           <line
+            data-kc-part="grid-line"
             class="kc-grid"
             [attr.x1]="g.x1"
             [attr.y1]="g.y1"
@@ -67,12 +68,19 @@
         }
       }
       @for (t of l.valueTicks; track t.key) {
-        <text class="kc-tick" [attr.x]="t.x" [attr.y]="t.y" [attr.text-anchor]="t.anchor">
+        <text
+          data-kc-part="axis-label"
+          class="kc-tick"
+          [attr.x]="t.x"
+          [attr.y]="t.y"
+          [attr.text-anchor]="t.anchor"
+        >
           {{ t.label }}
         </text>
       }
       @for (t of l.categoryTicks; track t.key) {
         <text
+          data-kc-part="axis-label"
           class="kc-tick"
           [attr.x]="t.x"
           [attr.y]="t.y"
@@ -92,6 +100,7 @@
         </text>
       }
       <line
+        data-kc-part="axis-line"
         class="kc-axis"
         [attr.x1]="l.axisLine.x1"
         [attr.y1]="l.axisLine.y1"
@@ -100,6 +109,7 @@
       />
       @for (bar of l.bars; track bar.key) {
         <path
+          data-kc-part="bar"
           class="kc-bar"
           [class.kc-bar--partial]="bar.partial"
           [attr.d]="bar.d"
@@ -126,6 +136,7 @@
       @for (m of l.markers; track m.key) {
         @if (m.shape === 'diamond') {
           <path
+            data-kc-part="marker"
             class="kc-marker kc-marker--diamond"
             [attr.d]="m.d"
             [style.fill]="m.color"
@@ -134,6 +145,7 @@
           />
         } @else {
           <line
+            data-kc-part="marker"
             class="kc-marker kc-marker--tick"
             [attr.x1]="m.x1"
             [attr.y1]="m.y1"
@@ -146,12 +158,19 @@
         }
       }
       @for (v of l.valueLabels; track v.key) {
-        <text class="kc-value" [attr.x]="v.x" [attr.y]="v.y" [attr.text-anchor]="v.anchor">
+        <text
+          data-kc-part="value-label"
+          class="kc-value"
+          [attr.x]="v.x"
+          [attr.y]="v.y"
+          [attr.text-anchor]="v.anchor"
+        >
           {{ v.text }}
         </text>
       }
       @for (r of l.referenceLines; track r.key) {
         <line
+          data-kc-part="reference-line"
           class="kc-reference"
           [attr.x1]="r.x1"
           [attr.y1]="r.y1"
@@ -160,6 +179,7 @@
           [style.stroke]="r.color"
         />
         <text
+          data-kc-part="reference-label"
           class="kc-reference__label"
           [attr.x]="r.textX"
           [attr.y]="r.textY"

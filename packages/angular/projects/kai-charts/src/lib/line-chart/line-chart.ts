@@ -47,6 +47,7 @@ import { observeFontSizes } from '../core/fonts';
 import { optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
+import { KcThemed } from '../core/themed';
 
 /**
  * Line chart: one or more series over shared categories, straight or monotone-smooth
@@ -60,6 +61,7 @@ import { KcTooltip } from '../core/tooltip';
  */
 @Component({
   selector: 'kc-line-chart',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcChartTable, KcLegend, KcTooltip],
   templateUrl: './line-chart.html',
   styles: `
@@ -69,8 +71,8 @@ import { KcTooltip } from '../core/tooltip';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-line-chart',
-    '[style.--kc-tick-font-size.px]': 'tickFontSize() ?? null',
-    '[style.--kc-value-font-size.px]': 'valueFontSize() ?? null',
+    '[style.--kc-tick-font-size]': 'tickFontSizeToken()',
+    '[style.--kc-value-font-size]': 'valueFontSizeToken()',
   },
 })
 export class KcLineChart {
@@ -91,11 +93,13 @@ export class KcLineChart {
   readonly height = input(280, { transform: numberAttribute });
   readonly showLegend = input<boolean | 'auto', unknown>('auto', { transform: legendAttribute });
   /** Legend above or under the plot, or none (`none` = `showLegend: false`). */
-  readonly legendPosition = input<LegendPosition>('bottom');
+  readonly legendPosition = input<LegendPosition>(
+    inject(KC_CONFIG).theme.legendPosition ?? 'bottom',
+  );
   /** How the legend items line up. */
-  readonly legendAlign = input<LegendAlign>('center');
+  readonly legendAlign = input<LegendAlign>(inject(KC_CONFIG).theme.legendAlign ?? 'center');
   /** Shape of the series swatches. */
-  readonly legendMarker = input<LegendMarker>('square');
+  readonly legendMarker = input<LegendMarker>(inject(KC_CONFIG).theme.legendMarker ?? 'square');
   /** Font size of the axis labels in this chart, px (sets `--kc-tick-font-size`). */
   readonly tickFontSize = input<number | undefined, unknown>(undefined, {
     transform: optionalNumber,
@@ -104,12 +108,25 @@ export class KcLineChart {
   readonly valueFontSize = input<number | undefined, unknown>(undefined, {
     transform: optionalNumber,
   });
+
+  private readonly themed = inject(KcThemed);
+  /** `--kc-tick-font-size` / `--kc-value-font-size`: the input or the theme's (never cleared by a null input). */
+  protected readonly tickFontSizeToken = computed(() =>
+    this.themed.token('--kc-tick-font-size', this.tickFontSize(), 'px'),
+  );
+  protected readonly valueFontSizeToken = computed(() =>
+    this.themed.token('--kc-value-font-size', this.valueFontSize(), 'px'),
+  );
   /** Sizes as drawn (theme tokens included), measured after each render. */
   private readonly fonts = observeFontSizes(() => this.layout());
 
-  readonly showGrid = input(true, { transform: booleanAttribute });
+  readonly showGrid = input(inject(KC_CONFIG).theme.showGrid ?? true, {
+    transform: booleanAttribute,
+  });
   /** Hide the value axis ticks (the mockup look); grid lines are still drawn. */
-  readonly showValueAxis = input(true, { transform: booleanAttribute });
+  readonly showValueAxis = input(inject(KC_CONFIG).theme.showValueAxis ?? true, {
+    transform: booleanAttribute,
+  });
   /** Hide the category labels. */
   readonly showCategoryAxis = input(true, { transform: booleanAttribute });
   /** Print the last value of each series next to its last point. */

@@ -16,7 +16,7 @@ import { ChartSeries, ValueFormatter } from 'kai-charts-core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
-    <div class="kc-table-wrap">
+    <div class="kc-table-wrap" data-kc-part="mirror-table">
       <table class="kc-table">
         @if (caption()) {
           <caption>

@@ -19,6 +19,7 @@ import {
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
+import { KcThemed } from '../core/themed';
 
 /** Payload of `monthChange`: the month the host should navigate to (`month` is 1–12). */
 export interface MonthChangeEvent {
@@ -51,6 +52,7 @@ const REFERENCE_SUNDAY = { year: 2023, month: 0, day: 1 };
  */
 @Component({
   selector: 'kc-month-calendar',
+  hostDirectives: [KcThemed],
   imports: [KcChartState],
   templateUrl: './month-calendar.html',
   styles: `

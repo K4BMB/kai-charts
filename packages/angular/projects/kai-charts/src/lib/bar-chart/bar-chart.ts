@@ -46,6 +46,7 @@ import { observeFontSizes } from '../core/fonts';
 import { optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
+import { KcThemed } from '../core/themed';
 
 /**
  * Bar chart: vertical or horizontal, grouped or stacked. Pure SVG, responsive to its
@@ -61,6 +62,7 @@ let nextPatternId = 0;
 
 @Component({
   selector: 'kc-bar-chart',
+  hostDirectives: [KcThemed],
   imports: [KcChartState, KcChartTable, KcLegend, KcTooltip],
   templateUrl: './bar-chart.html',
   styles: `
@@ -70,8 +72,8 @@ let nextPatternId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-bar-chart',
-    '[style.--kc-tick-font-size.px]': 'tickFontSize() ?? null',
-    '[style.--kc-value-font-size.px]': 'valueFontSize() ?? null',
+    '[style.--kc-tick-font-size]': 'tickFontSizeToken()',
+    '[style.--kc-value-font-size]': 'valueFontSizeToken()',
   },
 })
 export class KcBarChart {
@@ -89,11 +91,13 @@ export class KcBarChart {
   readonly height = input(280, { transform: numberAttribute });
   readonly showLegend = input<boolean | 'auto', unknown>('auto', { transform: legendAttribute });
   /** Legend above or under the plot, or none (`none` = `showLegend: false`). */
-  readonly legendPosition = input<LegendPosition>('bottom');
+  readonly legendPosition = input<LegendPosition>(
+    inject(KC_CONFIG).theme.legendPosition ?? 'bottom',
+  );
   /** How the legend items line up. */
-  readonly legendAlign = input<LegendAlign>('center');
+  readonly legendAlign = input<LegendAlign>(inject(KC_CONFIG).theme.legendAlign ?? 'center');
   /** Shape of the series swatches. */
-  readonly legendMarker = input<LegendMarker>('square');
+  readonly legendMarker = input<LegendMarker>(inject(KC_CONFIG).theme.legendMarker ?? 'square');
   /** Font size of the axis labels in this chart, px (sets `--kc-tick-font-size`). */
   readonly tickFontSize = input<number | undefined, unknown>(undefined, {
     transform: optionalNumber,
@@ -102,14 +106,27 @@ export class KcBarChart {
   readonly valueFontSize = input<number | undefined, unknown>(undefined, {
     transform: optionalNumber,
   });
+
+  private readonly themed = inject(KcThemed);
+  /** `--kc-tick-font-size` / `--kc-value-font-size`: the input or the theme's (never cleared by a null input). */
+  protected readonly tickFontSizeToken = computed(() =>
+    this.themed.token('--kc-tick-font-size', this.tickFontSize(), 'px'),
+  );
+  protected readonly valueFontSizeToken = computed(() =>
+    this.themed.token('--kc-value-font-size', this.valueFontSize(), 'px'),
+  );
   /** Sizes as drawn (theme tokens included), measured after each render. */
   private readonly fonts = observeFontSizes(() => this.layout());
 
   /** Print the value at the end of each bar (the total when stacked). */
   readonly showValues = input(false, { transform: booleanAttribute });
-  readonly showGrid = input(true, { transform: booleanAttribute });
+  readonly showGrid = input(inject(KC_CONFIG).theme.showGrid ?? true, {
+    transform: booleanAttribute,
+  });
   /** Hide the value axis ticks (the mockup look); grid lines are still drawn. */
-  readonly showValueAxis = input(true, { transform: booleanAttribute });
+  readonly showValueAxis = input(inject(KC_CONFIG).theme.showValueAxis ?? true, {
+    transform: booleanAttribute,
+  });
   /** Hide the category labels. */
   readonly showCategoryAxis = input(true, { transform: booleanAttribute });
   /** Share of each category band occupied by bars, 0.1–1. Thin bars: `0.25`. */
@@ -132,13 +149,15 @@ export class KcBarChart {
   /** Space between the bars of one group (grouped bars), px. */
   readonly barGapPx = input<number | undefined, unknown>(undefined, { transform: optionalNumber });
   /** `gradient`: every bar from light to its full color (per series: `ChartSeries.fill`). */
-  readonly fill = input<BarFill>('solid');
+  readonly fill = input<BarFill>(inject(KC_CONFIG).theme.fill ?? 'solid');
   /** Direction and opacities of the gradient (`along`, `0.35` → `1`). */
   readonly gradient = input<BarGradient | undefined>(undefined);
   /** Render the data as an accessible, printable table below the chart. */
   readonly showTable = input(false, { transform: booleanAttribute });
   /** Radius of the far-end corners of each bar (away from the baseline); base and stack seams stay square. Stacked: only the outermost segment is rounded. */
-  readonly barRadius = input(2, { transform: numberAttribute });
+  readonly barRadius = input(inject(KC_CONFIG).theme.barRadius ?? 2, {
+    transform: numberAttribute,
+  });
   readonly loading = input(false, { transform: booleanAttribute });
   /** Accessible name of the chart; also used as the table caption. */
   readonly label = input('');

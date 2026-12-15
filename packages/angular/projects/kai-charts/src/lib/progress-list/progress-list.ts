@@ -15,11 +15,13 @@ import {
   ValueFormat,
   buildProgressRows,
   createValueFormatter,
+  type ListValueColor,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
+import { KcThemed } from '../core/themed';
 
 /**
  * Progress list: one row per item with a label, a value and a proportional bar colored by a
@@ -35,6 +37,7 @@ import { ItemClickEvent } from '../core/events';
  */
 @Component({
   selector: 'kc-progress-list',
+  hostDirectives: [KcThemed],
   imports: [KcChartState],
   templateUrl: './progress-list.html',
   styles: `
@@ -48,8 +51,16 @@ import { ItemClickEvent } from '../core/events';
   host: {
     class: 'kc-chart kc-progress',
     '[class.kc-progress--gradient]': "barFill() === 'gradient'",
-    '[style.--kc-gradient-from-opacity]': 'gradient()?.from ?? null',
-    '[style.--kc-gradient-to-opacity]': 'gradient()?.to ?? null',
+    '[style.--kc-gradient-from-opacity]': 'gradientFromToken()',
+    '[style.--kc-gradient-to-opacity]': 'gradientToToken()',
+    '[class.kc-progress--value-text]': "valueColor() === 'text'",
+    '[class.kc-progress--no-dividers]': '!dividers()',
+    '[style.--kc-list-track-height]': "token('--kc-list-track-height', trackHeight(), 'px')",
+    '[style.--kc-list-track-radius]': "token('--kc-list-track-radius', trackRadius(), 'px')",
+    '[style.--kc-list-label-size]': "token('--kc-list-label-size', labelSize(), 'px')",
+    '[style.--kc-list-value-size]': "token('--kc-list-value-size', valueSize(), 'px')",
+    '[style.--kc-list-sublabel-size]': "token('--kc-list-sublabel-size', sublabelSize(), 'px')",
+    '[style.--kc-list-row-gap]': "token('--kc-list-row-gap', rowGapPx(), 'px')",
     '[attr.role]': 'showList() ? "list" : null',
     '[attr.aria-label]': 'label() || null',
   },
@@ -66,9 +77,53 @@ export class KcProgressList {
   /** Print the formatted value at the right of each label. */
   readonly showValues = input(true, { transform: booleanAttribute });
   /** `gradient`: each bar from light (its start) to its full color (its end). */
-  readonly barFill = input<BarFill>('solid');
+  readonly barFill = input<BarFill>(inject(KC_CONFIG).theme.barFill ?? 'solid');
   /** Opacities of the gradient start and end (default `0.35` → `1`). */
   readonly gradient = input<Pick<BarGradient, 'from' | 'to'> | undefined>(undefined);
+
+  private readonly themed = inject(KcThemed);
+  /** Gradient opacities: the input or the theme's (never cleared by a null input). */
+  protected readonly gradientFromToken = computed(() =>
+    this.themed.token('--kc-gradient-from-opacity', this.gradient()?.from),
+  );
+  protected readonly gradientToToken = computed(() =>
+    this.themed.token('--kc-gradient-to-opacity', this.gradient()?.to),
+  );
+
+  /** `row` (default): the value in the color of its row; `text`: the text color. */
+  readonly valueColor = input<ListValueColor>('row');
+
+  /** Height of the bar track, px (`--kc-list-track-height`; 6). */
+  readonly trackHeight = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Corner radius of the bar track, px (`--kc-list-track-radius`; fully round). */
+  readonly trackRadius = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the label, px (`--kc-list-label-size`). */
+  readonly labelSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the value, px (`--kc-list-value-size`). */
+  readonly valueSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the second line (`sublabel` / `caption`), px (`--kc-list-sublabel-size`). */
+  readonly sublabelSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Lines between rows (default `true`). */
+  readonly dividers = input(true, { transform: booleanAttribute });
+  /** Vertical space between two rows, px (`--kc-list-row-gap`; 16). */
+  readonly rowGapPx = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
   /** Name of the row goals (`target`) in aria labels and the mark's title. */
   readonly targetLabel = input(inject(KC_CONFIG).texts.targetLabel);
   /** Name of the projection at the close (`projected`). */

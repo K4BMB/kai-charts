@@ -12,6 +12,7 @@ import { TooltipState } from 'kai-charts-core';
   template: `
     @if (state(); as s) {
       <div
+        data-kc-part="tooltip"
         class="kc-tooltip"
         [class.kc-tooltip--right]="s.placement === 'right'"
         [class.kc-tooltip--left]="s.placement === 'left'"
@@ -21,7 +22,11 @@ import { TooltipState } from 'kai-charts-core';
       >
         <div class="kc-tooltip__title">{{ s.title }}</div>
         @for (row of s.rows; track $index) {
-          <div class="kc-tooltip__row" [class.kc-tooltip__row--active]="row.active">
+          <div
+            data-kc-part="tooltip-row"
+            class="kc-tooltip__row"
+            [class.kc-tooltip__row--active]="row.active"
+          >
             @if (row.color) {
               <span class="kc-tooltip__swatch" [style.background]="row.color"></span>
             }
