@@ -45,6 +45,13 @@ import {
   CALENDAR_KINDS,
   CITIZENS_BY_STATE,
   ARRIVAL_SEQUENCE,
+  CUMULATIVE_DAYS,
+  CUMULATIVE_GOAL,
+  CUMULATIVE_SERIES,
+  KPI_SPARK,
+  KPI_TARGET,
+  MAP_SCALE_STEPS,
+  WEEK_NOTES,
   DEMO_TODAY,
   DENSITY,
   KPIS,
@@ -970,6 +977,84 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
         </section>
 
         <section className="block">
+          <h2 className="block__title">Explicar el número</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Acumulado contra la meta</h2>
+              <p className="hint">
+                La línea real hasta el día 4, la proyección punteada hasta el cierre (
+                <code>forecastFrom</code>) y la meta del día como serie discontinua (
+                <code>dash</code>); la meta total como línea de referencia. Los puntos proyectados
+                dicen «Proyectado».
+              </p>
+              <LineChart
+                categories={CUMULATIVE_DAYS}
+                series={empty ? NO_DATA : CUMULATIVE_SERIES}
+                loading={loading}
+                referenceLines={CUMULATIVE_GOAL}
+                area
+                height={240}
+                label="Acumulado de la jornada contra la meta"
+              />
+            </section>
+            <section className="card">
+              <h2>Qué pasó ese día</h2>
+              <p className="hint">
+                Banderas numeradas sobre la categoría (<code>annotations</code>): una por día,
+                compartida cuando coinciden dos notas; pasa el ratón o enfoca para leerlas y
+                <code>showAnnotationList</code> las imprime debajo.
+              </p>
+              <BarChart
+                categories={TODAY_PARTIAL.categories}
+                series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                loading={loading}
+                partialFrom={TODAY_PARTIAL_FROM}
+                partialLabel={TODAY_PARTIAL_LABEL}
+                annotations={WEEK_NOTES}
+                showAnnotationList
+                stacked
+                height={240}
+                label="Trámites por día con notas"
+                onAnnotationClick={({ item, index }) =>
+                  setLastEvent({ label: item.label, source: `Nota ${index + 1}`, value: index })
+                }
+              />
+            </section>
+            <section className="card">
+              <h2>Indicador con tendencia y meta</h2>
+              <p className="hint">
+                <code>spark</code> dibuja los últimos siete días (el hueco es un día sin dato y el
+                último punto, parcial, va hueco); <code>target</code> pone la barra de avance y «90%
+                de la meta».
+              </p>
+              <div className="kpi-row">
+                <KpiCard
+                  label="Trámites registrados"
+                  value={empty ? '—' : 4672}
+                  loading={loading}
+                  spark={KPI_SPARK}
+                  sparkPartialLast
+                  target={KPI_TARGET}
+                  trend={0.04}
+                  subtext="al corte"
+                  variant="card"
+                />
+                <KpiCard
+                  label="Actas cerradas"
+                  value={empty ? '—' : 108}
+                  loading={loading}
+                  spark={[70, 82, 90, 95, 101, 108]}
+                  target={100}
+                  trend={0.07}
+                  subtext="meta superada"
+                  variant="card"
+                />
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
           <h2 className="block__title">Tu estilo, sin CSS propio</h2>
           <div className="grid">
             <section className="card">
@@ -1277,6 +1362,63 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 trackRadius={2}
                 labelSize={13}
                 label="Densidad de atención por región"
+              />
+            </section>
+            <section className="card">
+              <h2>Calendario a tu medida</h2>
+              <p className="hint">
+                Días de 36 px con radio 8, «hoy» relleno, flechas sin fondo y la leyenda arriba sin
+                totales: <code>cellSize</code>, <code>dayRadius</code>, <code>todayStyle</code>,
+                <code>navStyle</code>, <code>legendPosition</code>, <code>showTotals</code>.
+              </p>
+              <MonthCalendar
+                year={2026}
+                month={10}
+                events={empty ? [] : CALENDAR_EVENTS}
+                kinds={CALENDAR_KINDS}
+                loading={loading}
+                today="2026-10-09"
+                todayStyle="filled"
+                navStyle="ghost"
+                legendPosition="top"
+                showTotals={false}
+                cellSize={36}
+                dayRadius={8}
+                label="Calendario de jornadas"
+              />
+            </section>
+            <section className="card">
+              <h2>Mapa con escala por tramos</h2>
+              <p className="hint">
+                Cinco azules reales en vez de una opacidad (<code>colorScale</code>), leyenda por
+                clases, bordes de 1,5 px y realce por contorno al pasar el ratón (
+                <code>hoverStyle</code>).
+              </p>
+              <VenezuelaMap
+                data={empty ? [] : ARRIVAL_SEQUENCE}
+                loading={loading}
+                colorScale={MAP_SCALE_STEPS}
+                borderWidth={1.5}
+                hoverStyle="outline"
+                tooltipTheme="light"
+                label="Ciudadanos atendidos por estado"
+              />
+            </section>
+            <section className="card">
+              <h2>Tabla con cebra y cifras en negrita</h2>
+              <p className="hint">
+                Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas (
+                <code>zebra</code>), números en negrita (<code>boldValues</code>) y letra de 13 px.
+              </p>
+              <RankingTable
+                columns={RANKING_TABLE_COLUMNS}
+                rows={empty ? [] : RANKING_TABLE_ROWS}
+                loading={loading}
+                headerCase="normal"
+                zebra
+                boldValues
+                cellSize={13}
+                label="Trámites por estado"
               />
             </section>
             <section className="card">

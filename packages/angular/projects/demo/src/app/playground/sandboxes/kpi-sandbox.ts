@@ -57,6 +57,11 @@ export class KpiSandbox {
   protected readonly color = signal('');
   protected readonly loading = signal(false);
   protected readonly variant = signal<KpiVariant>('plain');
+  /** 0.18: mini trend (last seven days, one gap) and the goal of the period. */
+  protected readonly showSpark = signal(false);
+  protected readonly sparkPartialLast = signal(true);
+  protected readonly target = signal(0);
+  protected readonly sparkValues: (number | null)[] = [3100, 3350, null, 3900, 4100, 4400, 4672];
   protected readonly locale = signal(DEFAULT_LOCALE);
   protected readonly format = signal<FormatKey>('number');
   /** Sizes in px; `0` leaves the option unset (the default of the variant). */
@@ -97,6 +102,11 @@ export class KpiSandbox {
       attrs.push(bind('valueFormat', formatLiteral(FORMATS[this.format()])));
     if (this.loading()) attrs.push(bind('loading', true));
     if (this.variant() !== 'plain') attrs.push(attr('variant', this.variant()));
+    if (this.showSpark()) {
+      attrs.push(bind('spark', `[${this.sparkValues.join(', ')}]`));
+      if (this.sparkPartialLast()) attrs.push('sparkPartialLast');
+    }
+    if (this.target() > 0) attrs.push(bind('target', this.target()));
     const sizes: [string, number][] = [
       ['iconCircleSize', this.iconCircleSize()],
       ['iconSize', this.iconSize()],

@@ -673,6 +673,80 @@
   </section>
 
   <section class="block">
+    <h2 class="block__title">Explicar el número</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Acumulado contra la meta</h2>
+        <p class="hint">
+          La línea real hasta el día 4, la proyección punteada hasta el cierre
+          (<code>forecastFrom</code>) y la meta del día como serie discontinua (<code>dash</code>);
+          la meta total como línea de referencia. Los puntos proyectados dicen «Proyectado».
+        </p>
+        <kc-line-chart
+          [categories]="cumulativeDays"
+          [series]="empty() ? noData : cumulativeSeries"
+          [loading]="loading()"
+          [referenceLines]="cumulativeGoal"
+          area
+          [height]="240"
+          label="Acumulado de la jornada contra la meta"
+        />
+      </section>
+      <section class="card">
+        <h2>Qué pasó ese día</h2>
+        <p class="hint">
+          Banderas numeradas sobre la categoría (<code>annotations</code>): una por día, compartida
+          cuando coinciden dos notas; pasa el ratón o enfoca para leerlas y
+          <code>showAnnotationList</code> las imprime debajo.
+        </p>
+        <kc-bar-chart
+          [categories]="todayPartial.categories"
+          [series]="empty() ? noData : todayPartial.series"
+          [loading]="loading()"
+          [partialFrom]="todayPartialFrom"
+          [partialLabel]="todayPartialLabel"
+          [annotations]="weekNotes"
+          showAnnotationList
+          stacked
+          [height]="240"
+          label="Trámites por día con notas"
+          (annotationClick)="onAnnotation($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Indicador con tendencia y meta</h2>
+        <p class="hint">
+          <code>spark</code> dibuja los últimos siete días (el hueco es un día sin dato y el último
+          punto, parcial, va hueco); <code>target</code> pone la barra de avance y «90% de la meta».
+        </p>
+        <div class="kpi-row">
+          <kc-kpi-card
+            label="Trámites registrados"
+            [value]="empty() ? undefined : 4672"
+            [loading]="loading()"
+            [spark]="kpiSpark"
+            sparkPartialLast
+            [target]="kpiTarget"
+            [trend]="0.04"
+            subtext="al corte"
+            variant="card"
+          />
+          <kc-kpi-card
+            label="Actas cerradas"
+            [value]="empty() ? undefined : 108"
+            [loading]="loading()"
+            [spark]="[70, 82, 90, 95, 101, 108]"
+            [target]="100"
+            [trend]="0.07"
+            subtext="meta superada"
+            variant="card"
+          />
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="block">
     <h2 class="block__title">Tu estilo, sin CSS propio</h2>
     <div class="grid">
       <section class="card">
@@ -959,6 +1033,62 @@
           [trackRadius]="2"
           [labelSize]="13"
           label="Densidad de atención por región"
+        />
+      </section>
+      <section class="card">
+        <h2>Calendario a tu medida</h2>
+        <p class="hint">
+          Días de 36 px con radio 8, «hoy» relleno, flechas sin fondo y la leyenda arriba sin
+          totales: <code>cellSize</code>, <code>dayRadius</code>, <code>todayStyle</code>,
+          <code>navStyle</code>, <code>legendPosition</code>, <code>showTotals</code>.
+        </p>
+        <kc-month-calendar
+          [year]="2026"
+          [month]="10"
+          [events]="empty() ? [] : calendarEvents"
+          [kinds]="calendarKinds"
+          [loading]="loading()"
+          today="2026-10-09"
+          todayStyle="filled"
+          navStyle="ghost"
+          legendPosition="top"
+          [showTotals]="false"
+          [cellSize]="36"
+          [dayRadius]="8"
+          label="Calendario de jornadas"
+        />
+      </section>
+      <section class="card">
+        <h2>Mapa con escala por tramos</h2>
+        <p class="hint">
+          Cinco azules reales en vez de una opacidad (<code>colorScale</code>), leyenda por clases,
+          bordes de 1,5 px y realce por contorno al pasar el ratón (<code>hoverStyle</code>).
+        </p>
+        <kc-venezuela-map
+          [data]="empty() ? [] : citizensMap"
+          [loading]="loading()"
+          [colorScale]="mapScaleSteps"
+          [borderWidth]="1.5"
+          hoverStyle="outline"
+          tooltipTheme="light"
+          label="Ciudadanos atendidos por estado"
+        />
+      </section>
+      <section class="card">
+        <h2>Tabla con cebra y cifras en negrita</h2>
+        <p class="hint">
+          Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas
+          (<code>zebra</code>), números en negrita (<code>boldValues</code>) y letra de 13 px.
+        </p>
+        <kc-ranking-table
+          [columns]="rankingTableColumns"
+          [rows]="empty() ? [] : rankingTableRows"
+          [loading]="loading()"
+          headerCase="normal"
+          zebra
+          boldValues
+          [cellSize]="13"
+          label="Trámites por estado"
         />
       </section>
       <section class="card">

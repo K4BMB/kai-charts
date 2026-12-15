@@ -22,6 +22,7 @@ import {
   toIsoDate,
   GaugeBand,
   GaugeTarget,
+  type ChartAnnotation,
 } from 'kai-charts';
 
 export interface BarSample {
@@ -997,3 +998,36 @@ export const OFFICE_SEARCH_COLUMNS: DataTableColumn[] = [
       value === null ? undefined : value < 50 ? 'danger' : value < 80 ? 'warning' : 'success',
   },
 ];
+
+// ---- 0.18: forecast, annotations, KPI trend and goal, map scale ---------------------------------
+
+/** Cumulative registrations of a journey against its goal: real until day 4, projected after. */
+export const CUMULATIVE_DAYS = [
+  'Día 1',
+  'Día 2',
+  'Día 3',
+  'Día 4',
+  'Día 5',
+  'Día 6',
+  'Día 7',
+  'Día 8',
+];
+export const CUMULATIVE_SERIES: ChartSeries[] = [
+  { name: 'Acumulado', data: [260, 590, 940, 1290, 1640, 1990, 2340, 2690], forecastFrom: 4 },
+  { name: 'Meta del día', data: [152, 152, 190, 190, 228, 228, 228, 190], dash: 'dashed' },
+];
+export const CUMULATIVE_GOAL: ReferenceLine[] = [{ value: 2660, label: 'Meta: 2.660' }];
+
+/** Notes that explain the numbers of the partial week. */
+export const WEEK_NOTES: ChartAnnotation[] = [
+  { category: '9 dic', label: 'Falla del lector de huellas (punto 6)', tone: 'warning' },
+  { category: '11 dic', label: 'Inician 2 jornadas', tone: 'info' },
+  { category: '11 dic', label: 'Llega el kit 0.1.69', detail: 'Punto 2' },
+];
+
+/** KPI with its last seven days and the goal of the period. */
+export const KPI_SPARK: (number | null)[] = [3100, 3350, null, 3900, 4100, 4400, 4672];
+export const KPI_TARGET = 5181;
+
+/** Blues for the stepped map scale (5 classes). */
+export const MAP_SCALE_STEPS = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];

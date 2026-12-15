@@ -43,6 +43,8 @@ function tint(hex: string, ratio: number): string {
 }
 
 /** KPI card sandbox: plain fields instead of rows; the card sits in a 320 px box. */
+const SPARK: (number | null)[] = [3100, 3350, null, 3900, 4100, 4400, 4672];
+
 export function KpiSandbox() {
   const [label, setLabel] = useState(SAMPLE.label);
   const [value, setValue] = useState<number | null>(
@@ -57,6 +59,10 @@ export function KpiSandbox() {
   const [format, setFormat] = useState<FormatKey>('number');
   const [loading, setLoading] = useState(false);
   const [variant, setVariant] = useState<KpiVariant>('plain');
+  /** 0.18: mini trend (last seven days, one gap) and the goal of the period. */
+  const [showSpark, setShowSpark] = useState(false);
+  const [sparkPartialLast, setSparkPartialLast] = useState(true);
+  const [target, setTarget] = useState<number | null>(null);
   /** Sizes in px; `0` leaves the prop unset (the default of the variant). */
   const [iconCircleSize, setIconCircleSize] = useState(0);
   const [iconSize, setIconSize] = useState(0);
@@ -77,6 +83,11 @@ export function KpiSandbox() {
     props.push(...formatProps(locale, format));
     if (loading) props.push('loading');
     if (variant !== 'plain') props.push(`variant="${variant}"`);
+    if (showSpark) {
+      props.push(`spark={[${SPARK.join(', ')}]}`);
+      if (sparkPartialLast) props.push('sparkPartialLast');
+    }
+    if (target) props.push(`target={${target}}`);
     const sizes = { iconCircleSize, iconSize, labelSize, valueSize, metaSize };
     for (const [name, px] of Object.entries(sizes)) if (px > 0) props.push(`${name}={${px}}`);
     if (accentSurface) props.push(`accentSurface="${accentSurface}"`);
@@ -95,6 +106,9 @@ export function KpiSandbox() {
     format,
     loading,
     variant,
+    showSpark,
+    sparkPartialLast,
+    target,
     iconCircleSize,
     iconSize,
     labelSize,
@@ -128,6 +142,13 @@ export function KpiSandbox() {
         <>
           <Check label="Tendencia invertida" checked={invertTrend} onChange={setInvertTrend} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
+          <Check label="Minitendencia (spark)" checked={showSpark} onChange={setShowSpark} />
+          <Check
+            label="Último punto parcial"
+            checked={sparkPartialLast}
+            onChange={setSparkPartialLast}
+          />
+          <NumberField label="Meta (target)" value={target} onChange={setTarget} min={0} />
           <SelectField
             label="Variante (variant)"
             value={variant}
@@ -220,6 +241,9 @@ export function KpiSandbox() {
           valueFormat={resolveFormat(format)}
           loading={loading}
           variant={variant}
+          spark={showSpark ? SPARK : undefined}
+          sparkPartialLast={sparkPartialLast}
+          target={target || undefined}
           iconCircleSize={iconCircleSize || undefined}
           iconSize={iconSize || undefined}
           accentSurface={accentSurface || undefined}

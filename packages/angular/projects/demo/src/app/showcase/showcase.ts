@@ -45,9 +45,18 @@ import {
   DataTableExportEvent,
   KcGaugeChart,
   type GaugeClickEvent,
+  ChartAnnotation,
 } from 'kai-charts';
 import {
   AGE_RANGE,
+  ARRIVAL_SEQUENCE as ALL_STATES,
+  CUMULATIVE_DAYS,
+  CUMULATIVE_GOAL,
+  CUMULATIVE_SERIES,
+  KPI_SPARK,
+  KPI_TARGET,
+  MAP_SCALE_STEPS,
+  WEEK_NOTES,
   CALENDAR_EVENTS,
   CALENDAR_KINDS,
   CITIZENS_BY_STATE,
@@ -223,6 +232,18 @@ export class Showcase {
   protected readonly currencyLabels: Record<string, string> = { VES: 'Bs' };
   protected readonly minutes: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
   protected readonly noData = NO_DATA;
+  // 0.18: forecast, annotations, KPI trend and goal, map scale
+  protected readonly cumulativeDays = CUMULATIVE_DAYS;
+  protected readonly cumulativeSeries = CUMULATIVE_SERIES;
+  protected readonly cumulativeGoal = CUMULATIVE_GOAL;
+  protected readonly weekNotes = WEEK_NOTES;
+  protected readonly kpiSpark = KPI_SPARK;
+  protected readonly kpiTarget = KPI_TARGET;
+  protected readonly mapScaleSteps = MAP_SCALE_STEPS;
+  /** Every state with a value, for the stepped-scale card (the arrival demo starts empty). */
+  protected readonly citizensMap = ALL_STATES;
+  protected readonly rankingTableColumns = RANKING_TABLE_COLUMNS;
+  protected readonly rankingTableRows = RANKING_TABLE_ROWS;
   protected readonly percent: Intl.NumberFormatOptions = {
     style: 'percent',
     maximumFractionDigits: 0,
@@ -378,6 +399,10 @@ export class Showcase {
       series: 'Ciudadanos',
       value: event.value ?? 0,
     });
+  }
+
+  protected onAnnotation({ item, index }: ItemClickEvent<ChartAnnotation>): void {
+    this.lastClick.set({ category: `Nota ${index + 1}`, series: item.label, value: index });
   }
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {

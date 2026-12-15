@@ -47,6 +47,22 @@
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
         >
+        <label class="check"
+          ><input type="checkbox" [checked]="showSpark()" (change)="showSpark.set(!showSpark())" />
+          Minitendencia (spark)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="sparkPartialLast()"
+            (change)="sparkPartialLast.set(!sparkPartialLast())"
+          />
+          Último punto parcial</label
+        >
+        <label class="field">
+          Meta (target, 0 = sin meta)
+          <input type="number" min="0" [value]="target()" (input)="target.set(+text($event))" />
+        </label>
         <label class="field wide">
           Variante (variant)
           <select [value]="variant()" (change)="variant.set($any(text($event)))">
@@ -140,6 +156,9 @@
           [color]="color() || undefined"
           [loading]="loading()"
           [variant]="variant()"
+          [spark]="showSpark() ? sparkValues : undefined"
+          [sparkPartialLast]="sparkPartialLast()"
+          [target]="target() || undefined"
           [iconCircleSize]="iconCircleSize() || undefined"
           [iconSize]="iconSize() || undefined"
           [accentSurface]="accentSurface() || undefined"
