@@ -5,6 +5,7 @@ import { DataTable } from './data-table';
 import { LineChart } from './line-chart';
 import { MonthCalendar } from './month-calendar';
 import { RankingTable } from './ranking-table';
+import { VenezuelaMap } from './venezuela-map';
 
 const EVENTS = [
   { date: '2026-10-05', kind: 'journey' },
@@ -167,5 +168,68 @@ describe('table customisation (C14.6)', () => {
       expect(el.style.getPropertyValue('--kc-table-header-size')).toBe('11px');
       expect(el.style.getPropertyValue('--kc-table-cell-size')).toBe('13px');
     }
+  });
+});
+
+describe('map scale and borders (C14.7)', () => {
+  const data = [
+    { id: 'VE-V', value: 100 },
+    { id: 'VE-M', value: 300 },
+    { id: 'VE-A', value: 500 },
+  ];
+  const region = (root: Element, id: string) =>
+    Array.from(root.querySelectorAll<SVGPathElement>('.kc-map__region')).find((p) =>
+      p.getAttribute('aria-label')!.startsWith(id),
+    )!;
+
+  it('without props: color + opacity and a plain legend bar', () => {
+    const { container } = render(<VenezuelaMap data={data} color="#2563eb" />);
+    const map = container.querySelector<HTMLElement>('.kc-map')!;
+    const caracas = region(map, 'Distrito Capital');
+    expect(caracas.style.fill).toBe('rgb(37, 99, 235)');
+    expect(caracas.getAttribute('fill-opacity')).toBe('1');
+    expect(map.querySelector<HTMLElement>('.kc-map__legend-bar')!.getAttribute('style')).toBeNull();
+    expect(map.classList).not.toContain('kc-map--hover-outline');
+    expect(map.style.getPropertyValue('--kc-map-border-width')).toBe('');
+  });
+
+  it('linear scale paints real colors, gradient legend on top, outline hover and border tokens', () => {
+    const { container } = render(
+      <VenezuelaMap
+        data={data}
+        colorScale={{ from: '#dbeafe', to: '#1d4ed8' }}
+        hoverStyle="outline"
+        legendPosition="top"
+        emptyColor="#eee"
+        borderColor="#333"
+        borderWidth={2}
+      />,
+    );
+    const map = container.querySelector<HTMLElement>('.kc-map')!;
+    expect(region(map, 'Distrito Capital').style.fill).toBe('rgb(29, 78, 216)');
+    expect(region(map, 'Zulia').style.fill).toBe('rgb(219, 234, 254)');
+    expect(region(map, 'Miranda').getAttribute('style')).toContain('color-mix');
+    expect(map.querySelector<HTMLElement>('.kc-map__legend-bar')!.style.background).toContain(
+      'linear-gradient',
+    );
+    const children = Array.from(map.children).map((el) => el.className);
+    expect(children.findIndex((c) => c.includes('kc-map__legend'))).toBeLessThan(
+      children.findIndex((c) => c.includes('kc-plot')),
+    );
+    expect(map.classList).toContain('kc-map--hover-outline');
+    expect(map.classList).toContain('kc-map--legend-top');
+    expect(map.style.getPropertyValue('--kc-map-empty')).toBe('#eee');
+    expect(map.style.getPropertyValue('--kc-map-border')).toBe('#333');
+    expect(map.style.getPropertyValue('--kc-map-border-width')).toBe('2');
+  });
+
+  it('an array of colors draws one legend class per color', () => {
+    const { container } = render(
+      <VenezuelaMap data={data} colorScale={['#aaa', '#bbb', '#ccc']} />,
+    );
+    const map = container.querySelector<HTMLElement>('.kc-map')!;
+    expect(map.querySelectorAll('.kc-map__legend-class')).toHaveLength(3);
+    expect(map.querySelector('.kc-map__legend-bar')).toBeNull();
+    expect(region(map, 'Distrito Capital').style.fill).toBe('rgb(204, 204, 204)');
   });
 });

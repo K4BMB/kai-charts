@@ -26,10 +26,14 @@ import {
   type TooltipState,
   type ValueFormat,
   type TooltipTheme,
+  type MapColorScale,
+  type MapHoverStyle,
+  type MapLegendPosition,
+  type MapScaleType,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
-import { useKaiChartsConfig, useThemedStyle } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 
@@ -81,6 +85,24 @@ export interface RegionMapProps {
   emptyLegendFormat?: (empty: number, total: number) => string;
   /** Fill opacity of the lowest value; the highest is always 1. */
   minOpacity?: number;
+  /** Real colors from light to intense (`{ from, to }`), or the color of each class (array). */
+  colorScale?: MapColorScale;
+  /** `linear` (default), `steps` (equal ranges) or `quantile` (equal counts). */
+  scaleType?: MapScaleType;
+  /** Number of classes of a stepped scale (default: the array length, else 5). */
+  steps?: number;
+  /** Formats the legend texts (default: `valueFormat`). */
+  legendFormat?: ValueFormat;
+  /** Legend under the map (default), above it, or none (same as `showLegend={false}`). */
+  legendPosition?: MapLegendPosition;
+  /** Fill of regions without data (`--kc-map-empty`). */
+  emptyColor?: string;
+  /** Border between regions (`--kc-map-border`; the surface color). */
+  borderColor?: string;
+  /** Border width in px (`--kc-map-border-width`; 1). */
+  borderWidth?: number;
+  /** Region under the pointer: darker fill (default) or an outline. */
+  hoverStyle?: MapHoverStyle;
   /** Accessible name of the svg; also used as the table caption. */
   label?: string;
   /** Locale for `Intl` formatting (defaults to the provider config, `es-VE`). */
@@ -139,6 +161,15 @@ export function RegionMap({
   emptyText,
   emptyLegendFormat,
   minOpacity = 0.18,
+  colorScale,
+  scaleType,
+  steps,
+  legendFormat,
+  legendPosition = 'bottom',
+  emptyColor,
+  borderColor,
+  borderWidth,
+  hoverStyle = 'darken',
   label = '',
   locale,
   valueFormat,
@@ -175,6 +206,10 @@ export function RegionMap({
     () => (typeof highlight === 'string' ? [highlight] : highlight),
     [highlight],
   );
+  const legendFormatter = useMemo(
+    () => (legendFormat ? createValueFormatter(resolvedLocale, legendFormat) : undefined),
+    [resolvedLocale, legendFormat],
+  );
   const model = useMemo(
     () =>
       buildMapModel(data, markers, formatter, {
@@ -182,8 +217,24 @@ export function RegionMap({
         emptyText: resolvedEmptyText,
         minOpacity,
         geometry: frame,
+        colorScale,
+        scaleType,
+        steps,
+        legendFormat: legendFormatter,
       }),
-    [data, markers, formatter, highlightIds, resolvedEmptyText, minOpacity, frame],
+    [
+      data,
+      markers,
+      formatter,
+      highlightIds,
+      resolvedEmptyText,
+      minOpacity,
+      frame,
+      colorScale,
+      scaleType,
+      steps,
+      legendFormatter,
+    ],
   );
   // Draw order: regions without data, then with data, then highlighted (outlines stay visible).
   const orderedRegions = useMemo(() => {
@@ -262,13 +313,58 @@ export function RegionMap({
 
   const regionsClickable = onRegionClick !== undefined;
   const markersClickable = onMarkerClick !== undefined;
-  const rootClass = className ? `kc-chart kc-map ${className}` : 'kc-chart kc-map';
-  const rootStyle = {
-    ...style,
-    '--kc-map-fill': color,
-    '--kc-map-min': `${round2(minOpacity * 100)}%`,
-  } as CSSProperties;
+  const rootClasses = ['kc-chart', 'kc-map'];
+  if (hoverStyle === 'outline') rootClasses.push('kc-map--hover-outline');
+  if (legendPosition === 'top') rootClasses.push('kc-map--legend-top');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(
+    {
+      ...style,
+      '--kc-map-fill': color,
+      '--kc-map-min': `${round2(minOpacity * 100)}%`,
+    } as CSSProperties,
+    [
+      ['--kc-map-empty', emptyColor],
+      ['--kc-map-border', borderColor],
+      ['--kc-map-border-width', borderWidth],
+    ],
+  );
   const skeletonHeight = Math.round((width * viewH) / viewW);
+
+  const legendShown = showLegend && legendPosition !== 'none' && model.legend.visible;
+  const legend = legendShown ? (
+    <div data-kc-part="legend" className="kc-map__legend">
+      {model.legend.classes ? (
+        model.legend.classes.map((c, i) => (
+          <span key={i} className="kc-map__legend-class">
+            <i className="kc-map__legend-class-swatch" style={{ background: c.color }} />
+            {c.label}
+          </span>
+        ))
+      ) : (
+        <>
+          <span className="kc-map__legend-min">{model.legend.minText}</span>
+          <span
+            className="kc-map__legend-bar"
+            style={model.legend.gradient ? { background: model.legend.gradient } : undefined}
+          />
+          <span className="kc-map__legend-max">{model.legend.maxText}</span>
+        </>
+      )}
+      {model.empty > 0 && (
+        <span className="kc-map__legend-empty">
+          <i className="kc-map__legend-swatch" />
+          {mapEmptyLegendText(
+            model,
+            resolvedEmptyText,
+            emptyLegendFormat ??
+              (config.texts.mapEmpty === KC_TEXTS.mapEmpty ? undefined : config.texts.mapEmpty),
+          )}
+        </span>
+      )}
+    </div>
+  ) : null;
 
   let content;
   if (loading || (!geometry && emptyMessage === undefined)) {
@@ -278,6 +374,7 @@ export function RegionMap({
   } else {
     content = (
       <>
+        {legendPosition === 'top' && legend}
         <div data-kc-part="plot" className="kc-plot">
           <svg
             className="kc-svg kc-map__svg"
@@ -297,7 +394,7 @@ export function RegionMap({
                   data-kc-part="region"
                   className={classes.join(' ')}
                   d={region.path}
-                  style={region.hasData ? { fill: color } : undefined}
+                  style={region.hasData ? { fill: region.fill ?? color } : undefined}
                   fillOpacity={region.hasData ? region.opacity : undefined}
                   role="img"
                   tabIndex={0}
@@ -369,26 +466,7 @@ export function RegionMap({
           </svg>
           <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
-        {showLegend && model.legend.visible && (
-          <div data-kc-part="legend" className="kc-map__legend">
-            <span className="kc-map__legend-min">{model.legend.minText}</span>
-            <span className="kc-map__legend-bar" />
-            <span className="kc-map__legend-max">{model.legend.maxText}</span>
-            {model.empty > 0 && (
-              <span className="kc-map__legend-empty">
-                <i className="kc-map__legend-swatch" />
-                {mapEmptyLegendText(
-                  model,
-                  resolvedEmptyText,
-                  emptyLegendFormat ??
-                    (config.texts.mapEmpty === KC_TEXTS.mapEmpty
-                      ? undefined
-                      : config.texts.mapEmpty),
-                )}
-              </span>
-            )}
-          </div>
-        )}
+        {legendPosition !== 'top' && legend}
         {showTable && (
           <ChartTable
             categories={tableCategories}
