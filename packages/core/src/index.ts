@@ -61,6 +61,9 @@ export {
   type LegendPosition,
   type TooltipRow,
   type TooltipState,
+  applyTooltipRows,
+  type LegendFormatFn,
+  type TooltipRowsFn,
 } from './bar-chart.js';
 export {
   END_LABEL_AUTO_SHARE,

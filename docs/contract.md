@@ -2435,3 +2435,17 @@ tendencia en alza` (`KcTexts.trendUp/trendDown/trendFlat`). Without the inputs t
   tooltip, helpers, 5 000 points); renderers: markers per shape, medians, note, size legend,
   21 table rows, 4 log ticks; keyboard path (focus → 0-0, → 0-1, ↓ 1-1, Enter emits, Esc closes);
   legend hides by name.
+
+### Formats in the consumer's hands (R13.4)
+
+- `tooltipRows` (bar, line, ring, funnel, waterfall, map, scatter): `TooltipRowsFn =
+({ title, rows }) => TooltipRow[]`. The library builds its rows as always, calls the hook and
+  draws what it returns in its own look (`Nombre = valor`, active row colored). Spread
+  `context.rows` to add rows; return a non-array and the library rows are kept
+  (`applyTooltipRows`). The hook runs in `KcTooltip`/`Tooltip` (input/prop `rows`).
+- `legendFormat` (bar, line, scatter, ring): `LegendFormatFn = (item: LegendItem, index) =>
+string`. Replaces the text of each legend item; the swatch and the toggle stay. On the ring
+  chart the consumer owns the whole text, so the `kc-ring__legend-value` span is not rendered.
+- `valueFormat` (month calendar): `ValueFormat` for the legend totals (`1.500` / `1500 Bs`).
+- Tests: `formats.spec` in Angular and React (legend text per index, ring without value span,
+  tooltip with an added `Total` row, calendar total formatted).

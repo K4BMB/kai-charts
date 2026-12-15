@@ -41,6 +41,22 @@ export interface TooltipState {
   rows: TooltipRow[];
 }
 
+/**
+ * Consumer hook over the rows of a tooltip (`tooltipRows` input): returns the rows to show, in
+ * the library's own look (`Nombre = valor`). Spread `context.rows` to add to them.
+ */
+export type TooltipRowsFn = (context: { title: string; rows: TooltipRow[] }) => TooltipRow[];
+
+/** Consumer text of a legend item (`legendFormat` input): `Masivo · 99 %`. */
+export type LegendFormatFn = (item: LegendItem, index: number) => string;
+
+/** `state` with its rows replaced by `fn`, when there is one. Never returns `undefined` rows. */
+export function applyTooltipRows(state: TooltipState, fn: TooltipRowsFn | undefined): TooltipState {
+  if (!fn) return state;
+  const rows = fn({ title: state.title, rows: state.rows });
+  return { ...state, rows: Array.isArray(rows) ? rows : state.rows };
+}
+
 /** No categories, or every value of every series is `null`/`undefined`. Zeros are data. */
 export function isEmptyData(
   categories: readonly string[],
