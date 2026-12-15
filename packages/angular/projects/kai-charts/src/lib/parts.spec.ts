@@ -12,6 +12,7 @@ import { KcProgressList } from './progress-list/progress-list';
 import { KcRankingList } from './ranking-list/ranking-list';
 import { KcRankingTable } from './ranking-table/ranking-table';
 import { KcRingChart } from './ring-chart/ring-chart';
+import { KcScatterChart } from './scatter-chart/scatter-chart';
 import { KcGaugeChart } from './gauge-chart/gauge-chart';
 import { KcVenezuelaMap } from './venezuela-map/venezuela-map';
 import { KcWaterfallChart } from './waterfall-chart/waterfall-chart';
@@ -67,6 +68,26 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'value-label',
   ],
   'funnel-chart': ['bar', 'empty', 'loading', 'mirror-table', 'missing', 'plot', 'step-label'],
+  'scatter-chart': [
+    'axis-line',
+    'axis-x',
+    'axis-y',
+    'empty',
+    'grid-line',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'median',
+    'median-label',
+    'mirror-table',
+    'note',
+    'plot',
+    'point',
+    'reference-label',
+    'reference-line',
+    'size-legend',
+  ],
   'gauge-chart': [
     'band',
     'band-label',
@@ -272,6 +293,34 @@ class WaterfallHost extends Data {}
 class FunnelHost extends Data {}
 
 @Component({
+  imports: [KcScatterChart],
+  template: `
+    <kc-scatter-chart
+      [series]="scatter"
+      yScale="log"
+      showMedian
+      showSizeLegend
+      showTable
+      [referenceLines]="[{ value: 50, label: 'Plazo' }]"
+    />
+    <kc-scatter-chart [series]="[]" />
+    <kc-scatter-chart [series]="scatter" loading />
+  `,
+})
+class ScatterHost extends Data {
+  scatter = [
+    {
+      name: 'A',
+      points: [
+        { x: 1, y: 10, size: 5 },
+        { x: 2, y: 0, size: 2 },
+      ],
+    },
+    { name: 'B', points: [{ x: 1, y: 100, size: 50 }] },
+  ];
+}
+
+@Component({
   imports: [KcRingChart],
   template: `
     <kc-ring-chart [items]="rings" centerLabel="Avance" centerValue="55%" [centerTrend]="0.05" />
@@ -398,6 +447,7 @@ const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'line-chart': LineHost,
   'waterfall-chart': WaterfallHost,
   'funnel-chart': FunnelHost,
+  'scatter-chart': ScatterHost,
   'ring-chart': RingHost,
   'gauge-chart': GaugeHost,
   'kpi-card': KpiHost,

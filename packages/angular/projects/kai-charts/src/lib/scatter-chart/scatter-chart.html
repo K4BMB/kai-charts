@@ -1,0 +1,175 @@
+@if (loading()) {
+  <kc-chart-state kind="loading" [height]="height()" [text]="loadingText" />
+} @else if (isEmpty()) {
+  <kc-chart-state kind="empty" [height]="height()" [text]="emptyLabel()" />
+} @else {
+  @let l = layout();
+  @if (legendVisible() && legendPosition() === 'top') {
+    <kc-legend [items]="legendItems()" (toggle)="toggleSeries($event)" />
+  }
+  <div data-kc-part="plot" class="kc-plot">
+    <svg
+      class="kc-svg kc-scatter__svg"
+      [attr.viewBox]="viewBox()"
+      role="group"
+      [attr.aria-label]="label() || null"
+      (mousemove)="onMove($event)"
+      (mouseleave)="hideTooltip()"
+      (click)="onClick($event)"
+      (touchend)="onTouch($event)"
+    >
+      @for (g of l.gridLines; track g.key) {
+        <line
+          data-kc-part="grid-line"
+          class="kc-scatter__grid"
+          [attr.x1]="g.x1"
+          [attr.y1]="g.y1"
+          [attr.x2]="g.x2"
+          [attr.y2]="g.y2"
+        />
+      }
+      <line
+        data-kc-part="axis-line"
+        class="kc-scatter__axis"
+        [attr.x1]="l.axisLine.x1"
+        [attr.y1]="l.axisLine.y1"
+        [attr.x2]="l.axisLine.x2"
+        [attr.y2]="l.axisLine.y2"
+      />
+      <g data-kc-part="axis-x" aria-hidden="true">
+        @for (t of l.xTicks; track t.key) {
+          <text
+            class="kc-scatter__tick"
+            [attr.x]="t.x"
+            [attr.y]="t.y"
+            [attr.text-anchor]="t.anchor"
+          >
+            {{ t.label }}
+          </text>
+        }
+      </g>
+      <g data-kc-part="axis-y" aria-hidden="true">
+        @for (t of l.yTicks; track t.key) {
+          <text
+            class="kc-scatter__tick"
+            [attr.x]="t.x"
+            [attr.y]="t.y + 4"
+            [attr.text-anchor]="t.anchor"
+          >
+            {{ t.label }}
+          </text>
+        }
+      </g>
+      @for (m of l.medians; track m.key) {
+        <line
+          data-kc-part="median"
+          class="kc-scatter__median"
+          [attr.x1]="m.x1"
+          [attr.y1]="m.y"
+          [attr.x2]="m.x2"
+          [attr.y2]="m.y"
+          [style.stroke]="m.color"
+        />
+        <text
+          data-kc-part="median-label"
+          class="kc-scatter__median-label"
+          [attr.x]="m.textX"
+          [attr.y]="m.textY"
+          [style.fill]="m.color"
+        >
+          {{ m.text }}
+        </text>
+      }
+      @for (r of l.referenceLines; track r.key) {
+        <line
+          data-kc-part="reference-line"
+          class="kc-reference"
+          [attr.x1]="r.x1"
+          [attr.y1]="r.y1"
+          [attr.x2]="r.x2"
+          [attr.y2]="r.y2"
+          [style.stroke]="r.color"
+        />
+        <text
+          data-kc-part="reference-label"
+          class="kc-reference__label"
+          [attr.x]="r.textX"
+          [attr.y]="r.textY"
+          [attr.text-anchor]="r.anchor"
+          [style.fill]="r.color"
+        >
+          {{ r.text }}
+        </text>
+      }
+      <g
+        class="kc-scatter__points"
+        role="group"
+        tabindex="0"
+        [attr.aria-label]="label() || null"
+        [attr.aria-activedescendant]="activeKey() ? 'kc-scatter-' + activeKey() : null"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+        (keydown)="onKeydown($event)"
+      >
+        @for (p of l.points; track p.key) {
+          @if (p.d) {
+            <path
+              data-kc-part="point"
+              class="kc-scatter__point kc-scatter__point--clickable"
+              [class.kc-scatter__point--active]="p.key === activeKey()"
+              [attr.id]="'kc-scatter-' + p.key"
+              [attr.d]="p.d"
+              [style.fill]="p.color"
+              [attr.data-series]="p.seriesIndex"
+              role="img"
+              [attr.aria-label]="p.ariaLabel"
+            />
+          } @else {
+            <circle
+              data-kc-part="point"
+              class="kc-scatter__point kc-scatter__point--clickable"
+              [class.kc-scatter__point--active]="p.key === activeKey()"
+              [attr.id]="'kc-scatter-' + p.key"
+              [attr.cx]="p.x"
+              [attr.cy]="p.y"
+              [attr.r]="p.r"
+              [style.fill]="p.color"
+              [attr.data-series]="p.seriesIndex"
+              role="img"
+              [attr.aria-label]="p.ariaLabel"
+            />
+          }
+        }
+      </g>
+    </svg>
+    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
+  </div>
+  @if (l.excludedNote) {
+    <p data-kc-part="note" class="kc-scatter__note">{{ l.excludedNote }}</p>
+  }
+  @if (showSizeLegend() && l.sizeLegend; as sizes) {
+    <div data-kc-part="size-legend" class="kc-scatter__sizes" aria-hidden="true">
+      <svg [attr.width]="sizes.minR * 2 + 2" [attr.height]="sizes.minR * 2 + 2">
+        <circle [attr.cx]="sizes.minR + 1" [attr.cy]="sizes.minR + 1" [attr.r]="sizes.minR" />
+      </svg>
+      <span>{{ yFormatter()(sizes.min) }}</span>
+      <svg [attr.width]="sizes.maxR * 2 + 2" [attr.height]="sizes.maxR * 2 + 2">
+        <circle [attr.cx]="sizes.maxR + 1" [attr.cy]="sizes.maxR + 1" [attr.r]="sizes.maxR" />
+      </svg>
+      <span>{{ yFormatter()(sizes.max) }}</span>
+    </div>
+  }
+  @if (legendVisible() && legendPosition() === 'bottom') {
+    <kc-legend [items]="legendItems()" (toggle)="toggleSeries($event)" />
+  }
+  @if (showTable()) {
+    <kc-chart-table
+      [categories]="tableCategories()"
+      [series]="tableSeries()"
+      [format]="yFormatter()"
+      [formats]="tableFormats()"
+      [caption]="label()"
+      [categoryHeader]="texts().xHeader"
+    />
+  }
+}
