@@ -2643,6 +2643,8 @@ DOM and behaviour (both renderers):
   written-back «Últimos 30 días» became «Personalizado» and opened the calendars). Angular: a
   private `lastEmitted` key (`from|to`) and the `selection` `linkedSignal` keeps `previous.value`
   when the new key equals it; React: the state remembers `emitted` and only updates `source` then.
+  Any other `value` re-syncs and forgets the last emission (0.21.1: Angular kept it, so the
+  emitted range handed back after another value kept the other value's chip), test 3c.
 - Default value (no `value`): the month of today cut to the bounds (`currentPeriod` +
   `clampPeriod`, falling back to the whole month when the cut is `null`).
 - Month calendar: a disabled day is `<button disabled>` with `kc-calendar__day--disabled` (struck
@@ -2681,23 +2683,31 @@ Tests — renderers (`period-shortcuts.spec.ts(x)`), with `today="2026-12-14"`:
   same name; `WaterfallLayout.horizontal` exists (`true`) only in horizontal layouts.
 - Horizontal: one row per step from top to bottom, values along x with the value axis at the
   bottom (labels thinned like the bars), the full step names at the left — on one line, or in two
-  balanced lines when the row is at least 2.4 × the font size (`splitLines`), else cut at a word;
-  never rotated; the name column takes at most 35 % of the width. Vertical connectors at the
+  balanced lines when the row is at least 2.4 × the font size (`splitLines`); when two whole lines
+  do not fit (a phone), two lines all the same: the words that fit, then the rest cut at a word
+  with «…» (0.21.1; 0.21.0 cut them to one line, «Recepción y…»); one cut line only in rows lower
+  than 2.4 × the font size. Never rotated; the name column takes at most 35 % of the width; the
+  full name stays in the tick's `title`, the tooltip and the mirror table. Vertical connectors at the
   running total between consecutive rows (dashed across a step without data), the zero axis is a
   vertical line, every value label sits at the right end of its bar (`anchor: start`) and
   «sin dato» at the running level. Give it ~32 px per step (`height = steps × 32 + 40`).
 - `waterfallTooltip(layout, step, valueName, cumulativeName)` (core) builds the tooltip of a step
-  in both orientations — vertical: above the bar, `top` (as in 0.20); horizontal: at the bar end,
-  `right` (`left` past 70 % of the width); a step without data anchors at its «sin dato». Both
-  renderers use it instead of building the state themselves.
+  in both orientations — vertical: above the bar, `top` (as in 0.20); horizontal (0.21.1): at the
+  bar end (a step without data: at its «sin dato»), `right` when the box fits on its right, else
+  `left` when it fits on its left, else `top` above the row, centred on the bar end but kept inside
+  the chart (centred in it when the box is wider). The box is estimated in the core from the title
+  (bold) and the rows (`measureLabel`, 10 px padding, at least 120 px); 0.21.0 used `right` up to
+  70 % of the width, and a long name left the card at 390 px. Both renderers use it instead of
+  building the state themselves.
 - DOM, mirror table, keyboard and `stepClick` do not change. No new class.
 - Tests — core (`waterfall-horizontal.spec.ts`): 12 long step names + total at 520 px: no rotation,
   no «…», some in two lines; rows top to bottom and values right of their bars; vertical
-  connectors, grid and zero axis; «sin dato» and tooltip anchors; the vertical layout is identical
+  connectors, grid and zero axis; «sin dato» and tooltip anchors; at 300 px every cut name has two
+  lines and every tooltip stays inside (right / left / top within bounds); the vertical layout is identical
   (`JSON.stringify`) with or without `orientation: 'vertical'`. Renderers
   (`waterfall-horizontal.spec.ts(x)`): 13 bars; no category tick has `transform`; a wrapped name
-  renders two `tspan`; focusing a bar opens the tooltip with `placement` right at the bar end;
-  mirror table 13 rows; Enter on step 3 emits `index: 3`.
+  renders two `tspan`; focusing the total (it ends near the right edge) opens the tooltip at the
+  bar end with `kc-tooltip--left`; mirror table 13 rows; Enter on step 3 emits `index: 3`.
 
 ### `tooltipRows` receives the index (C17)
 
@@ -2781,7 +2791,11 @@ this order, with the cards in this order (titles unchanged; «Indicadores» is t
 | 11  | `reporte`     | Reporte completo             | `kc-period-picker`, `kc-waterfall-chart`, `kc-data-table` · `PeriodPicker`, `WaterfallChart`, `DataTable`     | Reporte de operaciones                                                                                                                                                                                                                                                                        |
 | 12  | `estilo`      | Temas y textos               | `provideKaiCharts` · `KaiChartsProvider`                                                                      | Tema por defecto · Preset «soft» en una línea · Tu marca solo con tokens y partes · Personalizada · Los textos de tu app, en un solo lugar                                                                                                                                                    |
 
-60 cards in total (the 59 titled cards of 0.21 + the KPI grid); none is dropped or duplicated. The
+60 cards in total (the 59 titled cards of 0.21 + the KPI grid); none is dropped or duplicated.
+The React demo had «Personalizada» as three cards («Tabla con tus propias celdas», «Tooltip y leyenda
+con tu texto», «Anillo con centro de dos líneas»); they are one card «Personalizada» with three
+`h3.card__subtitle` examples, as the single Angular card. «Ciudadanos atendidos por estado» is two
+cards on purpose (the map on `mapas`, the list on `listas`). The
 old block titles («Barras y líneas», «Lectura confiable», «Fechas, pasos y detalle», …) disappear;
 each page shows its `<h2 class="block__title">` with its title and, below it,
 `<p class="block__lead">` «Componentes: » + the `components` of its demo as `<code>` joined by « · ».

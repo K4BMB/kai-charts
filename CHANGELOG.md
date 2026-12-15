@@ -7,6 +7,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-15
+
+### Fixed
+
+- Horizontal waterfall on a phone: a tooltip with a long step name no longer leaves the card. It
+  opens to the right of the bar end when it fits, else to its left, else above the row inside the
+  chart (`waterfallTooltip` estimates the box in the core).
+- Horizontal waterfall on a phone: a name that does not fit two whole lines keeps two lines (the
+  words that fit, then the rest cut at a word) instead of one cut line («Recepción y…»).
+- Angular period picker: after another `value`, the range it had emitted, handed back again, kept
+  the other value's chip; it now re-syncs like React.
+
+### Demo
+
+- The Vitrina has one page per component family (Indicadores, Mapas, Barras, Líneas, Listas y
+  rankings, Anillos y medidores, Embudo/cascada/dispersión, Matriz, Calendario y período, Tablas,
+  Reporte completo, Temas y textos) with every example of that family, a menu of all pages and
+  «anterior / siguiente»; both headers link to the Angular and the React demo.
+
+### Breaking
+
+- None.
+
 ## [0.21.0] - 2026-12-15
 
 ### Added
