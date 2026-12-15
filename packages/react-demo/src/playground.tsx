@@ -15,6 +15,9 @@ import { TableSandbox } from './playground/sandboxes/table';
 import { WaterfallSandbox } from './playground/sandboxes/waterfall';
 import { FunnelSandbox } from './playground/sandboxes/funnel';
 import { GaugeSandbox } from './playground/sandboxes/gauge';
+import { ScatterSandbox } from './playground/sandboxes/scatter';
+import { CustomSandbox } from './playground/sandboxes/custom';
+import { ThemePanel } from './playground/theme-panel';
 import './playground.css';
 
 const SANDBOXES: Record<ChartId, ComponentType> = {
@@ -33,6 +36,9 @@ const SANDBOXES: Record<ChartId, ComponentType> = {
   period: PeriodSandbox,
   funnel: FunnelSandbox,
   gauge: GaugeSandbox,
+  scatter: ScatterSandbox,
+  custom: CustomSandbox,
+  theme: ThemePanel,
 };
 
 export interface PlaygroundProps {

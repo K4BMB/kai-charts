@@ -170,3 +170,52 @@ code {
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 12px;
 }
+
+/* 0.19 «Personalizada»: the three hosts stacked and the consumer's own buttons and texts. */
+.custom-parts {
+  display: grid;
+  gap: 16px;
+}
+
+.custom-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--kc-color-1, #2563eb);
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.custom-help {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75em;
+  text-decoration: none;
+  cursor: help;
+}
+
+.custom-tip__title {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.custom-center__value {
+  display: block;
+  font-size: 1.4em;
+  line-height: 1.1;
+}
+
+.custom-center__label {
+  display: block;
+  color: var(--muted);
+}

@@ -15,6 +15,9 @@ export const CHART_IDS = [
   'period',
   'funnel',
   'gauge',
+  'scatter',
+  'custom',
+  'theme',
 ] as const;
 
 export type ChartId = (typeof CHART_IDS)[number];
@@ -41,6 +44,9 @@ export const CHARTS: readonly ChartEntry[] = [
   { id: 'period', label: 'Período' },
   { id: 'funnel', label: 'Embudo' },
   { id: 'gauge', label: 'Medidor' },
+  { id: 'scatter', label: 'Dispersión' },
+  { id: 'custom', label: 'Personalizada' },
+  { id: 'theme', label: 'Tema' },
 ];
 
 /** Unknown or missing ids fall back to the bar sandbox. */

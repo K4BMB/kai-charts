@@ -1,0 +1,165 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Tipografía</h2>
+      <p class="hint">Tamaños en px; «auto» deja el valor de la hoja de estilos.</p>
+      <div class="options">
+        @for (f of sizeFields; track f.key) {
+          <label
+            appRange
+            class="wide"
+            [text]="f.label"
+            min="0"
+            max="24"
+            auto
+            [value]="f.value()"
+            (valueChange)="f.value.set($event)"
+          ></label>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h2>Paleta</h2>
+      <div class="options">
+        @for (f of paletteFields; track f.label) {
+          <label
+            appColor
+            [text]="f.label"
+            [fallback]="f.fallback"
+            [value]="f.value()"
+            (valueChange)="f.value.set($event)"
+          ></label>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h2>Colores</h2>
+      <div class="options">
+        @for (f of colorFields; track f.key) {
+          <label
+            appColor
+            [text]="f.label"
+            [fallback]="f.fallback"
+            [value]="f.value()"
+            (valueChange)="f.value.set($event)"
+          ></label>
+        }
+      </div>
+    </section>
+
+    <section>
+      <h2>Formas</h2>
+      <div class="options">
+        <label
+          appRange
+          text="Radio de tooltips y tarjetas (radius)"
+          max="16"
+          auto
+          [(value)]="radius"
+        >
+        </label>
+        <label appRange text="Radio de las barras (barRadius)" max="16" [(value)]="barRadius">
+        </label>
+        <label
+          appRange
+          text="Grosor de las líneas (lineWidth)"
+          min="1"
+          max="8"
+          [(value)]="lineWidth"
+        >
+        </label>
+        <label appRange text="Radio de los puntos (pointRadius)" max="8" [(value)]="pointRadius">
+        </label>
+        <label
+          appRange
+          text="Opacidad del área (areaOpacity)"
+          max="100"
+          step="5"
+          unit="%"
+          [(value)]="areaOpacity"
+        ></label>
+        <label class="field">
+          Trazo de la cuadrícula (gridDash)
+          <select [value]="gridDash()" (change)="gridDash.set(text($event))">
+            <option value="">Continuo</option>
+            <option value="4 4">Guiones 4 4</option>
+            <option value="2 6">Puntos 2 6</option>
+          </select>
+        </label>
+        <label class="field">
+          Tooltip (tooltipTheme)
+          <select [value]="tooltipTheme()" (change)="tooltipTheme.set($any(text($event)))">
+            <option value="dark">Oscuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="reset()">Tema por defecto</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>CSS</h2>
+      <app-code-box [code]="css()" />
+    </section>
+
+    <section>
+      <h2>Configuración</h2>
+      <app-code-box [code]="config()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="theme-actions">
+      <button type="button" (click)="copyCss()">
+        {{ copied() === 'css' ? '¡Copiado!' : 'Copiar CSS' }}
+      </button>
+      <button type="button" (click)="copyConfig()">
+        {{ copied() === 'config' ? '¡Copiado!' : 'Copiar configuración' }}
+      </button>
+    </div>
+    <div class="card theme-preview" [style]="style()">
+      <kc-bar-chart
+        [categories]="byDay.categories"
+        [series]="byDay.series"
+        [barRadius]="barRadius()"
+        [tooltipTheme]="tooltipTheme()"
+        height="200"
+        label="Trámites por día"
+      />
+      <kc-line-chart
+        [categories]="line.categories"
+        [series]="line.series"
+        [pointRadius]="pointRadius()"
+        [tooltipTheme]="tooltipTheme()"
+        area
+        height="200"
+        label="Tendencia"
+      />
+      <kc-ring-chart
+        [items]="rings"
+        [tooltipTheme]="tooltipTheme()"
+        centerLabel="Avance"
+        centerValue="72%"
+        [size]="150"
+        label="Atención nacional"
+      />
+      <kc-kpi-card
+        [label]="kpi.label"
+        [value]="kpi.value"
+        [subtext]="kpi.subtext"
+        [trend]="kpi.trend"
+        variant="card"
+      />
+    </div>
+    <p class="status" aria-live="polite">
+      Mueve los controles y los cuatro componentes cambian al instante: los tokens
+      <code>--kc-*</code> van en el <code>style</code> del contenedor con
+      <code>themeStyle(theme)</code>, igual que lo hace <code>provideKaiCharts</code> en cada
+      gráfico.
+    </p>
+  </div>
+</div>

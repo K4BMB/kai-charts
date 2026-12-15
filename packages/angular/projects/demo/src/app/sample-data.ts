@@ -13,6 +13,8 @@ import {
   ReferenceBand,
   ReferenceLine,
   RingItem,
+  ScatterPoint,
+  ScatterSeries,
   TableColumn,
   TableRow,
   VENEZUELA_STATES,
@@ -1031,3 +1033,54 @@ export const KPI_TARGET = 5181;
 
 /** Blues for the stepped map scale (5 classes). */
 export const MAP_SCALE_STEPS = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];
+
+// ---- 0.19: scatter chart and template directives ----------------------------------------------
+
+/**
+ * Response time of every process closed in the month, by channel: the day it was closed (x), the
+ * hours it took (y, logarithmic axis) and the records it carried (size). Massive channel runs in
+ * the hundreds of hours; citizen channel in a fraction of a day. Deterministic.
+ */
+export const SCATTER_SERIES: ScatterSeries[] = (() => {
+  const massive: ScatterPoint[] = Array.from({ length: 18 }, (_, i) => ({
+    x: 1 + ((i * 5) % 29),
+    y: 120 + ((i * 193) % 480),
+    size: 20 + ((i * 37) % 180),
+    id: `m-${i + 1}`,
+  }));
+  const citizen: ScatterPoint[] = Array.from({ length: 24 }, (_, i) => ({
+    x: 1 + ((i * 7) % 29),
+    y: Math.round((0.2 + ((i * 0.37) % 1.8)) * 100) / 100,
+    size: 1 + (i % 4),
+    id: `c-${i + 1}`,
+  }));
+  return [
+    { name: 'Masivo', points: massive },
+    { name: 'Ciudadano', points: citizen },
+  ];
+})();
+
+/** Decades of the logarithmic hours axis (0,1 h to 1.000 h). */
+export const SCATTER_Y_TICKS = [0.1, 1, 10, 100, 1000];
+
+/** Small table for the «Personalizada» card: office, records, progress. */
+export const CUSTOM_COLUMNS: DataTableColumn[] = [
+  { key: 'office', header: 'Oficina' },
+  { key: 'records', header: 'Actas', type: 'number', total: true },
+  { key: 'progress', header: 'Avance', type: 'percent', decimals: 0 },
+];
+export const CUSTOM_ROWS: DataTableRow[] = [
+  { id: 'c-01', office: 'Chacao', records: 412, progress: 86 },
+  { id: 'c-02', office: 'Baruta', records: 377, progress: 71 },
+  { id: 'c-03', office: 'El Hatillo', records: 158, progress: 93 },
+  { id: 'c-04', office: 'Sucre', records: 521, progress: 64 },
+];
+
+/** Records by channel per day for the bar chart with its own tooltip and legend. */
+export const CHANNEL_BY_DAY: BarSample = {
+  categories: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'],
+  series: [
+    { name: 'Masivo', data: [310, 284, 342, 296, 318] },
+    { name: 'Ciudadano', data: [3, 5, 2, 4, 3] },
+  ],
+};

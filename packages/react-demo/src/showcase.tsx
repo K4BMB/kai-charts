@@ -14,6 +14,7 @@ import {
   RankingList,
   RankingTable,
   RingChart,
+  ScatterChart,
   STATE_MAPS,
   StateMap,
   VenezuelaMap,
@@ -33,6 +34,7 @@ import {
   type RankingItem,
   type RegionMapGeometry,
   type RingItem,
+  type ScatterPointEvent,
   type SortChangeEvent,
   type TableRow,
   type WaterfallStepEvent,
@@ -97,6 +99,11 @@ import {
   reportFor,
   GAUGE_BANDS,
   GAUGE_TARGET,
+  SCATTER_SERIES,
+  HOURS_FORMAT,
+  CUSTOM_TABLE_COLUMNS,
+  CUSTOM_TABLE_ROWS,
+  RECORDS_BY_REQUEST,
 } from './sample-data';
 import './showcase.css';
 
@@ -220,6 +227,20 @@ const COMPACT_USD: Intl.NumberFormatOptions = {
   maximumFractionDigits: 1,
 };
 const CURRENCY_LABELS: Record<string, string> = { VES: 'Bs' };
+/** Hours with one decimal (scatter chart). */
+const HOURS = new Intl.NumberFormat('es-VE', HOURS_FORMAT);
+const PERCENT_FORMAT = new Intl.NumberFormat('es-VE', PERCENT);
+/** Records of the week, per series and overall («Parte del total», «Masivo · 99 %»). */
+const SERIES_TOTALS = RECORDS_BY_REQUEST.series.map((s) =>
+  s.data.reduce<number>((sum, v) => sum + (v ?? 0), 0),
+);
+const WEEK_TOTAL = SERIES_TOTALS.reduce<number>((sum, v) => sum + v, 0);
+const seriesShare = new Map<string, string>(
+  RECORDS_BY_REQUEST.series.map((s, i) => [
+    s.name,
+    WEEK_TOTAL ? PERCENT_FORMAT.format((SERIES_TOTALS[i] ?? 0) / WEEK_TOTAL) : '—',
+  ]),
+);
 
 export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
@@ -310,6 +331,29 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
     setLastEvent({ label: step.label, source: 'Etapas', value: step.value ?? 'sin dato' });
   const onStepClick = (step: WaterfallStepEvent) =>
     setLastEvent({ label: step.category, source: 'Resultado', value: step.value ?? 'sin dato' });
+  const onScatterClick = (e: ScatterPointEvent) =>
+    setLastEvent({
+      label: `${e.series.name} · día ${String(e.point.x)}`,
+      source: 'Dispersión',
+      value: `${HOURS.format(e.point.y)} h`,
+    });
+  /** «Personalizada»: the row, the button inside the cell and the app's toolbar button. */
+  const onOfficeRow = (row: DataTableRow) =>
+    setLastEvent({ label: String(row['office']), source: 'Fila', value: 'onRowClick' });
+  const onOfficeDetail = (row: DataTableRow) =>
+    setLastEvent({
+      label: String(row['office']),
+      source: 'Ver detalle',
+      value: 'botón de la celda',
+    });
+  const onExcelClick = () =>
+    setLastEvent({ label: 'Descargar Excel', source: 'toolbar', value: 'botón de la app' });
+  /** Share of a day (tooltip) and of a series (legend) over all the procedures of the week. */
+  const dayShare = (day: string) => {
+    const i = RECORDS_BY_REQUEST.categories.indexOf(day);
+    const own = RECORDS_BY_REQUEST.series.reduce<number>((sum, s) => sum + (s.data[i] ?? 0), 0);
+    return WEEK_TOTAL ? PERCENT_FORMAT.format(own / WEEK_TOTAL) : '—';
+  };
   /** Period of the English block (`KcTexts` card). */
   const [enPeriod, setEnPeriod] = useState<PeriodValue>({ from: '2026-11-16', to: '2026-11-22' });
   /** What the app received from the export button (`exportMode="event"`). */
@@ -756,6 +800,29 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 height={240}
                 label="Actas por día"
                 categoryHeader="Día"
+              />
+            </section>
+            <section className="card">
+              <h2>Tiempos de respuesta</h2>
+              <p className="hint">
+                Dos nubes muy distintas: las solicitudes masivas tardan cientos de horas y las
+                ciudadanas menos de dos. Con <code>yScale="log"</code> se leen a la vez; la línea
+                discontinua es la mediana de cada serie (<code>showMedian</code>) y el tamaño del
+                punto, las actas de la solicitud (<code>showSizeLegend</code>).
+              </p>
+              <ScatterChart
+                series={empty ? [] : SCATTER_SERIES}
+                yScale="log"
+                yFormat={HOURS_FORMAT}
+                showMedian
+                showSizeLegend
+                showTable={showTable}
+                loading={loading}
+                xHeader="Día"
+                valueHeader="Horas"
+                sizeHeader="Actas"
+                label="Tiempos de respuesta por solicitud"
+                onPointClick={onScatterClick}
               />
             </section>
           </div>
@@ -1269,6 +1336,100 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                   />
                 </div>
               </KaiChartsProvider>
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Personalizada</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Tabla con tus propias celdas</h2>
+              <p className="hint">
+                <code>renderCell</code> pone un botón en la columna «Oficina» (su clic no dispara{' '}
+                <code>onRowClick</code>; el resto de la fila sí), <code>renderHeader</code> añade
+                una ayuda a la cabecera, <code>toolbar</code> suma el botón de la app junto al de
+                exportar y <code>renderEmpty</code> escribe el vacío con un enlace (activa «Sin
+                datos»).
+              </p>
+              <DataTable
+                columns={CUSTOM_TABLE_COLUMNS}
+                rows={empty ? [] : CUSTOM_TABLE_ROWS}
+                loading={loading}
+                caption="Oficinas"
+                exportFileName="oficinas"
+                onRowClick={onOfficeRow}
+                renderCell={{
+                  office: (_value, row) => (
+                    <button
+                      type="button"
+                      className="cell-button"
+                      onClick={() => onOfficeDetail(row)}
+                    >
+                      Ver detalle
+                    </button>
+                  ),
+                }}
+                renderHeader={{
+                  records: (text) => <span title="Actas emitidas en el período">{text} ⓘ</span>,
+                }}
+                toolbar={
+                  <button type="button" className="cell-button" onClick={onExcelClick}>
+                    Descargar Excel
+                  </button>
+                }
+                renderEmpty={(text) => (
+                  <>
+                    {text} · <a href="#/playground/custom">Ver todas las oficinas</a>
+                  </>
+                )}
+              />
+            </section>
+            <section className="card">
+              <h2>Tooltip y leyenda con tu texto</h2>
+              <p className="hint">
+                <code>renderTooltip</code> arma el cuerpo del tooltip (la caja, la posición y el
+                acceso siguen siendo de la librería) y <code>renderLegendItem</code> escribe cada
+                ítem con su parte del total; el interruptor de la serie sigue funcionando.
+              </p>
+              <BarChart
+                {...common}
+                categories={RECORDS_BY_REQUEST.categories}
+                series={empty ? NO_DATA : RECORDS_BY_REQUEST.series}
+                height={220}
+                label="Actas por día y tipo de solicitud"
+                categoryHeader="Día"
+                renderTooltip={(state) => (
+                  <div>
+                    <strong>{state.title}</strong>
+                    <div>Parte del total = {dayShare(state.title)}</div>
+                  </div>
+                )}
+                renderLegendItem={(item) => `${item.name} · ${seriesShare.get(item.name) ?? '—'}`}
+              />
+            </section>
+            <section className="card">
+              <h2>Anillo con centro de dos líneas</h2>
+              <p className="hint">
+                <code>renderCenter</code> recibe el texto ya formateado y escribe el centro a su
+                manera: el valor arriba y una nota debajo.
+              </p>
+              <RingChart
+                items={empty ? [] : RINGS}
+                loading={loading}
+                centerLabel="Avance"
+                centerValue={0.91}
+                size={170}
+                label="Atención nacional"
+                onRingClick={onRingClick}
+                renderCenter={(text) => (
+                  <>
+                    <strong>{text}</strong>
+                    <br />
+                    <small>actas cerradas</small>
+                  </>
+                )}
+              />
             </section>
           </div>
         </section>

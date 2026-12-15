@@ -96,6 +96,22 @@
   cursor: default;
 }
 
+/* «Personalizada»: the app's buttons inside a cell and in the table toolbar. */
+.cell-button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.cell-button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
 /* Report card: period picker, waterfall and data table stacked with even gaps. */
 .report {
   display: grid;

@@ -1,0 +1,140 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Plantillas</h2>
+      <p class="hint">
+        Cada interruptor pone tu propio contenido en un lugar del componente; la librería conserva
+        posición, foco, teclado, roles y la tabla espejo.
+      </p>
+      <h3>Tabla (kc-data-table)</h3>
+      <div class="options">
+        <label class="check"
+          ><input type="checkbox" [checked]="cell()" (change)="cell.set(!cell())" /> Celda con botón
+          (kcCell)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="header()" (change)="header.set(!header())" /> Cabecera
+          con ayuda (kcHeader)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="toolbar()" (change)="toolbar.set(!toolbar())" /> Botón
+          en la barra (kcToolbar)</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin filas,
+          con texto propio (kcEmpty)</label
+        >
+      </div>
+      <h3>Barras (kc-bar-chart)</h3>
+      <div class="options">
+        <label class="check"
+          ><input type="checkbox" [checked]="tooltip()" (change)="tooltip.set(!tooltip())" /> Cuerpo
+          del tooltip (kcTooltip)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="legendItem()"
+            (change)="legendItem.set(!legendItem())"
+          />
+          Ítem de la leyenda (kcLegendItem)</label
+        >
+      </div>
+      <h3>Anillo (kc-ring-chart)</h3>
+      <div class="options">
+        <label class="check"
+          ><input type="checkbox" [checked]="center()" (change)="center.set(!center())" /> Centro de
+          dos líneas (kcCenter)</label
+        >
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card custom-stage">
+      <kc-data-table
+        [columns]="columns"
+        [rows]="rows()"
+        [pageSize]="null"
+        [exportFileName]="toolbar() ? 'oficinas' : null"
+        caption="Oficinas"
+        (rowClick)="onRowClick($event)"
+      >
+        @if (cell()) {
+          <ng-template kcCell="office" let-value let-row="row">
+            <span class="custom-cell">
+              {{ value }}
+              <button type="button" class="custom-button" (click)="openDetail(row)">
+                Ver detalle
+              </button>
+            </span>
+          </ng-template>
+        }
+        @if (header()) {
+          <ng-template kcHeader="progress" let-text>
+            {{ text }}
+            <abbr class="custom-help" title="Actas finalizadas sobre actas recibidas">?</abbr>
+          </ng-template>
+        }
+        @if (toolbar()) {
+          <ng-template kcToolbar>
+            <button type="button" class="custom-button" (click)="downloadExcel()">
+              Descargar Excel
+            </button>
+          </ng-template>
+        }
+        @if (empty()) {
+          <ng-template kcEmpty let-text>
+            <em class="custom-empty">{{ text }}</em> ·
+            <button type="button" class="custom-link" (click)="empty.set(false)">
+              Cargar oficinas
+            </button>
+          </ng-template>
+        }
+      </kc-data-table>
+
+      <kc-bar-chart
+        [categories]="byDay.categories"
+        [series]="byDay.series"
+        height="220"
+        label="Actas por canal y día"
+      >
+        @if (tooltip()) {
+          <ng-template kcTooltip let-state>
+            <strong class="custom-tip__title">{{ state.title }}</strong>
+            <div class="custom-tip__row">Parte del total = {{ shareOf(state) }}</div>
+          </ng-template>
+        }
+        @if (legendItem()) {
+          <ng-template kcLegendItem let-item let-index="index">
+            <span class="custom-legend">{{ legendText(item.name, index) }}</span>
+          </ng-template>
+        }
+      </kc-bar-chart>
+
+      <kc-ring-chart
+        [items]="rings"
+        centerLabel="Saldo"
+        [centerValue]="0.917"
+        [size]="160"
+        label="Atención nacional"
+      >
+        @if (center()) {
+          <ng-template kcCenter let-text let-label="label">
+            <strong class="custom-center__value">{{ text }}</strong>
+            <small class="custom-center__label">{{ label }} del mes</small>
+          </ng-template>
+        }
+      </kc-ring-chart>
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Activa o desactiva cada plantilla y el código cambia contigo. Los botones de la celda y de la
+      barra son tuyos: no disparan <code>rowClick</code>.
+    </p>
+  </div>
+</div>

@@ -452,6 +452,29 @@
           (pointClick)="onPointClick($event)"
         />
       </section>
+      <section class="card">
+        <h2>Tiempos de respuesta</h2>
+        <p class="hint">
+          Dos nubes muy distintas en un solo eje: el canal masivo tarda cientos de horas y el
+          ciudadano, una fracción de día. La escala logarítmica (<code>yScale="log"</code>) las deja
+          ver juntas, la mediana de cada serie es una línea punteada y el tamaño del punto son las
+          actas del proceso (<code>showSizeLegend</code>).
+        </p>
+        <kc-scatter-chart
+          [series]="empty() ? [] : scatterSeries"
+          yScale="log"
+          [yTicks]="scatterTicks"
+          showMedian
+          showSizeLegend
+          [showTable]="showTable()"
+          [loading]="loading()"
+          xHeader="Día"
+          valueHeader="Horas"
+          sizeHeader="Actas"
+          label="Tiempos de respuesta por canal"
+          (pointClick)="onScatterClick($event)"
+        />
+      </section>
     </div>
   </section>
 
@@ -863,6 +886,83 @@
           categoryHeader="Día"
           (barClick)="onPointClick($event)"
         />
+      </section>
+      <section class="card">
+        <h2>Personalizada</h2>
+        <p class="hint">
+          Tu propio contenido dentro del componente con <code>ng-template</code>: una celda con
+          botón (<code>kcCell</code>), una cabecera con ayuda (<code>kcHeader</code>), un botón en
+          la barra (<code>kcToolbar</code>), el texto de «sin datos» (<code>kcEmpty</code>), el
+          cuerpo del tooltip (<code>kcTooltip</code>), cada ítem de la leyenda
+          (<code>kcLegendItem</code>) y el centro del anillo (<code>kcCenter</code>). La librería
+          conserva posición, foco, teclado, roles y tabla espejo. Último botón propio:
+          <strong>{{ customAction() }}</strong
+          >.
+        </p>
+        <div class="custom-parts">
+          <kc-data-table
+            [columns]="customColumns"
+            [rows]="empty() ? [] : customRows"
+            [pageSize]="null"
+            [loading]="loading()"
+            exportFileName="oficinas"
+            caption="Oficinas"
+            (rowClick)="onCustomRowClick($event)"
+          >
+            <ng-template kcCell="office" let-value let-row="row">
+              <span class="custom-cell">
+                {{ value }}
+                <button type="button" class="custom-button" (click)="customDetail(row)">
+                  Ver detalle
+                </button>
+              </span>
+            </ng-template>
+            <ng-template kcHeader="progress" let-text>
+              {{ text }}
+              <abbr class="custom-help" title="Actas finalizadas sobre actas recibidas">?</abbr>
+            </ng-template>
+            <ng-template kcToolbar>
+              <button type="button" class="custom-button" (click)="customExcel()">
+                Descargar Excel
+              </button>
+            </ng-template>
+            <ng-template kcEmpty let-text>
+              <em class="custom-empty">{{ text }}</em> · desactiva «Sin datos» arriba
+            </ng-template>
+          </kc-data-table>
+          <kc-bar-chart
+            [categories]="channelByDay.categories"
+            [series]="empty() ? noData : channelByDay.series"
+            [loading]="loading()"
+            [showTable]="showTable()"
+            height="200"
+            label="Actas por canal y día"
+            categoryHeader="Día"
+            (barClick)="onPointClick($event)"
+          >
+            <ng-template kcTooltip let-state>
+              <strong class="custom-tip__title">{{ state.title }}</strong>
+              <div class="custom-tip__row">Parte del total = {{ channelShare(state) }}</div>
+            </ng-template>
+            <ng-template kcLegendItem let-item let-index="index">
+              <span class="custom-legend">{{ channelLegend(item.name, index) }}</span>
+            </ng-template>
+          </kc-bar-chart>
+          <kc-ring-chart
+            [items]="empty() ? [] : rings"
+            [loading]="loading()"
+            centerLabel="Saldo"
+            [centerValue]="0.917"
+            [size]="150"
+            label="Atención nacional, centro propio"
+            (ringClick)="onRingClick($event)"
+          >
+            <ng-template kcCenter let-text let-label="label">
+              <strong class="custom-center__value">{{ text }}</strong>
+              <small class="custom-center__label">{{ label }} del mes</small>
+            </ng-template>
+          </kc-ring-chart>
+        </div>
       </section>
     </div>
   </section>

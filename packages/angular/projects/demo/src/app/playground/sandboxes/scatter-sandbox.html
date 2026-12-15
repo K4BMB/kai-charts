@@ -1,0 +1,168 @@
+<div class="play">
+  <aside class="panel">
+    <section>
+      <h2>Datos</h2>
+      <app-rows-editor [columns]="columns" [(rows)]="rows" [json]="series()" [newRow]="newPoint" />
+      <p class="hint">
+        Cada fila es un punto: la serie, el día en que cerró (x), las horas que tardó (y) y las
+        actas que llevaba (size, el área del marcador).
+      </p>
+    </section>
+
+    <section>
+      <h2>Opciones</h2>
+      <div class="options">
+        <label class="field">
+          Escala x (xScale)
+          <select [value]="xScale()" (change)="xScale.set($any(text($event)))">
+            <option value="linear">Lineal</option>
+            <option value="log">Logarítmica</option>
+          </select>
+        </label>
+        <label class="field">
+          Escala y (yScale)
+          <select [value]="yScale()" (change)="yScale.set($any(text($event)))">
+            <option value="linear">Lineal</option>
+            <option value="log">Logarítmica</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="decadeTicks()"
+            [disabled]="yScale() !== 'log'"
+            (change)="decadeTicks.set(!decadeTicks())"
+          />
+          Marcas por década (yTicks)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="showMedian()"
+            (change)="showMedian.set(!showMedian())"
+          />
+          Mediana por serie (showMedian)</label
+        >
+        <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="showSizeLegend()"
+            (change)="showSizeLegend.set(!showSizeLegend())"
+          />
+          Leyenda de tamaños (showSizeLegend)</label
+        >
+        <label class="field">
+          Leyenda
+          <select [value]="legend()" (change)="legend.set($any(text($event)))">
+            <option value="auto">Automática</option>
+            <option value="true">Siempre</option>
+            <option value="false">Nunca</option>
+          </select>
+        </label>
+        <label class="field">
+          Posición de la leyenda (legendPosition)
+          <select [value]="legendPosition()" (change)="legendPosition.set($any(text($event)))">
+            <option value="bottom">Abajo</option>
+            <option value="top">Arriba</option>
+            <option value="none">Sin leyenda</option>
+          </select>
+        </label>
+        <label class="field">
+          Meta en horas (referenceLines)
+          <input
+            type="number"
+            step="any"
+            placeholder="Sin meta"
+            [value]="goal() ?? ''"
+            (input)="goal.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
+        <label appRange text="Radio mínimo (sizeRangePx)" min="1" max="20" [(value)]="minRadius">
+        </label>
+        <label appRange text="Radio máximo (sizeRangePx)" min="1" max="30" [(value)]="maxRadius">
+        </label>
+        <label
+          appRange
+          text="Alto"
+          min="200"
+          max="480"
+          step="20"
+          class="wide"
+          [(value)]="height"
+        ></label>
+        <label class="field">
+          Fila x del tooltip (xHeader)
+          <input type="text" [value]="xHeader()" (input)="xHeader.set(text($event))" />
+        </label>
+        <label class="field">
+          Fila y (valueHeader)
+          <input type="text" [value]="valueHeader()" (input)="valueHeader.set(text($event))" />
+        </label>
+        <label class="field">
+          Fila del tamaño (sizeHeader)
+          <input type="text" [value]="sizeHeader()" (input)="sizeHeader.set(text($event))" />
+        </label>
+        <label class="field">
+          Tooltip (tooltipTheme)
+          <select [value]="tooltipTheme()" (change)="tooltipTheme.set($any(text($event)))">
+            <option value="dark">Oscuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </label>
+        <label class="check"
+          ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
+          Tabla espejo</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
+          Cargando</label
+        >
+        <label class="check"
+          ><input type="checkbox" [checked]="empty()" (change)="empty.set(!empty())" /> Sin
+          datos</label
+        >
+        <label class="field wide">
+          Etiqueta accesible (label)
+          <input type="text" [value]="label()" (input)="label.set(text($event))" />
+        </label>
+        <app-format-fields [(locale)]="locale" [showFormat]="false" />
+      </div>
+    </section>
+
+    <section>
+      <h2>Código</h2>
+      <app-code-box [code]="code()" />
+    </section>
+  </aside>
+
+  <div class="stage">
+    <div class="card">
+      <kc-scatter-chart
+        [series]="series()"
+        [xScale]="xScale()"
+        [yScale]="yScale()"
+        [yTicks]="yTicks()"
+        [showMedian]="showMedian()"
+        [showSizeLegend]="showSizeLegend()"
+        [showLegend]="legendValue()"
+        [legendPosition]="legendPosition()"
+        [height]="height()"
+        [sizeRangePx]="sizeRange()"
+        [referenceLines]="referenceLines()"
+        [xHeader]="xHeader() || undefined"
+        [valueHeader]="valueHeader() || undefined"
+        [sizeHeader]="sizeHeader() || undefined"
+        [tooltipTheme]="tooltipTheme()"
+        [showTable]="showTable()"
+        [loading]="loading()"
+        [label]="label()"
+        [locale]="locale()"
+        (pointClick)="onPointClick($event)"
+      />
+    </div>
+    <p class="status" aria-live="polite" appStatus [event]="lastEvent()">
+      Edita los puntos del panel y la nube se actualiza al instante. Clic en un punto (o flechas con
+      el teclado y Enter) para ver <code>pointClick</code>.
+    </p>
+  </div>
+</div>

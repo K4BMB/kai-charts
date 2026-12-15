@@ -24,6 +24,7 @@ import {
   KcRankingList,
   KcRankingTable,
   KcRingChart,
+  KcScatterChart,
   KcStateMap,
   KcVenezuelaMap,
   KcWaterfallChart,
@@ -46,6 +47,15 @@ import {
   KcGaugeChart,
   type GaugeClickEvent,
   ChartAnnotation,
+  KcCellTpl,
+  KcCenterTpl,
+  KcEmptyTpl,
+  KcHeaderTpl,
+  KcLegendItemTpl,
+  KcToolbarTpl,
+  KcTooltipTpl,
+  ScatterPointEvent,
+  TooltipState,
 } from 'kai-charts';
 import {
   AGE_RANGE,
@@ -104,6 +114,11 @@ import {
   reportFor,
   GAUGE_BANDS,
   GAUGE_TARGET,
+  SCATTER_SERIES,
+  SCATTER_Y_TICKS,
+  CUSTOM_COLUMNS,
+  CUSTOM_ROWS,
+  CHANNEL_BY_DAY,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
@@ -123,6 +138,8 @@ const ARRIVAL_DELAY = 800;
 
 /** Minutes with one decimal (median and p90 of the work time per step). */
 const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
+/** Whole percent for the custom tooltip and legend of the «Personalizada» card. */
+const SHARE = new Intl.NumberFormat('es-VE', { style: 'percent', maximumFractionDigits: 0 });
 
 @Component({
   selector: 'app-showcase',
@@ -146,6 +163,14 @@ const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
     KcWaterfallChart,
     KcFunnelChart,
     KcGaugeChart,
+    KcScatterChart,
+    KcCellTpl,
+    KcHeaderTpl,
+    KcToolbarTpl,
+    KcEmptyTpl,
+    KcTooltipTpl,
+    KcLegendItemTpl,
+    KcCenterTpl,
     KpiIcon,
   ],
   templateUrl: './showcase.html',
@@ -248,6 +273,14 @@ export class Showcase {
     style: 'percent',
     maximumFractionDigits: 0,
   };
+  // 0.19: scatter chart and template directives
+  protected readonly scatterSeries = SCATTER_SERIES;
+  protected readonly scatterTicks = SCATTER_Y_TICKS;
+  protected readonly customColumns = CUSTOM_COLUMNS;
+  protected readonly customRows = CUSTOM_ROWS;
+  protected readonly channelByDay = CHANNEL_BY_DAY;
+  /** What the consumer's own buttons of the «Personalizada» card did last. */
+  protected readonly customAction = signal('ninguna todavía');
 
   /** Map data: starts EMPTY (all grey) and grows while the arrival simulation runs. */
   protected readonly mapData = signal<MapDatum[]>([]);
@@ -407,6 +440,47 @@ export class Showcase {
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastClick.set({ category: item.name, series: 'Atención nacional', value: item.value });
+  }
+
+  protected onScatterClick({ series, point, index }: ScatterPointEvent): void {
+    this.lastClick.set({
+      category: `${series.name} · punto ${index + 1}`,
+      series: 'Horas',
+      value: point.y,
+    });
+  }
+
+  /** Share of the massive channel in the day of the tooltip (`Parte del total = 99%`). */
+  protected channelShare(state: TooltipState): string {
+    const i = CHANNEL_BY_DAY.categories.indexOf(state.title);
+    const values = CHANNEL_BY_DAY.series.map((s) => Number(s.data[i] ?? 0));
+    const total = values.reduce((a, b) => a + b, 0);
+    return total ? SHARE.format(values[0] / total) : '—';
+  }
+
+  /** `Masivo · 99%`: the series' share of the whole week. */
+  protected channelLegend(name: string, index: number): string {
+    const totals = CHANNEL_BY_DAY.series.map((s) =>
+      s.data.reduce<number>((sum, v) => sum + Number(v ?? 0), 0),
+    );
+    const all = totals.reduce((a, b) => a + b, 0);
+    return `${name} · ${SHARE.format(all ? totals[index] / all : 0)}`;
+  }
+
+  protected customDetail(row: DataTableRow): void {
+    this.customAction.set(`Ver detalle · ${String(row['office'])}`);
+  }
+
+  protected customExcel(): void {
+    this.customAction.set('Descargar Excel');
+  }
+
+  protected onCustomRowClick({ item }: ItemClickEvent<DataTableRow>): void {
+    this.lastClick.set({
+      category: String(item['office']),
+      series: 'Oficina',
+      value: Number(item['records']),
+    });
   }
 
   protected onGaugeClick({ value, band }: GaugeClickEvent): void {

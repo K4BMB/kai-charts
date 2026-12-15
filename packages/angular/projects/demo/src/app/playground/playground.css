@@ -311,3 +311,84 @@
   margin: 0 0 8px;
   font-size: 0.9rem;
 }
+
+/* Custom-templates sandbox: the three hosts stacked; the consumer's own buttons and texts. */
+.playground .custom-stage {
+  display: grid;
+  gap: 20px;
+}
+
+.playground .custom-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.playground .custom-button,
+.playground .theme-actions button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--kc-color-1, #2563eb);
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.playground .custom-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kc-color-1, #2563eb);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.playground .custom-help {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75em;
+  text-decoration: none;
+  cursor: help;
+}
+
+.playground .custom-tip__title {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.playground .custom-center__value {
+  display: block;
+  font-size: 1.4em;
+  line-height: 1.1;
+}
+
+.playground .custom-center__label {
+  display: block;
+  color: var(--muted);
+}
+
+/* Theme panel: the preview is a small dashboard under the tokens being edited. */
+.playground .theme-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.playground .theme-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.playground .theme-actions button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}

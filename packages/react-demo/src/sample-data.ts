@@ -16,6 +16,7 @@ import type {
   ReferenceBand,
   ReferenceLine,
   RingItem,
+  ScatterSeries,
   TableColumn,
   TableRow,
   ChartAnnotation,
@@ -1027,3 +1028,78 @@ export const KPI_TARGET = 5181;
 
 /** Blues for the stepped map scale (5 classes). */
 export const MAP_SCALE_STEPS = ['#dbeafe', '#93c5fd', '#60a5fa', '#2563eb', '#1e3a8a'];
+
+/**
+ * Response time of the requests of a month (hours, y) by day (x) and records per request
+ * (`size`): mass requests take hundreds of hours, citizen requests under two; `yScale="log"`
+ * shows both clouds (0.19, scatter chart).
+ */
+export const SCATTER_SERIES: ScatterSeries[] = [
+  {
+    name: 'Masivo',
+    points: [
+      { x: 2, y: 310, size: 180 },
+      { x: 4, y: 420, size: 260 },
+      { x: 5, y: 150, size: 90 },
+      { x: 8, y: 560, size: 340 },
+      { x: 9, y: 240, size: 140 },
+      { x: 12, y: 380, size: 210 },
+      { x: 15, y: 190, size: 120 },
+      { x: 16, y: 640, size: 400 },
+      { x: 19, y: 290, size: 170 },
+      { x: 22, y: 470, size: 300 },
+      { x: 23, y: 210, size: 110 },
+      { x: 26, y: 350, size: 230 },
+      { x: 29, y: 520, size: 320 },
+    ],
+  },
+  {
+    name: 'Ciudadano',
+    points: [
+      { x: 1, y: 0.4, size: 1 },
+      { x: 3, y: 1.1, size: 2 },
+      { x: 4, y: 0.25, size: 1 },
+      { x: 6, y: 0.8, size: 1 },
+      { x: 7, y: 1.6, size: 3 },
+      { x: 10, y: 0.5, size: 1 },
+      { x: 11, y: 0.9, size: 2 },
+      { x: 13, y: 1.9, size: 4 },
+      { x: 14, y: 0.3, size: 1 },
+      { x: 17, y: 0.7, size: 2 },
+      { x: 18, y: 1.3, size: 3 },
+      { x: 20, y: 0.6, size: 1 },
+      { x: 21, y: 1.0, size: 2 },
+      { x: 24, y: 0.35, size: 1 },
+      { x: 25, y: 1.5, size: 3 },
+      { x: 27, y: 0.45, size: 1 },
+      { x: 28, y: 1.2, size: 2 },
+      { x: 30, y: 0.2, size: 1 },
+    ],
+  },
+];
+
+/** Hours with one decimal, for the scatter y axis and tooltip. */
+export const HOURS_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
+
+/** Records per day of the «Personalizada» card: the mass requests are 99 % of the total. */
+export const RECORDS_BY_REQUEST: BarSample = {
+  categories: ['Lun 26', 'Mar 27', 'Mié 28', 'Jue 29', 'Vie 30'],
+  series: [
+    { name: 'Masivo', data: [1240, 980, 1410, 1120, 860] },
+    { name: 'Ciudadano', data: [9, 12, 8, 14, 11] },
+  ],
+};
+
+/** Offices of the «Personalizada» card: `office` is the key the render prop decorates. */
+export const CUSTOM_TABLE_COLUMNS: DataTableColumn[] = [
+  { key: 'office', header: 'Oficina', wrap: true, maxWidth: '12rem' },
+  { key: 'records', header: 'Actas', type: 'number', total: true },
+  { key: 'progress', header: 'Avance', type: 'percent', decimals: 1 },
+];
+export const CUSTOM_TABLE_ROWS: DataTableRow[] = [
+  { id: 'c-01', office: 'Chacao', records: 480, progress: 48.0 },
+  { id: 'c-02', office: 'Baruta', records: 512, progress: 52.6 },
+  { id: 'c-03', office: 'El Hatillo', records: 366, progress: 61.0 },
+  { id: 'c-04', office: 'Sucre', records: 720, progress: 39.4 },
+  { id: 'c-05', office: 'Libertador', records: 905, progress: 71.2 },
+];

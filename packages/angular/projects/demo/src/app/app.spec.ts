@@ -61,7 +61,7 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(17);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(18);
     // «Tu estilo»: one gradient for the 28 px columns, one gradient list.
     expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(2);
@@ -94,10 +94,10 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-ranking-list')).toHaveLength(7);
     expect(compiled.querySelectorAll('li.kc-ranking__item')).toHaveLength(30);
     expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--rank-plain')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-ring-chart')).toHaveLength(6);
+    expect(compiled.querySelectorAll('kc-ring-chart')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-ring-chart.kc-ring--partial')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ring-chart.kc-ring--legend-right')).toHaveLength(1);
-    expect(compiled.querySelectorAll('kc-ring-chart circle.kc-ring__arc')).toHaveLength(18);
+    expect(compiled.querySelectorAll('kc-ring-chart circle.kc-ring__arc')).toHaveLength(21);
     // «Medidor» block (0.17): three gauges, the first one in the «Aceptable» band.
     expect(compiled.querySelectorAll('kc-gauge-chart [role="meter"]')).toHaveLength(3);
     expect(
@@ -158,6 +158,28 @@ describe('Showcase', () => {
       '1–5 of 20',
     );
     expect(english.querySelector('.kc-data-table__export')?.textContent?.trim()).toBe('Export CSV');
+    // 0.19 «Tiempos de respuesta»: 42 points on a log axis, a median per cloud, size legend.
+    const scatter = compiled.querySelector('kc-scatter-chart')!;
+    expect(scatter.querySelectorAll('[data-kc-part="point"]')).toHaveLength(42);
+    expect(scatter.querySelectorAll('[data-kc-part="median"]')).toHaveLength(2);
+    expect(scatter.querySelector('[data-kc-part="size-legend"]')).not.toBeNull();
+    // 0.19 «Personalizada»: the consumer's templates inside the table, the bars and the ring.
+    const custom = compiled.querySelector('.custom-parts')!;
+    expect(custom.querySelectorAll('kc-data-table td button.custom-button')).toHaveLength(4);
+    expect(
+      custom
+        .querySelector('kc-data-table [data-kc-part="toolbar"] button.custom-button')
+        ?.textContent?.trim(),
+    ).toBe('Descargar Excel');
+    expect(custom.querySelector('kc-data-table th abbr.custom-help')).not.toBeNull();
+    expect(
+      Array.from(custom.querySelectorAll('kc-bar-chart .custom-legend')).map((l) =>
+        l.textContent?.trim(),
+      ),
+    ).toEqual(['Masivo · 99%', 'Ciudadano · 1%']);
+    expect(custom.querySelector('kc-ring-chart .custom-center__label')?.textContent?.trim()).toBe(
+      'Saldo del mes',
+    );
     const catalogMap = compiled.querySelectorAll('kc-venezuela-map')[1];
     expect(catalogMap.querySelector('.kc-map__legend-empty')?.textContent?.trim()).toBe(
       'Sin datos: 19 de 26',
@@ -240,11 +262,11 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(10);
-    expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(6);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -259,13 +281,13 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(10);
-    expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-gauge-chart [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(6);
   });
 });
 
@@ -286,6 +308,8 @@ describe('Playground', () => {
     period: 'kc-period-picker',
     funnel: 'kc-funnel-chart',
     gauge: 'kc-gauge-chart',
+    scatter: 'kc-scatter-chart',
+    custom: 'kc-data-table',
   };
 
   async function create(chart: string) {
@@ -310,10 +334,10 @@ describe('Playground', () => {
     expect(compiled.querySelector('code')?.textContent).toContain('<kc-bar-chart');
   });
 
-  it('shows the fifteen chips and marks the active one', async () => {
+  it('shows the eighteen chips and marks the active one', async () => {
     const { compiled } = await create('ring');
     const chips = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.chart-picker .chip'));
-    expect(chips).toHaveLength(15);
+    expect(chips).toHaveLength(18);
     expect(chips.map((c) => c.textContent?.trim())).toEqual([
       'Barras',
       'Líneas',
@@ -330,7 +354,13 @@ describe('Playground', () => {
       'Período',
       'Embudo',
       'Medidor',
+      'Dispersión',
+      'Personalizada',
+      'Tema',
     ]);
+    expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/scatter');
+    expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/custom');
+    expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/theme');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/map');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/state');
     expect(chips.map((c) => c.getAttribute('href'))).toContain('#/playground/gauge');
@@ -404,6 +434,112 @@ describe('Playground', () => {
     await fixture.whenStable();
     expect(compiled.querySelector('kc-ranking-table th[aria-sort="ascending"]')).not.toBeNull();
     expect(status()).toContain('Último evento: sortChange · procedures · asc');
+  });
+
+  it('draws the two scatter clouds on a log axis with medians and a size legend', async () => {
+    const { fixture, compiled } = await create('scatter');
+    const chart = compiled.querySelector('.stage kc-scatter-chart')!;
+    expect(chart.querySelectorAll('[data-kc-part="point"]').length).toBe(42);
+    expect(chart.querySelectorAll('[data-kc-part="median"]')).toHaveLength(2);
+    expect(chart.querySelector('[data-kc-part="size-legend"]')).not.toBeNull();
+    const code = () => compiled.querySelector('.panel pre code')?.textContent ?? '';
+    expect(code()).toContain('yScale="log"');
+    expect(code()).toContain('showMedian');
+    expect(code()).toContain('const series: ScatterSeries[]');
+
+    const median = Array.from(compiled.querySelectorAll('.panel label.check'))
+      .find((label) => label.textContent?.includes('showMedian'))!
+      .querySelector('input')!;
+    median.click();
+    await fixture.whenStable();
+    expect(chart.querySelectorAll('[data-kc-part="median"]')).toHaveLength(0);
+    expect(code()).not.toContain('showMedian');
+  });
+
+  it('toggles each template of the custom sandbox and writes its ng-template', async () => {
+    const { fixture, compiled } = await create('custom');
+    const stage = compiled.querySelector('.stage')!;
+    const buttons = Array.from(stage.querySelectorAll('kc-data-table button.custom-button')).map(
+      (b) => b.textContent?.trim(),
+    );
+    expect(buttons).toEqual([
+      'Descargar Excel',
+      'Ver detalle',
+      'Ver detalle',
+      'Ver detalle',
+      'Ver detalle',
+    ]);
+    expect(stage.querySelector('kc-data-table th abbr.custom-help')).not.toBeNull();
+    const legend = Array.from(stage.querySelectorAll('kc-bar-chart .custom-legend')).map((i) =>
+      i.textContent?.trim(),
+    );
+    expect(legend).toEqual(['Masivo · 99%', 'Ciudadano · 1%']);
+    expect(stage.querySelector('kc-ring-chart .custom-center__value')?.textContent?.trim()).toBe(
+      '91,7%',
+    );
+    expect(stage.querySelector('kc-ring-chart .custom-center__label')?.textContent?.trim()).toBe(
+      'Saldo del mes',
+    );
+    const code = () => compiled.querySelector('.panel pre code')?.textContent ?? '';
+    expect(code()).toContain('<ng-template kcCell="office" let-value let-row="row">');
+    expect(code()).toContain('<ng-template kcCenter let-text let-label="label">');
+
+    // The cell button is the consumer's: it does not emit rowClick.
+    stage.querySelector<HTMLButtonElement>('kc-data-table td button.custom-button')!.click();
+    await fixture.whenStable();
+    const status = () => compiled.querySelector('.status')?.textContent?.replace(/\s+/g, ' ');
+    expect(status()).toContain('Ver detalle · Chacao');
+
+    const toggle = (text: string) =>
+      Array.from(compiled.querySelectorAll('.panel label.check'))
+        .find((label) => label.textContent?.includes(text))!
+        .querySelector('input')!
+        .click();
+    toggle('kcCenter');
+    toggle('kcEmpty');
+    await fixture.whenStable();
+    expect(stage.querySelector('kc-ring-chart .custom-center__value')).toBeNull();
+    expect(stage.querySelector('kc-ring-chart [data-kc-part="center-value"]')).not.toBeNull();
+    expect(
+      stage.querySelector('kc-data-table [data-kc-part="empty"] .custom-empty'),
+    ).not.toBeNull();
+    expect(code()).not.toContain('kcCenter');
+    expect(code()).toContain('<ng-template kcEmpty let-text>');
+  });
+
+  it('previews the theme tokens and writes the CSS and the provider configuration', async () => {
+    const { fixture, compiled } = await create('theme');
+    const preview = compiled.querySelector<HTMLElement>('.stage .theme-preview')!;
+    expect(preview.querySelector('kc-bar-chart')).not.toBeNull();
+    expect(preview.querySelector('kc-line-chart')).not.toBeNull();
+    expect(preview.querySelector('kc-ring-chart')).not.toBeNull();
+    expect(preview.querySelector('kc-kpi-card')).not.toBeNull();
+    expect(preview.getAttribute('style')).toBeNull();
+    const buttons = Array.from(compiled.querySelectorAll('.stage .theme-actions button')).map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(buttons).toEqual(['Copiar CSS', 'Copiar configuración']);
+    const codes = () =>
+      Array.from(compiled.querySelectorAll('.panel pre code')).map((c) => c.textContent ?? '');
+    expect(codes()[1]).toContain('provideKaiCharts({\n  theme: {},\n})');
+
+    const fontSize = Array.from(
+      compiled.querySelectorAll<HTMLInputElement>('.panel input[type="range"]'),
+    )[0];
+    fontSize.value = '14';
+    fontSize.dispatchEvent(new Event('input', { bubbles: true }));
+    const color = Array.from(
+      compiled.querySelectorAll<HTMLInputElement>('.panel input[type="color"]'),
+    )[0];
+    color.value = '#ff0000';
+    color.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    expect(preview.style.getPropertyValue('--kc-font-size')).toBe('14px');
+    expect(preview.style.getPropertyValue('--kc-color-1')).toBe('#ff0000');
+    expect(codes()[0]).toContain('--kc-font-size: 14px;');
+    expect(codes()[0]).toContain('--kc-color-1: #ff0000;');
+    expect(codes()[1]).toContain('fontSize: 14,');
+    expect(codes()[1]).toContain("palette: ['#ff0000',");
   });
 
   it('reports gaugeClick with the value and its band, and draws a null value', async () => {

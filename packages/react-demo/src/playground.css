@@ -271,6 +271,11 @@
   margin-top: 12px;
 }
 
+/* Theme panel: the preview inherits the picked text color so the tokens show on the card. */
+.theme-preview {
+  color: var(--kc-text, inherit);
+}
+
 /* Applied value of the period sandbox, under the picker. */
 .period-json {
   margin: 16px 0 0;
