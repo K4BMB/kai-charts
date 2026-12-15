@@ -1921,3 +1921,108 @@ BarGradientDef[]` (`key`, `color`, `x1/y1/x2/y2` as fractions of the bar box, `f
 Next slices (same request): font sizes per role measured from the real font, legend position and
 marker, compact KPI, list ranks and tracks, ring, calendar, map color scale, a global theme
 provider with a preset, and a «Tema» panel in the Playground.
+
+## Theming, part 2: measured fonts, legend, fixed table columns, CSV for Excel and texts (v0.16)
+
+Second slice of the customisation request plus the first reporting batch of the other team.
+Only optional inputs are added; the one default that changes is listed under «Changed defaults».
+
+### Font sizes per role, measured from the real font
+
+| Token / input                                 | Default               | What it sizes                            |
+| --------------------------------------------- | --------------------- | ---------------------------------------- |
+| `--kc-font-size`                              | `12px`                | Base size of every chart (measured)      |
+| `--kc-tick-font-size` / `tickFontSize` (px)   | `1em`                 | Axis labels of bars, lines and waterfall |
+| `--kc-value-font-size` / `valueFontSize` (px) | `1em`                 | Value and end labels                     |
+| `--kc-legend-font-size`                       | `var(--kc-font-size)` | Legend                                   |
+| `--kc-tooltip-font-size`                      | `var(--kc-font-size)` | Tooltip                                  |
+
+- The renderers read, after each render, the computed `font-size` of the chart root, its first
+  `.kc-tick` and its first `.kc-value`, plus the box height of that value label (`getBBox`), and
+  lay out with them (`fontSize`, `valueFontSize`, `valueLineHeight` in the core options). They do
+  it only when the kai-charts stylesheet applies (it sets `--kc-measure-fonts: 1` on the roots),
+  so tests and servers keep the 12 px layout. Core: `fonts.ts` (`resolveFontSizes`, `parsePx`,
+  `sameFontSizes`, `DEFAULT_FONT_SIZES`); Angular `observeFontSizes`, React `useFontSizes`.
+- `tickFontSize` / `valueFontSize` set the tokens on the root (`--kc-tick-font-size: 14px`).
+- End labels are spread at least `max(valueFontSize + 2, valueLineHeight)` apart: their boxes never
+  cross.
+- Tests: with 13 px the end labels are ≥ 16 px apart (box height 15.6 px mocked); without the
+  stylesheet the 0.15 layout stays; the tokens on the root; core sizes and `valueLineHeight`.
+
+### End labels that fit — `endLabel: 'auto'`
+
+- `auto` is `both` when the widest `Name · value` text takes at most `END_LABEL_AUTO_SHARE` (0.3)
+  of the chart width, `value` otherwise (`resolveEndLabelMode`). At 1440 px it equals `both`
+  exactly; at 390 px it writes only the values and the plot keeps ≥ 60 % of the width.
+
+### Legend placement — `legendPosition`, `legendAlign`, `legendMarker` (bar and line charts)
+
+| Input            | Type                             | Default    |
+| ---------------- | -------------------------------- | ---------- |
+| `legendPosition` | `'top' \| 'bottom' \| 'none'`    | `'bottom'` |
+| `legendAlign`    | `'start' \| 'center' \| 'end'`   | `'center'` |
+| `legendMarker`   | `'square' \| 'circle' \| 'line'` | `'square'` |
+
+- DOM: `top` renders the `<ul class="kc-legend kc-legend--top">` before `.kc-plot`; modifiers
+  `kc-legend--start` / `--end`, `kc-legend--marker-circle` / `--marker-line` (series swatches only;
+  marker, partial and goal swatches keep their shape). `none` = no legend. Without the inputs the
+  legend is exactly the 0.15 one.
+
+### Fixed table columns — `stickyColumns` (data table)
+
+- `stickyColumns` (`number`, default `0`): the first N columns in the order of `columns`
+  (`resolveStickyColumns`) stay fixed when scrolling sideways, in the header, the rows and the
+  totals. Their cells get `kc-data-table__cell--sticky` (the last one also `--sticky-last`, with
+  `--kc-table-sticky-shadow`) and `data-kc-part="sticky-cell"`; the later ones get `left` from the
+  measured widths (`stickyColumnOffsets`). With `stickyHeader` the corner is fixed both ways.
+  The scroll box gets `scroll-padding-inline-start` = the fixed width, so focus never hides under
+  them. A fixed `wrap` column with `maxWidth` takes it as its width.
+- Without `stickyColumns` the DOM is the 0.15 one.
+
+### CSV for Excel in Spanish and the app's own export (data table)
+
+| Input / output                      | Type                                                       | Default         |
+| ----------------------------------- | ---------------------------------------------------------- | --------------- |
+| `exportPreset`                      | `'rfc4180' \| 'excel-es'`                                  | `'rfc4180'`     |
+| `exportDelimiter`                   | `',' \| ';' \| '\\t'`                                      | from the preset |
+| `exportDecimal`                     | `'.' \| ','`                                               | from the preset |
+| `exportMode`                        | `'download' \| 'event'`                                    | `'download'`    |
+| `exportRequest` / `onExportRequest` | `DataTableExportEvent` = `{ columns, rows, sort, search }` | —               |
+
+- `excel-es`: `;` and `,`, no thousands separator, percents in points, `yyyy-mm-dd`, `\r\n`, the
+  UTF-8 BOM; texts with the delimiter, quotes or line breaks quoted with doubled quotes. Without
+  options the CSV is the 0.15 one byte for byte. Core: `dataTableCsv(…, options)`,
+  `dataTableExportEvent`.
+- `event`: the button shows without `exportFileName`, downloads nothing and hands every row of
+  every page in the visible order to the app.
+
+### Texts — `KcTexts`
+
+- `KcTexts` in the core holds every text the library writes by itself, with es-VE defaults
+  (`KC_TEXTS`); texts with numbers are functions (`pageRange`, `mapEmpty`, `rangeTooLong`,
+  `weekLabel`, `quarterLabel`, `fromStartAria`, `fromPreviousAria`).
+- `provideKaiCharts({ texts })` (Angular; in a component's `providers` it merges over the parent)
+  and `<KaiChartsProvider config={{ texts }}>` (React; providers nest). A partial dictionary
+  changes only its keys (`mergeTexts`, `mergeConfig`); the top-level `emptyText`, `loadingText`
+  and `categoryHeader` keep working. Component inputs (`emptyText`, `exportLabel`, `totalLabel`,
+  `partialLabel`, `targetLabel`…) still win. Accessible names come from the dictionary too.
+- Tests (both renderers): every component drawn with every text replaced by `⟦key⟧` leaves no
+  Spanish default in text, `aria-label` or `title`; a partial dictionary; inputs and nested
+  providers win.
+
+### Changed defaults
+
+- End labels that collide are spread by the measured height of their box (16 px with the 12 px
+  default font) instead of 14 px, so their boxes no longer cross; the guide to the point appears
+  when a label moves more than 4 px, as before.
+
+### Demos (both, same wording)
+
+- Block **Tu estilo, sin CSS propio** gains «Letra de 13 px sin encimarse», «Valores finales según
+  el ancho» (card + phone) and «Leyenda arriba, con círculos».
+- Block **Tablas en el teléfono y en Excel**: «Nombre fijo al deslizar» (phone, `stickyColumns`,
+  `excel-es`), «El botón de la tabla, tu propio archivo» (`exportMode="event"`) and «Los textos de
+  tu app, en un solo lugar» (an English block with its own provider).
+- Playground: bars and lines «Posición / Alineación / Marcador de la leyenda», «Letra de los ejes /
+  de los valores en px»; lines «Automático según el ancho»; table «Columnas fijas», «Formato del
+  CSV», «Quién arma el archivo».

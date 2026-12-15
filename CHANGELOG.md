@@ -7,6 +7,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-14
+
+From this version on every release lists **Breaking** changes, even when there are none:
+inputs, `KcTexts` keys, tokens, `data-kc-part` names and core layouts follow semver; in 0.x a
+removal or rename goes under «Breaking» with its replacement, announced one minor version before
+with a development-mode warning.
+
+### Breaking
+
+- None.
+
+### Added
+
+- **Measured fonts**: the bar, line and funnel charts lay out with the font size they are drawn
+  with (`--kc-font-size`, `--kc-tick-font-size`, `--kc-value-font-size`) and the real box height of
+  their value labels; `tickFontSize` / `valueFontSize` inputs; `--kc-legend-font-size` and
+  `--kc-tooltip-font-size`. Core: `fonts.ts`, `valueFontSize` and `valueLineHeight` options.
+- `endLabel: 'auto'` on the line chart (`both` when it fits in 30 % of the width, else `value`).
+- **Legend**: `legendPosition` (`top` / `bottom` / `none`), `legendAlign` and `legendMarker`
+  (`square` / `circle` / `line`) on the bar and line charts.
+- **Data table**: `stickyColumns` (fixed first columns in the header, rows and totals, with
+  `--kc-table-sticky-shadow` and `data-kc-part="sticky-cell"`); `exportPreset` (`excel-es`),
+  `exportDelimiter`, `exportDecimal`, `exportMode="event"` and `exportRequest` /
+  `onExportRequest`. Core: `dataTableCsv(…, options)`, `dataTableExportEvent`,
+  `resolveStickyColumns`, `stickyColumnOffsets`.
+- **Texts**: `KcTexts` / `KC_TEXTS` with every text of the library; `provideKaiCharts({ texts })`
+  and `<KaiChartsProvider config={{ texts }}>` change them app-wide (partial dictionaries, nested
+  providers). Core: `mergeTexts`, `mergeConfig`, `periodPresetLabel`; text parameters in
+  `periodError`, `periodLabel`, `funnelTooltipRows`, `partialTooltipRow`, `bandTooltipRow`,
+  `barTooltip`.
+- Showcase cards and playground options for every new input; the npm release runs from GitHub
+  Actions with trusted publishing (OIDC).
+
+### Changed
+
+- End labels that collide are spread by the measured height of their box (16 px with the default
+  font) instead of 14 px: their boxes no longer cross.
+
 ## [0.15.0] - 2026-12-14
 
 ### Added

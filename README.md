@@ -75,6 +75,15 @@ codes and seats from GeoNames (CC BY 4.0).
 (`barThicknessPx`, `barGapPx`) and gradients from light to full color in bars (`fill="gradient"`,
 per chart or per series) and in ranking and progress lists (`barFill="gradient"`).
 
+**Measured fonts, legend, tables for the phone and Excel, every text (v0.16).** Charts lay out
+with the font they are drawn with (`--kc-font-size`, `--kc-tick-font-size`, `--kc-value-font-size`,
+or `tickFontSize` / `valueFontSize`), so a bigger font never overlaps; `endLabel="auto"`; the legend
+on top, aligned and with round or line markers (`legendPosition`, `legendAlign`, `legendMarker`).
+Data tables fix their first columns on the phone (`stickyColumns`), export a CSV that Excel in
+Spanish opens in columns (`exportPreset="excel-es"`) or hand the rows to your app
+(`exportMode="event"`). Every text the library writes by itself lives in one dictionary,
+`KcTexts`, that you change once for the whole app.
+
 **At the cut-off and against the goal (v0.14).** `partialFrom` hatches today's bar and dashes the
 line up to it, so half a day does not read as a drop; ranking and progress lists take a `target`
 per item (a goal mark) and a `projected` close.
@@ -143,7 +152,7 @@ export class Procedures {
 ```
 
 Styles are embedded in the components (`ViewEncapsulation.None`, `.kc-` prefixed): nothing to
-import. Global defaults: `provideKaiCharts({ locale: 'en-US', emptyText: 'No data' })`.
+import. Global defaults and texts: `provideKaiCharts({ locale: 'en-US', texts: { emptyText: 'No data' } })`.
 
 ### React
 
@@ -166,7 +175,8 @@ export function Procedures() {
 }
 ```
 
-Global defaults: wrap the app in `<KaiChartsProvider value={{ locale: 'en-US' }}>`.
+Global defaults and texts: wrap the app in
+`<KaiChartsProvider config={{ locale: 'en-US', texts: { emptyText: 'No data' } }}>`.
 
 Charts are presentation-only: they receive data already shaped by your presenters/view models
 (`categories` + `series`) and never call services, so they fit a hexagonal architecture as a
