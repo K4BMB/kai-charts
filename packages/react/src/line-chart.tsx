@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import {
   type LegendAlign,
@@ -43,6 +44,10 @@ import {
   type ChartAnnotation,
   type TooltipRowsFn,
   type LegendFormatFn,
+  annotationNotes,
+  forecastCellSuffix,
+  nearestCategoryIndex,
+  sharedCategoryTooltip,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -129,6 +134,8 @@ export interface LineChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-line-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** One tooltip for the whole category: moving over the plot opens it with every series (C14.9). */
+  tooltipShared?: boolean;
   /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
   tooltipRows?: TooltipRowsFn;
   /** Consumer text of each legend item (`(item, index) => string`). */
@@ -207,6 +214,7 @@ export function LineChart({
   onOutsideChange,
   onPointClick,
   tooltipTheme: tooltipThemeProp,
+  tooltipShared = false,
   tooltipRows,
   legendFormat,
   annotations = NO_ANNOTATIONS,
@@ -351,6 +359,31 @@ export function LineChart({
   const showAnnotation = (flag: AnnotationFlag) => setTooltip(annotationTooltip(flag));
   const activateAnnotation = (flag: AnnotationFlag) =>
     onAnnotationClick?.({ item: flag.items[0], index: flag.firstIndex });
+  /** `tooltipShared`: the category under the pointer, every series, anchored at its top point. */
+  const onPlotMove = (event: ReactMouseEvent<SVGSVGElement>) => {
+    if (!tooltipShared) return;
+    const l = layout;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const px = ((event.clientX - rect.left) * l.width) / rect.width;
+    const i = nearestCategoryIndex(l.categoryCenters, px);
+    if (i === null) return;
+    const ys = l.series.flatMap((s) =>
+      s.points.filter((p) => p.categoryIndex === i).map((p) => p.y),
+    );
+    const y = ys.length ? Math.min(...ys) : l.plot.y;
+    setTooltip(
+      sharedCategoryTooltip(
+        visibleSeries,
+        i,
+        categories[i] ?? '',
+        l.categoryCenters[i],
+        y,
+        formatter,
+        l.width,
+      ),
+    );
+  };
   const showTooltip = (point: LinePoint) => {
     const tip = categoryTooltip(
       visibleSeries,
@@ -445,6 +478,7 @@ export function LineChart({
             width="100%"
             role="group"
             aria-label={label || undefined}
+            onMouseMove={onPlotMove}
             onMouseLeave={hideTooltip}
           >
             {showGrid &&
@@ -634,6 +668,9 @@ export function LineChart({
             format={formatter}
             caption={label}
             categoryHeader={categoryHeader ?? config.categoryHeader}
+            notes={annotationNotes(annotations, categories)}
+            notesHeader={config.texts.noteHeader}
+            cellSuffix={forecastCellSuffix(series, categories.length, config.texts.projectedLabel)}
           />
         )}
       </>

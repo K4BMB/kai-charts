@@ -13,6 +13,11 @@ export interface ChartTableProps {
   categoryHeader?: string;
   /** Cell text for `null`/`undefined` values (default `—`). */
   emptyText?: string;
+  /** Suffix per cell (`(seriesIndex, categoryIndex) => ' (proyectado)'`); `null` adds nothing. */
+  cellSuffix?: ((seriesIndex: number, categoryIndex: number) => string) | null;
+  /** «Nota» column: one text per category (`annotationNotes`); `null` draws no column. */
+  notes?: readonly string[] | null;
+  notesHeader?: string;
 }
 
 /**
@@ -27,6 +32,9 @@ export function ChartTable({
   caption = '',
   categoryHeader = '',
   emptyText = '—',
+  cellSuffix = null,
+  notes = null,
+  notesHeader = 'Nota',
 }: ChartTableProps) {
   return (
     <div className="kc-table-wrap" data-kc-part="mirror-table">
@@ -40,6 +48,7 @@ export function ChartTable({
                 {s.name}
               </th>
             ))}
+            {notes && <th scope="col">{notesHeader}</th>}
           </tr>
         </thead>
         <tbody>
@@ -49,8 +58,14 @@ export function ChartTable({
               {series.map((s, colIndex) => {
                 const value = s.data[rowIndex];
                 const cellFormat = formats?.[colIndex] ?? format;
-                return <td key={colIndex}>{value == null ? emptyText : cellFormat(value)}</td>;
+                const text = value == null ? emptyText : cellFormat(value);
+                return (
+                  <td key={colIndex}>
+                    {value == null || !cellSuffix ? text : text + cellSuffix(colIndex, rowIndex)}
+                  </td>
+                );
               })}
+              {notes && <td className="kc-table__note">{notes[rowIndex] ?? ''}</td>}
             </tr>
           ))}
         </tbody>
