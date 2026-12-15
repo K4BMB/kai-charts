@@ -287,3 +287,50 @@ describe('KPI spark and target (C6)', () => {
     );
   });
 });
+
+describe('dashed series and forecast (C2)', () => {
+  const days = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'];
+  const series = [
+    {
+      name: 'Acumulado',
+      data: [260, 590, 940, 1290, 1640, 1990, 2340, 2690],
+      forecastFrom: 4,
+    },
+    {
+      name: 'Meta del día',
+      data: [152, 152, 190, 190, 228, 228, 228, 190],
+      dash: 'dashed' as const,
+    },
+  ];
+
+  it('dotted forecast stretch, hollow points, «Proyectado» row, dashed series and swatch', () => {
+    const { container } = render(
+      <>
+        <LineChart categories={days} series={series} area partialFrom={3} className="forecast" />
+        <LineChart
+          categories={days}
+          series={[{ name: 'A', data: [1, 2, 3, 4, 5, 6, 7, 8] }]}
+          className="plain"
+        />
+      </>,
+    );
+    const chart = container.querySelector('.forecast')!;
+    expect(chart.querySelectorAll('.kc-line--forecast')).toHaveLength(1);
+    expect(chart.querySelectorAll('.kc-line--partial')).toHaveLength(2);
+    expect(chart.querySelectorAll('.kc-line--dashed')).toHaveLength(1);
+    expect(chart.querySelectorAll('.kc-area--forecast')).toHaveLength(1);
+    const points = chart.querySelectorAll('.kc-point[data-series="0"]');
+    expect(points[4].classList).toContain('kc-point--forecast');
+    expect(points[3].classList).not.toContain('kc-point--forecast');
+    expect(points[4].getAttribute('aria-label')).toContain('(Proyectado)');
+    fireEvent.focus(points[4]);
+    const names = Array.from(chart.querySelectorAll('.kc-tooltip__name')).map((n) => n.textContent);
+    expect(names[0]).toBe('Acumulado · Proyectado');
+    expect(chart.querySelectorAll('.kc-legend__swatch--dashed').length).toBeGreaterThanOrEqual(1);
+
+    const plain = container.querySelector('.plain')!;
+    expect(plain.querySelector('.kc-line--forecast')).toBeNull();
+    expect(plain.querySelector('.kc-line--dashed')).toBeNull();
+    expect(plain.querySelector('.kc-point--forecast')).toBeNull();
+  });
+});

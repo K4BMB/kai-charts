@@ -34,6 +34,7 @@ import {
   type TooltipState,
   type ValueFormat,
   type TooltipTheme,
+  forecastRowName,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -127,6 +128,7 @@ function pointClass(point: LinePoint, highlightOutside: boolean): string {
   let className = 'kc-point';
   if (highlightOutside && point.outside) className += ' kc-point--outside';
   if (point.partial) className += ' kc-point--partial';
+  if (point.forecast) className += ' kc-point--forecast';
   return className;
 }
 
@@ -245,6 +247,7 @@ export function LineChart({
         consecutiveAlert,
         partialFrom,
         partialLabel,
+        forecastLabel: config.texts.projectedLabel,
         fontSize: tickFont,
         valueFontSize: valueFont,
         valueLineHeight: fonts.valueLine,
@@ -316,7 +319,18 @@ export function LineChart({
         ? [partialTooltipRow(layout.partialLabel, config.texts.partialRowName)]
         : []),
     ];
-    setTooltip(extra.length ? { ...tip, rows: [...tip.rows, ...extra] } : tip);
+    // A projected point says so in its own row: `Proyectado = 2.690` (several series: `Nombre · Proyectado`).
+    const rows = point.forecast
+      ? tip.rows.map((row) =>
+          row.active
+            ? {
+                ...row,
+                name: forecastRowName(row.name, config.texts.projectedLabel, series.length),
+              }
+            : row,
+        )
+      : tip.rows;
+    setTooltip(extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip);
   };
   const toggleSeries = (index: number) => {
     const name = series[index]?.name;
@@ -412,26 +426,54 @@ export function LineChart({
             {area &&
               layout.series.map(
                 (s) =>
-                  s.areaD && (
-                    <path
-                      key={s.key}
-                      data-kc-part="area"
-                      className="kc-area"
-                      d={s.areaD}
-                      style={{ fill: s.color }}
-                      data-series={s.seriesIndex}
-                    />
-                  ),
+                  (s.areaD || s.forecastAreaD) && [
+                    s.areaD && (
+                      <path
+                        key={s.key}
+                        data-kc-part="area"
+                        className="kc-area"
+                        d={s.areaD}
+                        style={{ fill: s.color }}
+                        data-series={s.seriesIndex}
+                      />
+                    ),
+                    s.forecastAreaD && (
+                      <path
+                        key={`${s.key}-forecast`}
+                        data-kc-part="area"
+                        className="kc-area kc-area--forecast"
+                        d={s.forecastAreaD}
+                        style={{ fill: s.color }}
+                        data-series={s.seriesIndex}
+                      />
+                    ),
+                  ],
               )}
             {layout.series.map((s) => [
               <path
                 key={s.key}
                 data-kc-part="line"
-                className="kc-line"
+                className={
+                  s.dash === 'dashed'
+                    ? 'kc-line kc-line--dashed'
+                    : s.dash === 'dotted'
+                      ? 'kc-line kc-line--dotted'
+                      : 'kc-line'
+                }
                 d={s.d}
                 style={{ stroke: s.color }}
                 data-series={s.seriesIndex}
               />,
+              s.forecastD && (
+                <path
+                  key={`${s.key}-forecast`}
+                  data-kc-part="line"
+                  className="kc-line kc-line--forecast"
+                  d={s.forecastD}
+                  style={{ stroke: s.color }}
+                  data-series={s.seriesIndex}
+                />
+              ),
               s.partialD && (
                 <path
                   key={`${s.key}-partial`}
@@ -455,7 +497,11 @@ export function LineChart({
                   cx={point.x}
                   cy={point.y}
                   r={highlightOutside && point.outside ? pointRadius + 1.5 : pointRadius}
-                  style={point.partial ? { stroke: point.color } : { fill: point.color }}
+                  style={
+                    point.partial || point.forecast
+                      ? { stroke: point.color }
+                      : { fill: point.color }
+                  }
                   data-series={point.seriesIndex}
                   data-category={point.categoryIndex}
                   role="img"
