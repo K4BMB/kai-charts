@@ -230,6 +230,7 @@ export function Heatmap({
         },
         ...cell.tooltipRows.map((t) => ({ name: t.name || '', value: t.value })),
       ],
+      index: cell.col,
     });
   };
   const activate = (cell: HeatmapCellView) =>

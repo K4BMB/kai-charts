@@ -200,6 +200,7 @@ export function RingChart({
       placement: 'top',
       title: ring.name,
       rows: [{ name: ring.name, value: ring.valueText, color: ring.color, active: true }],
+      index: ring.index,
     });
   };
   const activate = (ring: RingShape, event?: KeyboardEvent<SVGCircleElement>) => {

@@ -272,6 +272,11 @@ export function RegionMap({
   const stateCapital = showCapitals ? model.capital : null;
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
+  /** Index of the region's datum in `data` (`undefined` for a region without data). */
+  const datumIndex = (region: MapRegionView): number | undefined => {
+    const index = region.datum ? data.indexOf(region.datum) : -1;
+    return index >= 0 ? index : undefined;
+  };
   const showRegionTooltip = (region: MapRegionView) => {
     const { x, y } = regionAnchor(region, width, viewW);
     setTooltip({
@@ -286,9 +291,10 @@ export function RegionMap({
         municipalitiesHeader,
         geometry: frame,
       }),
+      index: datumIndex(region),
     });
   };
-  const showMarkerTooltip = (marker: MapMarkerView) => {
+  const showMarkerTooltip = (marker: MapMarkerView, index: number) => {
     const k = width / viewW;
     const x = round2(marker.x * k);
     setTooltip({
@@ -297,6 +303,7 @@ export function RegionMap({
       placement: mapTooltipPlacement(x, width),
       title: marker.label,
       rows: [{ name: valueHeader, value: marker.valueText, color: marker.color }],
+      index,
     });
   };
 
@@ -471,8 +478,8 @@ export function RegionMap({
                 role="img"
                 tabIndex={0}
                 aria-label={marker.ariaLabel}
-                onMouseEnter={() => showMarkerTooltip(marker)}
-                onFocus={() => showMarkerTooltip(marker)}
+                onMouseEnter={() => showMarkerTooltip(marker, index)}
+                onFocus={() => showMarkerTooltip(marker, index)}
                 onBlur={hideTooltip}
                 onClick={() => activateMarker(index)}
                 onKeyDown={(event) => onMarkerKeyDown(index, event)}

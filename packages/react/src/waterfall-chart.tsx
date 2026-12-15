@@ -9,12 +9,13 @@ import {
 import {
   computeWaterfallLayout,
   createValueFormatter,
-  waterfallTooltipRows,
+  waterfallTooltip,
   type ChartSeries,
   type ChartValue,
   type TooltipState,
   type ValueFormat,
   type WaterfallColors,
+  type WaterfallOrientation,
   type WaterfallStepKind,
   type WaterfallStepView,
   type TooltipTheme,
@@ -46,6 +47,11 @@ export interface WaterfallChartProps {
   totalIndexes?: readonly number[];
   /** Chart height in px. Width always follows the container. */
   height?: number;
+  /**
+   * `vertical` (default): one column per step. `horizontal`: one row per step from top to
+   * bottom with the full step names at the left, for long names (give it ~32 px per step).
+   */
+  orientation?: WaterfallOrientation;
   /** Print each value (signed for intermediate steps) at the end of its bar. */
   showValues?: boolean;
   /** ISO 4217 code: values and ticks use the `Intl` currency format in whole units. */
@@ -106,6 +112,7 @@ export function WaterfallChart({
   data = NO_DATA,
   totalIndexes,
   height = 280,
+  orientation = 'vertical',
   showValues = true,
   currency = null,
   valueFormat,
@@ -156,6 +163,7 @@ export function WaterfallChart({
         cumulativeText: config.texts.cumulativeHeader,
         width,
         height,
+        orientation,
         categories,
         data,
         totalIndexes,
@@ -168,6 +176,7 @@ export function WaterfallChart({
     [
       width,
       height,
+      orientation,
       categories,
       data,
       totalIndexes,
@@ -195,14 +204,9 @@ export function WaterfallChart({
   );
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
-  const showTooltip = (step: WaterfallStepView, x = step.x + step.w / 2, y = step.y) =>
-    setTooltip({
-      x,
-      y,
-      placement: 'top',
-      title: step.category,
-      rows: waterfallTooltipRows(step, valueName, config.texts.cumulativeHeader),
-    });
+  /** Above the bar (vertical), at its end (horizontal) or at the `sin dato` of a missing step. */
+  const showTooltip = (step: WaterfallStepView) =>
+    setTooltip(waterfallTooltip(layout, step, valueName, config.texts.cumulativeHeader));
   const activate = (step: WaterfallStepView, event?: KeyboardEvent<SVGPathElement>) => {
     event?.preventDefault();
     onStepClick?.({
@@ -329,8 +333,8 @@ export function WaterfallChart({
                   role="img"
                   tabIndex={0}
                   aria-label={step.ariaLabel}
-                  onMouseEnter={() => showTooltip(step, m.x, m.y)}
-                  onFocus={() => showTooltip(step, m.x, m.y)}
+                  onMouseEnter={() => showTooltip(step)}
+                  onFocus={() => showTooltip(step)}
                   onBlur={hideTooltip}
                 >
                   {m.text}

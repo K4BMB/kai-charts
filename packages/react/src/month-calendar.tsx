@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   buildMonthGrid,
+  monthNavigation,
   shiftMonth,
   type CalendarDayView,
   type CalendarEvent,
@@ -35,6 +36,13 @@ export interface MonthCalendarProps {
   range?: { from: string; to: string };
   /** ISO date considered today (defaults to the real local date; override in tests). */
   today?: string;
+  /**
+   * First ISO day that can be picked: earlier days are disabled buttons and ‹ stops at the month
+   * that holds it.
+   */
+  min?: string;
+  /** Last ISO day that can be picked: later days are disabled and › stops at its month. */
+  max?: string;
   /** First day of the week: 0 = Sunday … 6 = Saturday. Default Monday. */
   weekStartsOn?: number;
   /** Show the legend with one total per kind. */
@@ -133,6 +141,8 @@ export function MonthCalendar({
   selected,
   range,
   today,
+  min,
+  max,
   weekStartsOn = 1,
   showLegend = true,
   showNav = true,
@@ -181,6 +191,8 @@ export function MonthCalendar({
             ? { from: rangeFrom, to: rangeTo }
             : undefined,
         locale: resolvedLocale,
+        min,
+        max,
       }),
     [
       resolvedYear,
@@ -193,7 +205,13 @@ export function MonthCalendar({
       rangeFrom,
       rangeTo,
       resolvedLocale,
+      min,
+      max,
     ],
+  );
+  const nav = useMemo(
+    () => monthNavigation(resolvedYear, resolvedMonth, { min, max }),
+    [resolvedYear, resolvedMonth, min, max],
   );
   const weekdayNames = useMemo(
     () => longWeekdayNames(resolvedLocale, weekStartsOn),
@@ -204,6 +222,8 @@ export function MonthCalendar({
   const clickable = onDayClick !== undefined;
   const activate = (day: CalendarDayView, event?: KeyboardEvent<HTMLButtonElement>) => {
     event?.preventDefault();
+    // A day outside `min` / `max` emits nothing.
+    if (day.disabled) return;
     onDayClick?.(day);
   };
   const onDayKeyDown = (day: CalendarDayView, event: KeyboardEvent<HTMLButtonElement>) => {
@@ -260,6 +280,7 @@ export function MonthCalendar({
             data-kc-part="nav-button"
             className="kc-calendar__nav"
             aria-label={config.texts.previousMonth}
+            disabled={!nav.previous || undefined}
             onClick={() => navigate(-1)}
           >
             <svg
@@ -284,6 +305,7 @@ export function MonthCalendar({
             data-kc-part="nav-button"
             className="kc-calendar__nav"
             aria-label={config.texts.nextMonth}
+            disabled={!nav.next || undefined}
             onClick={() => navigate(1)}
           >
             <svg
@@ -330,6 +352,7 @@ export function MonthCalendar({
                 if (day.rangeEnd) classes.push('kc-calendar__day--range-end');
                 if (day.weekend) classes.push('kc-calendar__day--weekend');
                 if (clickable) classes.push('kc-calendar__day--clickable');
+                if (day.disabled) classes.push('kc-calendar__day--disabled');
                 return (
                   <td key={day.iso} className="kc-calendar__cell">
                     <button
@@ -339,6 +362,7 @@ export function MonthCalendar({
                       aria-pressed={day.isSelected ? true : undefined}
                       aria-label={day.ariaLabel}
                       data-date={day.iso}
+                      disabled={day.disabled || undefined}
                       onClick={clickable ? () => activate(day) : undefined}
                       onKeyDown={clickable ? (event) => onDayKeyDown(day, event) : undefined}
                     >

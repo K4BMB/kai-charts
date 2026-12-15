@@ -1,29 +1,45 @@
 import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import {
   PERIOD_PRESETS,
-  periodPresetLabel,
-  detectPeriodPreset,
+  activePeriodChip,
+  clampPeriod,
+  currentPeriod,
   parseIsoDate,
+  periodChipRange,
+  periodChips,
   periodError,
   periodLabel,
-  isRollingPreset,
-  periodRange,
-  shiftPeriod,
+  periodSelection,
+  periodStep,
   toIsoDate,
   type CalendarDayView,
   type PeriodChange,
-  type PeriodOptions,
+  type PeriodChip,
+  type PeriodPickerContext,
   type PeriodPreset,
+  type PeriodSelection,
+  type PeriodShortcut,
   type PeriodValue,
 } from 'kai-charts-core';
 import { useKaiChartsConfig, useThemedStyle } from './config';
 import { MonthCalendar, type MonthChangeEvent } from './month-calendar';
 
 export interface PeriodPickerProps {
-  /** Applied range (ISO days, both included); default: the month of `today`. Re-syncs the picker when it changes. */
-  value?: PeriodValue;
-  /** Preset chips, in this order (default: all six). */
+  /**
+   * Applied range (ISO days, both included); default: the month of `today` cut to `min` / `max`.
+   * Re-syncs the picker when its days change, unless they are the last range it emitted (a host
+   * that writes the change back keeps the chip it pressed). A `PeriodChange` handed back keeps
+   * its `preset` and `shortcut`.
+   */
+  value?: PeriodValue | PeriodChange;
+  /** Preset chips, in this order (default: the six calendar ones). */
   presets?: readonly PeriodPreset[];
+  /** Chips of the app (e.g. «Toda la jornada»), shown before «Personalizado». */
+  customPresets?: readonly PeriodShortcut[];
+  /** First ISO day that can be applied: chips, arrows and calendar days never go before it. */
+  min?: string;
+  /** Last ISO day that can be applied: chips, arrows and calendar days never go after it. */
+  max?: string;
   /** First day of each fortnight (default `[1, 16]`: 1–15 and 16–end of month). */
   fortnightStartDays?: readonly [number, number];
   /** Longest range in days that can be applied (`null` = no limit). Longer ones are not emitted. */
@@ -38,7 +54,8 @@ export interface PeriodPickerProps {
   today?: string;
   /**
    * Called with every applied range and the preset that produced it (`custom` for ranges
-   * picked in the calendars). Invalid ranges are never emitted.
+   * picked in the calendars and for `customPresets`, whose id comes in `shortcut`). Invalid
+   * ranges are never emitted.
    */
   onValueChange?: (change: PeriodChange) => void;
   /** Extra classes for the root element (which always carries `kc-period`). */
@@ -49,9 +66,11 @@ export interface PeriodPickerProps {
 interface PickerState {
   /** `from|to` of the `value` this state was last synced from. */
   source: string;
-  /** Applied range and the preset that produced it. */
+  /** `from|to` of the last range emitted since that sync (`''` when none). */
+  emitted: string;
+  /** Applied range and the preset / shortcut that produced it. */
   range: PeriodValue;
-  preset: PeriodPreset;
+  selection: PeriodSelection;
   /** Range being edited in the custom calendars (may be invalid). */
   draft: PeriodValue;
   /** Error of the last rejected chip or step change. */
@@ -60,14 +79,17 @@ interface PickerState {
 
 const DEFAULT_FORTNIGHTS: readonly [number, number] = [1, 16];
 
+const NO_SHORTCUTS: readonly PeriodShortcut[] = [];
+
 const sourceOf = (value: PeriodValue) => `${value.from}|${value.to}`;
 
-function syncedState(value: PeriodValue, options: PeriodOptions): PickerState {
+function syncedState(value: PeriodValue | PeriodChange, context: PeriodPickerContext): PickerState {
   const range = { from: value.from, to: value.to };
   return {
-    source: sourceOf(value),
+    source: sourceOf(range),
+    emitted: '',
     range,
-    preset: detectPeriodPreset(range, options),
+    selection: periodSelection(value, context),
     draft: range,
     blocked: null,
   };
@@ -101,14 +123,17 @@ function useFollowedMonth(
 }
 
 /**
- * Period selector of a report: preset chips (week, fortnight, month, quarter, year, custom),
- * ‹ › navigation of the active period, a human label (`Nov 2026`, `1–15 oct 2026`, `Sem 42`)
- * and, in custom mode, two month calendars ("Desde" / "Hasta") that edit a draft range. Every
- * date rule comes from `kai-charts-core`; same DOM as the Angular `kc-period-picker`.
+ * Period selector of a report: preset chips (week, fortnight, month, quarter, year, custom, and
+ * optionally today, yesterday, last 7/30/90 days), the app's own chips (`customPresets`), ‹ ›
+ * navigation of the active period, a human label (`Nov 2026`, `1–15 oct 2026`, `Sem 42`) and, in
+ * custom mode, two month calendars ("Desde" / "Hasta") that edit a draft range. `min` / `max`
+ * bound every chip, arrow and calendar day. Every date rule comes from `kai-charts-core`
+ * (`periodChips`, `periodChipRange`, `periodStep`, `periodSelection`, `activePeriodChip`); same
+ * DOM as the Angular `kc-period-picker`.
  *
- * The picker keeps its own range (initialised from `value` and reset whenever `value`
- * changes) and emits every applied change, so it works whether or not the host writes
- * `value` back.
+ * The picker keeps its own range (initialised from `value` and reset whenever `value` changes to
+ * a range it did not emit itself) and emits every applied change, so it works whether or not the
+ * host writes `value` back.
  *
  * ```tsx
  * <PeriodPicker value={period} onValueChange={({ from, to }) => setPeriod({ from, to })} />
@@ -117,6 +142,9 @@ function useFollowedMonth(
 export function PeriodPicker({
   value,
   presets = PERIOD_PRESETS,
+  customPresets = NO_SHORTCUTS,
+  min,
+  max,
   fortnightStartDays = DEFAULT_FORTNIGHTS,
   maxRangeDays = 366,
   weekStartsOn = 1,
@@ -133,30 +161,50 @@ export function PeriodPicker({
   const resolvedLocale = locale ?? config.locale;
   const todayIso = today ?? toIsoDate(new Date());
   const [firstFortnight, secondFortnight] = fortnightStartDays;
-  const options = useMemo<PeriodOptions>(
-    () => ({ fortnightStartDays: [firstFortnight, secondFortnight], weekStartsOn }),
-    [firstFortnight, secondFortnight, weekStartsOn],
+  const context = useMemo<PeriodPickerContext>(
+    () => ({
+      today: todayIso,
+      presets,
+      shortcuts: customPresets,
+      min,
+      max,
+      fortnightStartDays: [firstFortnight, secondFortnight],
+      weekStartsOn,
+    }),
+    [todayIso, presets, customPresets, min, max, firstFortnight, secondFortnight, weekStartsOn],
   );
 
-  // `value` (or the month of today) re-syncs the state when its days change, not its identity.
-  const incoming = value ?? periodRange('month', todayIso);
+  // `value` (or the month of today cut to the bounds) re-syncs the state when its days change,
+  // not its identity; the range the picker just emitted, written back, only moves `source`.
+  let incoming: PeriodValue | PeriodChange;
+  if (value) {
+    incoming = value;
+  } else {
+    const month = currentPeriod('month', parseIsoDate(todayIso) ?? new Date(), context);
+    incoming = clampPeriod(month, context) ?? month;
+  }
   const source = sourceOf(incoming);
-  const [state, setState] = useState<PickerState>(() => syncedState(incoming, options));
+  const [state, setState] = useState<PickerState>(() => syncedState(incoming, context));
   let current = state;
   if (state.source !== source) {
-    current = syncedState(incoming, options);
+    current = source === state.emitted ? { ...state, source } : syncedState(incoming, context);
     setState(current);
   }
-  const { range, preset, draft } = current;
+  const { range, selection, draft } = current;
 
   const [fromMonth, setFromMonth] = useFollowedMonth(draft.from, todayIso);
   const [toMonth, setToMonth] = useFollowedMonth(draft.to, todayIso);
 
-  const emit = (next: PeriodValue, nextPreset: PeriodPreset) =>
-    onValueChange?.({ from: next.from, to: next.to, preset: nextPreset });
+  const emit = (next: PeriodValue, nextSelection: PeriodSelection) =>
+    onValueChange?.({
+      from: next.from,
+      to: next.to,
+      preset: nextSelection.preset,
+      ...(nextSelection.shortcut !== null ? { shortcut: nextSelection.shortcut } : {}),
+    });
 
   /** Applies a chip or step range when it is valid; otherwise only shows why. */
-  const apply = (next: PeriodValue, nextPreset: PeriodPreset) => {
+  const apply = (next: PeriodValue, nextSelection: PeriodSelection) => {
     const error = periodError(next, maxRangeDays, config.texts);
     if (error !== null) {
       setState((previous) => ({ ...previous, blocked: error }));
@@ -164,35 +212,37 @@ export function PeriodPicker({
     }
     setState((previous) => ({
       ...previous,
+      emitted: sourceOf(next),
       range: next,
-      preset: nextPreset,
+      selection: nextSelection,
       draft: next,
       blocked: null,
     }));
-    emit(next, nextPreset);
+    emit(next, nextSelection);
   };
 
-  const choose = (chip: PeriodPreset) => {
-    if (chip === 'custom') {
+  const choose = (chip: PeriodChip) => {
+    if (chip.disabled) return;
+    if (chip.preset === 'custom' && chip.shortcut === null) {
       // Opens the calendars on the current range; nothing changes until a day is picked.
       setState((previous) => ({
         ...previous,
-        preset: 'custom',
+        selection: { preset: 'custom', shortcut: null },
         draft: previous.range,
         blocked: null,
       }));
       return;
     }
-    // Rolling presets (last 30/90 days) always end today; the others keep today when it is
-    // inside the current range.
-    const anchor =
-      isRollingPreset(chip) || (todayIso >= range.from && todayIso <= range.to)
-        ? todayIso
-        : range.from;
-    apply(periodRange(chip, anchor, options), chip);
+    const next = periodChipRange(chip, range, context);
+    if (next !== null) apply(next, { preset: chip.preset, shortcut: chip.shortcut });
   };
 
-  const step = (delta: -1 | 1) => apply(shiftPeriod(range, preset, delta, options), preset);
+  // ‹ › move the range by its period (or its length) and keep the selection; `null` = past a bound.
+  const previousRange = periodStep(range, selection.preset, -1, context);
+  const nextRange = periodStep(range, selection.preset, 1, context);
+  const step = (target: PeriodValue | null) => {
+    if (target !== null) apply(target, selection);
+  };
 
   /** A day picked in the calendars: applied and emitted only when the draft is valid. */
   const editDraft = (next: PeriodValue) => {
@@ -200,39 +250,46 @@ export function PeriodPicker({
       setState((previous) => ({ ...previous, draft: next, blocked: null }));
       return;
     }
+    const custom: PeriodSelection = { preset: 'custom', shortcut: null };
     setState((previous) => ({
       ...previous,
+      emitted: sourceOf(next),
       range: next,
-      preset: 'custom',
+      selection: custom,
       draft: next,
       blocked: null,
     }));
-    emit(next, 'custom');
+    emit(next, custom);
   };
   const pickFrom = (day: CalendarDayView) => editDraft({ from: day.iso, to: draft.to });
   const pickTo = (day: CalendarDayView) => editDraft({ from: draft.from, to: day.iso });
 
+  const chips = periodChips(range, context, config.texts);
+  const activeChip = activePeriodChip(range, selection, context);
+  // «Personalizado», a day pick or a range that matches nothing; never a shortcut.
+  const showCalendars = selection.preset === 'custom' && selection.shortcut === null;
   const error =
-    current.blocked ??
-    (preset === 'custom' ? periodError(draft, maxRangeDays, config.texts) : null);
+    current.blocked ?? (showCalendars ? periodError(draft, maxRangeDays, config.texts) : null);
   const rootClass = className ? `kc-period ${className}` : 'kc-period';
 
   return (
     <div className={rootClass} style={style}>
       <div className="kc-period__bar">
         <div className="kc-period__presets" role="group" aria-label={label}>
-          {presets.map((chip) => {
-            const active = chip === preset;
+          {chips.map((chip) => {
+            const active = chip.key === activeChip;
             return (
               <button
-                key={chip}
+                key={chip.key}
                 type="button"
                 data-kc-part="chip"
                 className={active ? 'kc-period__chip kc-period__chip--active' : 'kc-period__chip'}
                 aria-pressed={active}
+                disabled={chip.disabled}
+                data-shortcut={chip.shortcut ?? undefined}
                 onClick={() => choose(chip)}
               >
-                {periodPresetLabel(chip, config.texts)}
+                {chip.label}
               </button>
             );
           })}
@@ -243,7 +300,8 @@ export function PeriodPicker({
             data-kc-part="nav-button"
             className="kc-period__step"
             aria-label={config.texts.previousPeriod}
-            onClick={() => step(-1)}
+            disabled={previousRange === null}
+            onClick={() => step(previousRange)}
           >
             ‹
           </button>
@@ -253,20 +311,21 @@ export function PeriodPicker({
             aria-live="polite"
             title={`${range.from} – ${range.to}`}
           >
-            {periodLabel(range, preset, resolvedLocale, config.texts)}
+            {periodLabel(range, selection.preset, resolvedLocale, config.texts)}
           </span>
           <button
             type="button"
             data-kc-part="nav-button"
             className="kc-period__step"
             aria-label={config.texts.nextPeriod}
-            onClick={() => step(1)}
+            disabled={nextRange === null}
+            onClick={() => step(nextRange)}
           >
             ›
           </button>
         </div>
       </div>
-      {preset === 'custom' && (
+      {showCalendars && (
         <div className="kc-period__custom">
           <div data-kc-part="calendar" className="kc-period__calendar">
             <p className="kc-period__calendar-title">{config.texts.fromLabel}</p>
@@ -277,6 +336,8 @@ export function PeriodPicker({
               range={draft}
               selected={draft.from}
               today={todayIso}
+              min={min}
+              max={max}
               weekStartsOn={weekStartsOn}
               locale={resolvedLocale}
               showLegend={false}
@@ -293,6 +354,8 @@ export function PeriodPicker({
               range={draft}
               selected={draft.to}
               today={todayIso}
+              min={min}
+              max={max}
               weekStartsOn={weekStartsOn}
               locale={resolvedLocale}
               showLegend={false}

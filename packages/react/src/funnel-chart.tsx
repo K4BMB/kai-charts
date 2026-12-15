@@ -182,6 +182,7 @@ export function FunnelChart({
       placement: 'top',
       title: view.step.label,
       rows: funnelTooltipRows(view, valueName, config.texts),
+      index: view.index,
     });
   const activate = (view: FunnelStepView, event?: KeyboardEvent<SVGElement>) => {
     event?.preventDefault();
