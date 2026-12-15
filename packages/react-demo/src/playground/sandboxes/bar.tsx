@@ -5,6 +5,9 @@ import {
   type ChartPointEvent,
   type Orientation,
   type ReferenceLine,
+  type LegendAlign,
+  type LegendMarker,
+  type LegendPosition,
 } from 'kai-charts-react';
 import { NO_DATA, PROCEDURES_BY_DAY } from '../../sample-data';
 import {
@@ -15,6 +18,7 @@ import {
   SelectField,
   TextField,
 } from '../fields';
+import { LEGEND_ALIGNS, LEGEND_MARKERS, LEGEND_POSITIONS } from '../legend-options';
 import { MatrixEditor, useMatrixData } from '../matrix-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -66,6 +70,12 @@ export function BarSandbox() {
   const [thicknessPx, setThicknessPx] = useState<number | null>(null);
   const [gapPx, setGapPx] = useState<number | null>(null);
   const [gradient, setGradient] = useState(false);
+  /** Legend placement and marker, and font sizes per role (`legend*`, `tickFontSize`, `valueFontSize`). */
+  const [legendPosition, setLegendPosition] = useState<LegendPosition>('bottom');
+  const [legendAlign, setLegendAlign] = useState<LegendAlign>('center');
+  const [legendMarker, setLegendMarker] = useState<LegendMarker>('square');
+  const [tickFont, setTickFont] = useState<number | null>(null);
+  const [valueFont, setValueFont] = useState<number | null>(null);
   /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
   const [partialLast, setPartialLast] = useState(false);
   const [partialLabel, setPartialLabel] = useState('Parcial · corte 14:00');
@@ -107,6 +117,11 @@ export function BarSandbox() {
     if (thicknessPx !== null) props.push(`barThicknessPx={${thicknessPx}}`);
     if (gapPx !== null) props.push(`barGapPx={${gapPx}}`);
     if (gradient) props.push('fill="gradient"');
+    if (legendPosition !== 'bottom') props.push(`legendPosition="${legendPosition}"`);
+    if (legendAlign !== 'center') props.push(`legendAlign="${legendAlign}"`);
+    if (legendMarker !== 'square') props.push(`legendMarker="${legendMarker}"`);
+    if (tickFont !== null) props.push(`tickFontSize={${tickFont}}`);
+    if (valueFont !== null) props.push(`valueFontSize={${valueFont}}`);
     if (partialFrom !== null) {
       props.push(`partialFrom={${partialFrom}}`);
       if (partialLabel !== 'Parcial') props.push(`partialLabel="${partialLabel}"`);
@@ -140,6 +155,11 @@ export function BarSandbox() {
     thicknessPx,
     gapPx,
     gradient,
+    legendPosition,
+    legendAlign,
+    legendMarker,
+    tickFont,
+    valueFont,
     partialFrom,
     partialLabel,
     showCategoryAxis,
@@ -203,6 +223,38 @@ export function BarSandbox() {
             min={0}
           />
           <Check label="Degradado (fill)" checked={gradient} onChange={setGradient} />
+          <SelectField
+            label="Posición de la leyenda (legendPosition)"
+            value={legendPosition}
+            options={LEGEND_POSITIONS}
+            onChange={setLegendPosition}
+          />
+          <SelectField
+            label="Alineación de la leyenda (legendAlign)"
+            value={legendAlign}
+            options={LEGEND_ALIGNS}
+            onChange={setLegendAlign}
+          />
+          <SelectField
+            label="Marcador de la leyenda (legendMarker)"
+            value={legendMarker}
+            options={LEGEND_MARKERS}
+            onChange={setLegendMarker}
+          />
+          <NumberField
+            label="Letra de los ejes en px (tickFontSize)"
+            value={tickFont}
+            onChange={setTickFont}
+            placeholder="La del tema"
+            min={8}
+          />
+          <NumberField
+            label="Letra de los valores en px (valueFontSize)"
+            value={valueFont}
+            onChange={setValueFont}
+            placeholder="La del tema"
+            min={8}
+          />
           <Check
             label="Última categoría parcial (partialFrom)"
             checked={partialLast}
@@ -268,6 +320,11 @@ export function BarSandbox() {
           showGrid={showGrid}
           showTable={showTable}
           showLegend={legendValue(legend)}
+          legendPosition={legendPosition}
+          legendAlign={legendAlign}
+          legendMarker={legendMarker}
+          tickFontSize={tickFont ?? undefined}
+          valueFontSize={valueFont ?? undefined}
           height={height}
           barRadius={barRadius}
           barWidth={barWidth}

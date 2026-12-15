@@ -6,6 +6,9 @@ import {
   KcBarChart,
   Orientation,
   ReferenceLine,
+  LegendAlign,
+  LegendMarker,
+  LegendPosition,
 } from 'kai-charts';
 import { PROCEDURES_BY_DAY } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
@@ -58,6 +61,12 @@ export class BarSandbox {
   protected readonly thicknessPx = signal<number | null>(null);
   protected readonly gapPx = signal<number | null>(null);
   protected readonly gradient = signal(false);
+  /** Legend placement and marker, and font sizes per role (`legend*`, `tickFontSize`, `valueFontSize`). */
+  protected readonly legendPosition = signal<LegendPosition>('bottom');
+  protected readonly legendAlign = signal<LegendAlign>('center');
+  protected readonly legendMarker = signal<LegendMarker>('square');
+  protected readonly tickFont = signal<number | null>(null);
+  protected readonly valueFont = signal<number | null>(null);
   /** Last category partial (`partialFrom`) and its text (`partialLabel`). */
   protected readonly partialLast = signal(false);
   protected readonly partialLabel = signal('Parcial · corte 14:00');
@@ -130,6 +139,13 @@ export class BarSandbox {
     if (this.thicknessPx() !== null) attrs.push(bind('barThicknessPx', String(this.thicknessPx())));
     if (this.gapPx() !== null) attrs.push(bind('barGapPx', String(this.gapPx())));
     if (this.gradient()) attrs.push(attr('fill', 'gradient'));
+    if (this.legendPosition() !== 'bottom') {
+      attrs.push(attr('legendPosition', this.legendPosition()));
+    }
+    if (this.legendAlign() !== 'center') attrs.push(attr('legendAlign', this.legendAlign()));
+    if (this.legendMarker() !== 'square') attrs.push(attr('legendMarker', this.legendMarker()));
+    if (this.tickFont() !== null) attrs.push(bind('tickFontSize', String(this.tickFont())));
+    if (this.valueFont() !== null) attrs.push(bind('valueFontSize', String(this.valueFont())));
     if (this.partialFrom() !== null) {
       attrs.push(bind('partialFrom', String(this.partialFrom())));
       if (this.partialLabel() !== 'Parcial') attrs.push(attr('partialLabel', this.partialLabel()));

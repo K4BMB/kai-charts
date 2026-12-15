@@ -42,6 +42,7 @@ import {
   TableRow,
   WaterfallStepEvent,
   loadStateMap,
+  DataTableExportEvent,
 } from 'kai-charts';
 import {
   AGE_RANGE,
@@ -65,6 +66,8 @@ import {
   DICTIONARY_COLUMNS,
   DICTIONARY_ROWS,
   END_VALUES,
+  OFFICE_COLUMNS,
+  OFFICE_ROWS,
   JOURNEY_PERFORMANCE,
   JOURNEY_PROGRESS,
   TODAY_PARTIAL,
@@ -89,6 +92,7 @@ import {
   reportFor,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
+import { EnglishTexts } from './english-texts';
 
 /** What the footer shows after a click on a bar, a point, a ring, a region, a row or a day. */
 interface LastClick {
@@ -108,6 +112,7 @@ const MINUTES = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 });
 @Component({
   selector: 'app-showcase',
   imports: [
+    EnglishTexts,
     KcBarChart,
     KcDataTable,
     KcKpiCard,
@@ -162,6 +167,10 @@ export class Showcase {
   protected readonly goalLines = GOAL_LINES;
   protected readonly records90 = RECORDS_90_DAYS;
   protected readonly endValues = END_VALUES;
+  protected readonly officeColumns = OFFICE_COLUMNS;
+  protected readonly officeRows = OFFICE_ROWS;
+  /** What the app received from the export button (`exportMode="event"`). */
+  protected readonly exportSummary = signal('ninguna todavía');
   protected readonly balanceSteps = BALANCE_STEPS;
   protected readonly balanceData = BALANCE_DATA;
   protected readonly balanceTotals = BALANCE_TOTALS;
@@ -420,5 +429,10 @@ export class Showcase {
 
   protected onDayClick(day: CalendarDayView): void {
     this.lastClick.set({ category: day.iso, series: 'Día', value: day.events.length });
+  }
+
+  protected onExportRequest({ rows, sort }: DataTableExportEvent): void {
+    const order = sort ? `ordenadas por ${sort.key} (${sort.direction})` : 'en el orden de entrada';
+    this.exportSummary.set(`${rows.length} filas, ${order}`);
   }
 }

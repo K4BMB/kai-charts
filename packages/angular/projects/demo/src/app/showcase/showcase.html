@@ -713,6 +713,142 @@
           (itemClick)="onRankingClick($event)"
         />
       </section>
+      <section class="card">
+        <h2>Letra de 13 px sin encimarse</h2>
+        <p class="hint">
+          El tema sube la letra a 13 px (<code>--kc-font-size</code>). El gráfico mide la letra con
+          la que dibuja y separa los valores finales por la altura real de su caja: ninguno se cruza
+          con otro.
+        </p>
+        <div style="--kc-font-size: 13px">
+          <kc-line-chart
+            [categories]="endValues.categories"
+            [series]="empty() ? noData : endValues.series"
+            showEndValues
+            endLabel="both"
+            [showLegend]="false"
+            [loading]="loading()"
+            [showTable]="showTable()"
+            height="300"
+            label="Trámites por día, letra de 13 px"
+            categoryHeader="Día"
+            (pointClick)="onPointClick($event)"
+          />
+        </div>
+      </section>
+      <section class="card">
+        <h2>Valores finales según el ancho</h2>
+        <p class="hint">
+          Con <code>endLabel="auto"</code>, el gráfico escribe la serie y el valor cuando caben en
+          el 30 % del ancho. Si no caben, como en el teléfono de abajo, solo el valor; el nombre
+          sigue en la leyenda y en el tooltip.
+        </p>
+        <kc-line-chart
+          [categories]="endValues.categories"
+          [series]="empty() ? noData : endValues.series"
+          showEndValues
+          endLabel="auto"
+          [showLegend]="false"
+          [loading]="loading()"
+          height="300"
+          label="Trámites por día, etiquetas automáticas"
+          categoryHeader="Día"
+          (pointClick)="onPointClick($event)"
+        />
+        <div class="phone-frame">
+          <kc-line-chart
+            [categories]="endValues.categories"
+            [series]="empty() ? noData : endValues.series"
+            showEndValues
+            endLabel="auto"
+            [loading]="loading()"
+            height="260"
+            label="Trámites por día (teléfono)"
+            categoryHeader="Día"
+            (pointClick)="onPointClick($event)"
+          />
+        </div>
+      </section>
+      <section class="card">
+        <h2>Leyenda arriba, con círculos</h2>
+        <p class="hint">
+          <code>legendPosition="top"</code>, <code>legendAlign="start"</code> y
+          <code>legendMarker="circle"</code>. Los ejes van en 13 px con <code>tickFontSize</code>, y
+          el gráfico deja el espacio justo para esa letra.
+        </p>
+        <kc-bar-chart
+          [categories]="byDay.categories"
+          [series]="empty() ? noData : byDay.series"
+          legendPosition="top"
+          legendAlign="start"
+          legendMarker="circle"
+          [tickFontSize]="13"
+          [loading]="loading()"
+          [showTable]="showTable()"
+          label="Trámites por día de jornada, leyenda arriba"
+          categoryHeader="Día"
+          (barClick)="onPointClick($event)"
+        />
+      </section>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="block__title">Tablas en el teléfono y en Excel</h2>
+    <div class="grid">
+      <section class="card">
+        <h2>Nombre fijo al deslizar</h2>
+        <p class="hint">
+          Veinte oficinas y siete columnas. En el teléfono la tabla se desliza de lado y la primera
+          columna se queda quieta (<code>stickyColumns="1"</code>), con fondo opaco y una línea en
+          el corte. El botón descarga un CSV que Excel en español abre en columnas
+          (<code>exportPreset="excel-es"</code>).
+        </p>
+        <div class="phone-frame">
+          <kc-data-table
+            [columns]="officeColumns"
+            [rows]="empty() ? [] : officeRows"
+            stickyColumns="1"
+            [pageSize]="null"
+            exportFileName="oficinas"
+            exportPreset="excel-es"
+            exportLabel="Descargar para Excel"
+            [loading]="loading()"
+            caption="Oficinas"
+            style="--kc-data-table-max-height: 360px"
+          />
+        </div>
+      </section>
+      <section class="card">
+        <h2>El botón de la tabla, tu propio archivo</h2>
+        <p class="hint">
+          Con <code>exportMode="event"</code> el botón no descarga nada: entrega a la app las
+          columnas y todas las filas en el orden en que se ven, y la app arma su archivo (por
+          ejemplo, un .xlsx desde su API). Última solicitud: <strong>{{ exportSummary() }}</strong
+          >.
+        </p>
+        <kc-data-table
+          [columns]="officeColumns"
+          [rows]="empty() ? [] : officeRows"
+          stickyColumns="1"
+          [pageSize]="5"
+          exportMode="event"
+          exportLabel="Descargar Excel"
+          [loading]="loading()"
+          caption="Oficinas (exportación propia)"
+          (exportRequest)="onExportRequest($event)"
+        />
+      </section>
+      <section class="card">
+        <h2>Los textos de tu app, en un solo lugar</h2>
+        <p class="hint">
+          Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips del
+          período) sale de un diccionario, <code>KcTexts</code>. Este bloque lo pasa al inglés con
+          <code>provideKaiCharts(&#123; texts &#125;)</code> en su componente; el resto de la página
+          sigue en español.
+        </p>
+        <app-english-texts />
+      </section>
     </div>
   </section>
 </main>

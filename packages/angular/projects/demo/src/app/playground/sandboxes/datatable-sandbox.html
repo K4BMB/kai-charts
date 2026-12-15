@@ -64,6 +64,30 @@
           />
           Exportar CSV</label
         >
+        <label class="field">
+          Columnas fijas (stickyColumns)
+          <input
+            type="number"
+            min="0"
+            max="3"
+            [value]="stickyColumns()"
+            (input)="stickyColumns.set(+text($event) || 0)"
+          />
+        </label>
+        <label class="field">
+          Formato del CSV (exportPreset)
+          <select [value]="exportPreset()" (change)="exportPreset.set($any(text($event)))">
+            <option value="rfc4180">RFC 4180 (coma y punto)</option>
+            <option value="excel-es">Excel en español (punto y coma y coma)</option>
+          </select>
+        </label>
+        <label class="field">
+          Quién arma el archivo (exportMode)
+          <select [value]="exportMode()" (change)="exportMode.set($any(text($event)))">
+            <option value="download">La tabla descarga el CSV</option>
+            <option value="event">La app (evento exportRequest)</option>
+          </select>
+        </label>
         <label class="check"
           ><input type="checkbox" [checked]="loading()" (change)="loading.set(!loading())" />
           Cargando</label
@@ -105,6 +129,9 @@
         [dense]="dense()"
         [totals]="totals() === 'none' ? null : 'auto'"
         [exportFileName]="exportable() ? 'viajes' : null"
+        [stickyColumns]="stickyColumns()"
+        [exportPreset]="exportPreset()"
+        [exportMode]="exportMode()"
         [caption]="caption()"
         [currencyLabels]="currencyLabels()"
         [loading]="loading()"
@@ -112,6 +139,7 @@
         (rowClick)="onRowClick($event)"
         (sortChange)="onSortChange($event)"
         (pageChange)="onPageChange($event)"
+        (exportRequest)="onExportRequest($event)"
       />
     </div>
     <p class="status" aria-live="polite" appStatus [event]="lastEvent()">

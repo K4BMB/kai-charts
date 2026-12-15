@@ -4,15 +4,25 @@ import {
   type DataTableColumn,
   type DataTableRow,
   type DataTableSortChangeEvent,
+  type DataTableCsvPreset,
+  type DataTableExportEvent,
 } from 'kai-charts-react';
 import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
-import { Check, RangeField, SelectField, TextField } from '../fields';
+import { Check, NumberField, RangeField, SelectField, TextField } from '../fields';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import { constLine, jsx, literal, snippet } from '../shared';
 
 type PageSizeKey = '5' | '10' | '25' | 'none';
 type TotalsKey = 'auto' | 'none';
 
+const EXPORT_PRESETS = [
+  { value: 'rfc4180', label: 'RFC 4180 (coma y punto)' },
+  { value: 'excel-es', label: 'Excel en español (punto y coma y coma)' },
+] as const;
+const EXPORT_MODES = [
+  { value: 'download', label: 'La tabla descarga el CSV' },
+  { value: 'event', label: 'La app (onExportRequest)' },
+] as const;
 const PAGE_SIZES = [
   { value: '5', label: '5' },
   { value: '10', label: '10' },
@@ -48,6 +58,10 @@ export function DataTableSandbox() {
   const [dense, setDense] = useState(false);
   const [totals, setTotals] = useState<TotalsKey>('auto');
   const [exportable, setExportable] = useState(true);
+  /** Fixed first columns, CSV flavour and who builds the file (`stickyColumns`, `export*`). */
+  const [stickyColumns, setStickyColumns] = useState<number | null>(null);
+  const [exportPreset, setExportPreset] = useState<DataTableCsvPreset>('rfc4180');
+  const [exportMode, setExportMode] = useState<'download' | 'event'>('download');
   const [caption, setCaption] = useState('Viajes del período');
   const [loading, setLoading] = useState(false);
   /** Text printed instead of «Bs.S» for bolívares (`currencyLabels`); empty = the default. */
@@ -76,6 +90,10 @@ export function DataTableSandbox() {
     if (dense) props.push('dense');
     if (totals === 'none') props.push('totals={null}');
     if (exportable) props.push('exportFileName="viajes"');
+    if (stickyColumns) props.push(`stickyColumns={${stickyColumns}}`);
+    if (exportPreset !== 'rfc4180') props.push(`exportPreset="${exportPreset}"`);
+    if (exportMode === 'event')
+      props.push('exportMode="event"', 'onExportRequest={onExportRequest}');
     if (caption) props.push(`caption="${caption}"`);
     if (vesLabel) props.push(`currencyLabels={${literal({ VES: vesLabel })}}`);
     if (loading) props.push('loading');
@@ -98,6 +116,9 @@ export function DataTableSandbox() {
     dense,
     totals,
     exportable,
+    stickyColumns,
+    exportPreset,
+    exportMode,
     caption,
     loading,
     vesLabel,
@@ -118,6 +139,16 @@ export function DataTableSandbox() {
       summary: (
         <>
           <strong>{key}</strong> · {direction ?? 'sin orden'}
+        </>
+      ),
+    });
+  const onExportRequest = ({ rows, sort }: DataTableExportEvent) =>
+    setLastEvent({
+      name: 'onExportRequest',
+      summary: (
+        <>
+          <strong>{rows.length} filas</strong> ·{' '}
+          {sort ? `${sort.key} ${sort.direction}` : 'orden de entrada'}
         </>
       ),
     });
@@ -162,6 +193,25 @@ export function DataTableSandbox() {
           <Check label="Cabecera fija" checked={stickyHeader} onChange={setStickyHeader} />
           <Check label="Compacta" checked={dense} onChange={setDense} />
           <Check label="Exportar CSV" checked={exportable} onChange={setExportable} />
+          <NumberField
+            label="Columnas fijas (stickyColumns)"
+            value={stickyColumns}
+            onChange={setStickyColumns}
+            placeholder="0"
+            min={0}
+          />
+          <SelectField
+            label="Formato del CSV (exportPreset)"
+            value={exportPreset}
+            options={EXPORT_PRESETS}
+            onChange={setExportPreset}
+          />
+          <SelectField
+            label="Quién arma el archivo (exportMode)"
+            value={exportMode}
+            options={EXPORT_MODES}
+            onChange={setExportMode}
+          />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Columna «Nota» larga (wrap)" checked={wrapNotes} onChange={setWrapNotes} />
           <TextField
@@ -184,6 +234,10 @@ export function DataTableSandbox() {
           dense={dense}
           totals={totals === 'none' ? null : 'auto'}
           exportFileName={exportable ? 'viajes' : null}
+          stickyColumns={stickyColumns ?? 0}
+          exportPreset={exportPreset}
+          exportMode={exportMode}
+          onExportRequest={onExportRequest}
           caption={caption}
           currencyLabels={currencyLabels}
           loading={loading}

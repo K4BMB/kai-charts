@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BarChart,
   DataTable,
   FunnelChart,
+  KaiChartsProvider,
   KpiCard,
   LineChart,
   MonthCalendar,
@@ -57,6 +58,10 @@ import {
   DICTIONARY_COLUMNS,
   DICTIONARY_ROWS,
   END_VALUES,
+  OFFICE_COLUMNS,
+  OFFICE_ROWS,
+  EN_OFFICE_COLUMNS,
+  EN_TEXTS,
   JOURNEY_PERFORMANCE,
   JOURNEY_PROGRESS,
   TODAY_PARTIAL,
@@ -290,6 +295,10 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
     setLastEvent({ label: step.label, source: 'Etapas', value: step.value ?? 'sin dato' });
   const onStepClick = (step: WaterfallStepEvent) =>
     setLastEvent({ label: step.category, source: 'Resultado', value: step.value ?? 'sin dato' });
+  /** Period of the English block (`KcTexts` card). */
+  const [enPeriod, setEnPeriod] = useState<PeriodValue>({ from: '2026-11-16', to: '2026-11-22' });
+  /** What the app received from the export button (`exportMode="event"`). */
+  const [exportSummary, setExportSummary] = useState('ninguna todavía');
   const common = { loading, showTable, onBarClick };
 
   return (
@@ -991,6 +1000,163 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
                 label="Ciudadanos atendidos, con degradado"
                 onItemClick={onCitizensClick}
               />
+            </section>
+            <section className="card">
+              <h2>Letra de 13 px sin encimarse</h2>
+              <p className="hint">
+                El tema sube la letra a 13 px (<code>--kc-font-size</code>). El gráfico mide la
+                letra con la que dibuja y separa los valores finales por la altura real de su caja:
+                ninguno se cruza con otro.
+              </p>
+              <div style={{ '--kc-font-size': '13px' } as CSSProperties}>
+                <LineChart
+                  loading={loading}
+                  showTable={showTable}
+                  onPointClick={onBarClick}
+                  categories={END_VALUES.categories}
+                  series={empty ? NO_DATA : END_VALUES.series}
+                  showEndValues
+                  endLabel="both"
+                  showLegend={false}
+                  height={300}
+                  label="Trámites por día, letra de 13 px"
+                  categoryHeader="Día"
+                />
+              </div>
+            </section>
+            <section className="card">
+              <h2>Valores finales según el ancho</h2>
+              <p className="hint">
+                Con <code>endLabel="auto"</code>, el gráfico escribe la serie y el valor cuando
+                caben en el 30 % del ancho. Si no caben, como en el teléfono de abajo, solo el
+                valor; el nombre sigue en la leyenda y en el tooltip.
+              </p>
+              <LineChart
+                loading={loading}
+                onPointClick={onBarClick}
+                categories={END_VALUES.categories}
+                series={empty ? NO_DATA : END_VALUES.series}
+                showEndValues
+                endLabel="auto"
+                showLegend={false}
+                height={300}
+                label="Trámites por día, etiquetas automáticas"
+                categoryHeader="Día"
+              />
+              <div className="phone-frame">
+                <LineChart
+                  loading={loading}
+                  onPointClick={onBarClick}
+                  categories={END_VALUES.categories}
+                  series={empty ? NO_DATA : END_VALUES.series}
+                  showEndValues
+                  endLabel="auto"
+                  height={260}
+                  label="Trámites por día (teléfono)"
+                  categoryHeader="Día"
+                />
+              </div>
+            </section>
+            <section className="card">
+              <h2>Leyenda arriba, con círculos</h2>
+              <p className="hint">
+                <code>legendPosition="top"</code>, <code>legendAlign="start"</code> y
+                <code>legendMarker="circle"</code>. Los ejes van en 13 px con{' '}
+                <code>tickFontSize</code>, y el gráfico deja el espacio justo para esa letra.
+              </p>
+              <BarChart
+                {...common}
+                categories={PROCEDURES_BY_DAY.categories}
+                series={empty ? NO_DATA : PROCEDURES_BY_DAY.series}
+                legendPosition="top"
+                legendAlign="start"
+                legendMarker="circle"
+                tickFontSize={13}
+                label="Trámites por día de jornada, leyenda arriba"
+                categoryHeader="Día"
+              />
+            </section>
+          </div>
+        </section>
+
+        <section className="block">
+          <h2 className="block__title">Tablas en el teléfono y en Excel</h2>
+          <div className="grid">
+            <section className="card">
+              <h2>Nombre fijo al deslizar</h2>
+              <p className="hint">
+                Veinte oficinas y siete columnas. En el teléfono la tabla se desliza de lado y la
+                primera columna se queda quieta (<code>stickyColumns={'{1}'}</code>), con fondo
+                opaco y una línea en el corte. El botón descarga un CSV que Excel en español abre en
+                columnas (<code>exportPreset="excel-es"</code>).
+              </p>
+              <div className="phone-frame">
+                <DataTable
+                  columns={OFFICE_COLUMNS}
+                  rows={empty ? [] : OFFICE_ROWS}
+                  stickyColumns={1}
+                  pageSize={null}
+                  exportFileName="oficinas"
+                  exportPreset="excel-es"
+                  exportLabel="Descargar para Excel"
+                  loading={loading}
+                  caption="Oficinas"
+                  style={{ '--kc-data-table-max-height': '360px' } as CSSProperties}
+                />
+              </div>
+            </section>
+            <section className="card">
+              <h2>El botón de la tabla, tu propio archivo</h2>
+              <p className="hint">
+                Con <code>exportMode="event"</code> el botón no descarga nada: entrega a la app las
+                columnas y todas las filas en el orden en que se ven, y la app arma su archivo (por
+                ejemplo, un .xlsx desde su API). Última solicitud: <strong>{exportSummary}</strong>.
+              </p>
+              <DataTable
+                columns={OFFICE_COLUMNS}
+                rows={empty ? [] : OFFICE_ROWS}
+                stickyColumns={1}
+                pageSize={5}
+                exportMode="event"
+                exportLabel="Descargar Excel"
+                loading={loading}
+                caption="Oficinas (exportación propia)"
+                onExportRequest={({ rows, sort }) =>
+                  setExportSummary(
+                    `${rows.length} filas, ${
+                      sort
+                        ? `ordenadas por ${sort.key} (${sort.direction})`
+                        : 'en el orden de entrada'
+                    }`,
+                  )
+                }
+              />
+            </section>
+            <section className="card">
+              <h2>Los textos de tu app, en un solo lugar</h2>
+              <p className="hint">
+                Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips
+                del período) sale de un diccionario, <code>KcTexts</code>. Este bloque lo pasa al
+                inglés con <code>{'<KaiChartsProvider config={{ texts }}>'}</code>; el resto de la
+                página sigue en español.
+              </p>
+              <KaiChartsProvider config={{ locale: 'en-US', texts: EN_TEXTS }}>
+                <div className="stack">
+                  <PeriodPicker
+                    value={enPeriod}
+                    today={DEMO_TODAY}
+                    onValueChange={({ from, to }) => setEnPeriod({ from, to })}
+                  />
+                  <DataTable
+                    columns={EN_OFFICE_COLUMNS}
+                    rows={OFFICE_ROWS}
+                    pageSize={5}
+                    exportFileName="offices"
+                    stickyColumns={1}
+                    caption="Offices"
+                  />
+                </div>
+              </KaiChartsProvider>
             </section>
           </div>
         </section>

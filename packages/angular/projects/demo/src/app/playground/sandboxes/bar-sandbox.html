@@ -100,6 +100,50 @@
           ><input type="checkbox" [checked]="gradient()" (change)="gradient.set(!gradient())" />
           Degradado (fill)</label
         >
+        <label class="field">
+          Posición de la leyenda (legendPosition)
+          <select [value]="legendPosition()" (change)="legendPosition.set($any(text($event)))">
+            <option value="bottom">Abajo</option>
+            <option value="top">Arriba</option>
+            <option value="none">Sin leyenda</option>
+          </select>
+        </label>
+        <label class="field">
+          Alineación de la leyenda (legendAlign)
+          <select [value]="legendAlign()" (change)="legendAlign.set($any(text($event)))">
+            <option value="center">Centrada</option>
+            <option value="start">Al inicio</option>
+            <option value="end">Al final</option>
+          </select>
+        </label>
+        <label class="field">
+          Marcador de la leyenda (legendMarker)
+          <select [value]="legendMarker()" (change)="legendMarker.set($any(text($event)))">
+            <option value="square">Cuadrado</option>
+            <option value="circle">Círculo</option>
+            <option value="line">Línea</option>
+          </select>
+        </label>
+        <label class="field">
+          Letra de los ejes en px (tickFontSize)
+          <input
+            type="number"
+            min="8"
+            placeholder="La del tema"
+            [value]="tickFont() ?? ''"
+            (input)="tickFont.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
+        <label class="field">
+          Letra de los valores en px (valueFontSize)
+          <input
+            type="number"
+            min="8"
+            placeholder="La del tema"
+            [value]="valueFont() ?? ''"
+            (input)="valueFont.set(text($event) === '' ? null : +text($event))"
+          />
+        </label>
         <label class="check"
           ><input
             type="checkbox"
@@ -204,6 +248,11 @@
         [axisFormat]="compactAxis() ? compactFormat : undefined"
         [showTable]="showTable()"
         [showLegend]="legendValue()"
+        [legendPosition]="legendPosition()"
+        [legendAlign]="legendAlign()"
+        [legendMarker]="legendMarker()"
+        [tickFontSize]="tickFont() ?? undefined"
+        [valueFontSize]="valueFont() ?? undefined"
         [height]="height()"
         [barRadius]="barRadius()"
         [loading]="loading()"

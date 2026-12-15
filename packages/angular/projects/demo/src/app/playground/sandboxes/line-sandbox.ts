@@ -7,6 +7,9 @@ import {
   KcLineChart,
   ReferenceBand,
   ReferenceLine,
+  LegendAlign,
+  LegendMarker,
+  LegendPosition,
 } from 'kai-charts';
 import { LINE_SAMPLE } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
@@ -50,6 +53,12 @@ export class LineSandbox {
   protected readonly showEndValues = signal(false);
   /** What the end labels say (`endLabel`). */
   protected readonly endLabel = signal<EndLabelMode>('value');
+  /** Legend placement and marker, and font sizes per role (`legend*`, `tickFontSize`, `valueFontSize`). */
+  protected readonly legendPosition = signal<LegendPosition>('bottom');
+  protected readonly legendAlign = signal<LegendAlign>('center');
+  protected readonly legendMarker = signal<LegendMarker>('square');
+  protected readonly tickFont = signal<number | null>(null);
+  protected readonly valueFont = signal<number | null>(null);
   protected readonly showGrid = signal(true);
   protected readonly showValueAxis = signal(true);
   protected readonly showCategoryAxis = signal(true);
@@ -120,6 +129,13 @@ export class LineSandbox {
     if (this.showEndValues() && this.endLabel() !== 'value') {
       attrs.push(attr('endLabel', this.endLabel()));
     }
+    if (this.legendPosition() !== 'bottom') {
+      attrs.push(attr('legendPosition', this.legendPosition()));
+    }
+    if (this.legendAlign() !== 'center') attrs.push(attr('legendAlign', this.legendAlign()));
+    if (this.legendMarker() !== 'square') attrs.push(attr('legendMarker', this.legendMarker()));
+    if (this.tickFont() !== null) attrs.push(bind('tickFontSize', String(this.tickFont())));
+    if (this.valueFont() !== null) attrs.push(bind('valueFontSize', String(this.valueFont())));
     if (this.partialFrom() !== null) {
       attrs.push(bind('partialFrom', String(this.partialFrom())));
       if (this.partialLabel() !== 'Parcial') attrs.push(attr('partialLabel', this.partialLabel()));

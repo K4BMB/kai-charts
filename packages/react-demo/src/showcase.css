@@ -112,6 +112,8 @@
 /* Phone frame: charts at the width of a phone, to show how their axes adapt. */
 .phone-frame {
   display: grid;
+  /* minmax(0, 1fr): a wide table scrolls inside the frame instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: 100%;
   max-width: 340px;
@@ -119,4 +121,12 @@
   padding: 12px;
   border: 1px dashed var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
   border-radius: 16px;
+}
+
+/* A column of components with the card gap (KcTexts card). */
+.stack {
+  display: grid;
+  /* minmax(0, 1fr): the table scrolls inside the card instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }

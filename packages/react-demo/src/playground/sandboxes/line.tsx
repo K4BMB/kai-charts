@@ -6,6 +6,9 @@ import {
   type EndLabelMode,
   type ReferenceBand,
   type ReferenceLine,
+  type LegendAlign,
+  type LegendMarker,
+  type LegendPosition,
 } from 'kai-charts-react';
 import { LINE_SAMPLE, NO_DATA } from '../../sample-data';
 import {
@@ -16,6 +19,7 @@ import {
   SelectField,
   TextField,
 } from '../fields';
+import { LEGEND_ALIGNS, LEGEND_MARKERS, LEGEND_POSITIONS } from '../legend-options';
 import { MatrixEditor, useMatrixData } from '../matrix-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -34,6 +38,7 @@ const END_LABELS = [
   { value: 'value', label: 'Valor' },
   { value: 'name', label: 'Nombre de la serie' },
   { value: 'both', label: 'Nombre · valor' },
+  { value: 'auto', label: 'Automático según el ancho' },
 ] as const;
 const CURVES = [
   { value: 'smooth', label: 'Suave (monótona)' },
@@ -55,6 +60,12 @@ export function LineSandbox() {
   const [showEndValues, setShowEndValues] = useState(false);
   /** What the end labels say (`endLabel`). */
   const [endLabel, setEndLabel] = useState<EndLabelMode>('value');
+  /** Legend placement and marker, and font sizes per role (`legend*`, `tickFontSize`, `valueFontSize`). */
+  const [legendPosition, setLegendPosition] = useState<LegendPosition>('bottom');
+  const [legendAlign, setLegendAlign] = useState<LegendAlign>('center');
+  const [legendMarker, setLegendMarker] = useState<LegendMarker>('square');
+  const [tickFont, setTickFont] = useState<number | null>(null);
+  const [valueFont, setValueFont] = useState<number | null>(null);
   const [showGrid, setShowGrid] = useState(true);
   const [showValueAxis, setShowValueAxis] = useState(true);
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
@@ -95,6 +106,11 @@ export function LineSandbox() {
     if (!includeZero) props.push('includeZero={false}');
     if (showEndValues) props.push('showEndValues');
     if (showEndValues && endLabel !== 'value') props.push(`endLabel="${endLabel}"`);
+    if (legendPosition !== 'bottom') props.push(`legendPosition="${legendPosition}"`);
+    if (legendAlign !== 'center') props.push(`legendAlign="${legendAlign}"`);
+    if (legendMarker !== 'square') props.push(`legendMarker="${legendMarker}"`);
+    if (tickFont !== null) props.push(`tickFontSize={${tickFont}}`);
+    if (valueFont !== null) props.push(`valueFontSize={${valueFont}}`);
     if (partialFrom !== null) {
       props.push(`partialFrom={${partialFrom}}`);
       if (partialLabel !== 'Parcial') props.push(`partialLabel="${partialLabel}"`);
@@ -127,6 +143,11 @@ export function LineSandbox() {
     includeZero,
     showEndValues,
     endLabel,
+    legendPosition,
+    legendAlign,
+    legendMarker,
+    tickFont,
+    valueFont,
     partialFrom,
     partialLabel,
     showGrid,
@@ -177,6 +198,38 @@ export function LineSandbox() {
             value={endLabel}
             options={END_LABELS}
             onChange={setEndLabel}
+          />
+          <SelectField
+            label="Posición de la leyenda (legendPosition)"
+            value={legendPosition}
+            options={LEGEND_POSITIONS}
+            onChange={setLegendPosition}
+          />
+          <SelectField
+            label="Alineación de la leyenda (legendAlign)"
+            value={legendAlign}
+            options={LEGEND_ALIGNS}
+            onChange={setLegendAlign}
+          />
+          <SelectField
+            label="Marcador de la leyenda (legendMarker)"
+            value={legendMarker}
+            options={LEGEND_MARKERS}
+            onChange={setLegendMarker}
+          />
+          <NumberField
+            label="Letra de los ejes en px (tickFontSize)"
+            value={tickFont}
+            onChange={setTickFont}
+            placeholder="La del tema"
+            min={8}
+          />
+          <NumberField
+            label="Letra de los valores en px (valueFontSize)"
+            value={valueFont}
+            onChange={setValueFont}
+            placeholder="La del tema"
+            min={8}
           />
           <Check
             label="Última categoría parcial (partialFrom)"
@@ -265,6 +318,11 @@ export function LineSandbox() {
           showCategoryAxis={showCategoryAxis}
           showTable={showTable}
           showLegend={legendValue(legend)}
+          legendPosition={legendPosition}
+          legendAlign={legendAlign}
+          legendMarker={legendMarker}
+          tickFontSize={tickFont ?? undefined}
+          valueFontSize={valueFont ?? undefined}
           height={height}
           pointRadius={pointRadius}
           loading={loading}

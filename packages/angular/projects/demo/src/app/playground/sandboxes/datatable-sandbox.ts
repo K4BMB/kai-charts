@@ -5,6 +5,8 @@ import {
   DataTableSortChangeEvent,
   ItemClickEvent,
   KcDataTable,
+  DataTableCsvPreset,
+  DataTableExportEvent,
 } from 'kai-charts';
 import { REPORT_COLUMNS, REPORT_ROWS } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
@@ -53,6 +55,10 @@ export class DataTableSandbox {
   protected readonly dense = signal(false);
   protected readonly totals = signal<'auto' | 'none'>('auto');
   protected readonly exportable = signal(true);
+  /** Fixed first columns, CSV flavour and who builds the file (`stickyColumns`, `export*`). */
+  protected readonly stickyColumns = signal(0);
+  protected readonly exportPreset = signal<DataTableCsvPreset>('rfc4180');
+  protected readonly exportMode = signal<'download' | 'event'>('download');
   protected readonly caption = signal('Viajes del período');
   protected readonly loading = signal(false);
   /** Text printed instead of «Bs.S» for bolívares (`currencyLabels`); empty = the default. */
@@ -85,6 +91,13 @@ export class DataTableSandbox {
     });
   }
 
+  protected onExportRequest({ rows, sort }: DataTableExportEvent): void {
+    this.lastEvent.set({
+      name: 'exportRequest',
+      summary: `${rows.length} filas · ${sort ? `${sort.key} ${sort.direction}` : 'orden de entrada'}`,
+    });
+  }
+
   protected onSortChange({ key, direction }: DataTableSortChangeEvent): void {
     this.lastEvent.set({ name: 'sortChange', summary: `${key} · ${direction ?? 'sin orden'}` });
   }
@@ -101,6 +114,9 @@ export class DataTableSandbox {
     if (this.dense()) attrs.push(bind('dense', true));
     if (this.totals() === 'none') attrs.push(bind('totals', 'null'));
     if (this.exportable()) attrs.push(attr('exportFileName', 'viajes'));
+    if (this.stickyColumns() > 0) attrs.push(attr('stickyColumns', String(this.stickyColumns())));
+    if (this.exportPreset() !== 'rfc4180') attrs.push(attr('exportPreset', this.exportPreset()));
+    if (this.exportMode() === 'event') attrs.push(attr('exportMode', 'event'));
     if (this.caption()) attrs.push(attr('caption', this.caption()));
     if (this.vesLabel()) attrs.push(bind('currencyLabels', tsLiteral({ VES: this.vesLabel() })));
     if (this.loading()) attrs.push(bind('loading', true));
@@ -109,6 +125,7 @@ export class DataTableSandbox {
       '(sortChange)="onSortChange($event)"',
       '(pageChange)="onPageChange($event)"',
     );
+    if (this.exportMode() === 'event') attrs.push('(exportRequest)="onExportRequest($event)"');
     const rows = this.rows();
     const rest = rows.length - SNIPPET_ROWS;
     return [
