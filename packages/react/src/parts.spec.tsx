@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { BarChart } from './bar-chart';
 import { DataTable } from './data-table';
 import { FunnelChart } from './funnel-chart';
+import { ScatterChart } from './scatter-chart';
 import { GaugeChart } from './gauge-chart';
 import { KpiCard } from './kpi-card';
 import { LineChart } from './line-chart';
@@ -77,6 +78,26 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'value-label',
   ],
   'funnel-chart': ['bar', 'empty', 'loading', 'mirror-table', 'missing', 'plot', 'step-label'],
+  'scatter-chart': [
+    'axis-line',
+    'axis-x',
+    'axis-y',
+    'empty',
+    'grid-line',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'median',
+    'median-label',
+    'mirror-table',
+    'note',
+    'plot',
+    'point',
+    'reference-label',
+    'reference-line',
+    'size-legend',
+  ],
   'gauge-chart': [
     'band',
     'band-label',
@@ -220,6 +241,28 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
     />,
     <WaterfallChart categories={[]} data={[]} />,
     <WaterfallChart categories={['A']} data={[1]} loading />,
+  ],
+  'scatter-chart': [
+    <ScatterChart
+      key="a"
+      series={[
+        {
+          name: 'A',
+          points: [
+            { x: 1, y: 10, size: 5 },
+            { x: 2, y: 0, size: 2 },
+          ],
+        },
+        { name: 'B', points: [{ x: 1, y: 100, size: 50 }] },
+      ]}
+      yScale="log"
+      showMedian
+      showSizeLegend
+      showTable
+      referenceLines={[{ value: 50, label: 'Plazo' }]}
+    />,
+    <ScatterChart key="b" series={[]} />,
+    <ScatterChart key="c" series={[{ name: 'A', points: [{ x: 1, y: 1 }] }]} loading />,
   ],
   'funnel-chart': [
     <FunnelChart
