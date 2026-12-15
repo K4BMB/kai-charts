@@ -29,7 +29,7 @@ export function ChartTable({
   emptyText = '—',
 }: ChartTableProps) {
   return (
-    <div className="kc-table-wrap">
+    <div className="kc-table-wrap" data-kc-part="mirror-table">
       <table className="kc-table">
         {caption ? <caption>{caption}</caption> : null}
         <thead>

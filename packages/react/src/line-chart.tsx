@@ -37,7 +37,7 @@ import {
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
 import { CategoryTick } from './category-tick';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Legend } from './legend';
 import { ReferenceLines } from './reference-lines';
 import { Tooltip } from './tooltip';
@@ -146,13 +146,13 @@ export function LineChart({
   includeZero = true,
   height = 280,
   showLegend = 'auto',
-  legendPosition = 'bottom',
-  legendAlign = 'center',
-  legendMarker = 'square',
+  legendPosition: legendPositionProp,
+  legendAlign: legendAlignProp,
+  legendMarker: legendMarkerProp,
   tickFontSize,
   valueFontSize,
-  showGrid = true,
-  showValueAxis = true,
+  showGrid: showGridProp,
+  showValueAxis: showValueAxisProp,
   showCategoryAxis = true,
   showEndValues = false,
   endLabel = 'value',
@@ -174,9 +174,16 @@ export function LineChart({
   onOutsideChange,
   onPointClick,
   className,
-  style,
+  style: styleProp,
 }: LineChartProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  // Theme defaults (`provideKaiCharts({ theme })`); the prop wins.
+  const legendPosition = legendPositionProp ?? config.theme.legendPosition ?? 'bottom';
+  const legendAlign = legendAlignProp ?? config.theme.legendAlign ?? 'center';
+  const legendMarker = legendMarkerProp ?? config.theme.legendMarker ?? 'square';
+  const showGrid = showGridProp ?? config.theme.showGrid ?? true;
+  const showValueAxis = showValueAxisProp ?? config.theme.showValueAxis ?? true;
   const partialLabel = partialLabelProp ?? config.texts.partialLabel;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
@@ -344,7 +351,7 @@ export function LineChart({
             marker={legendMarker}
           />
         )}
-        <div className="kc-plot">
+        <div data-kc-part="plot" className="kc-plot">
           <svg
             className="kc-svg"
             viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -356,10 +363,25 @@ export function LineChart({
           >
             {showGrid &&
               layout.gridLines.map((g) => (
-                <line key={g.key} className="kc-grid" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} />
+                <line
+                  key={g.key}
+                  data-kc-part="grid-line"
+                  className="kc-grid"
+                  x1={g.x1}
+                  y1={g.y1}
+                  x2={g.x2}
+                  y2={g.y2}
+                />
               ))}
             {layout.valueTicks.map((t) => (
-              <text key={t.key} className="kc-tick" x={t.x} y={t.y} textAnchor={t.anchor}>
+              <text
+                key={t.key}
+                data-kc-part="axis-label"
+                className="kc-tick"
+                x={t.x}
+                y={t.y}
+                textAnchor={t.anchor}
+              >
                 {t.label}
               </text>
             ))}
@@ -367,6 +389,7 @@ export function LineChart({
               <CategoryTick key={t.key} tick={t} />
             ))}
             <line
+              data-kc-part="axis-line"
               className="kc-axis"
               x1={layout.axisLine.x1}
               y1={layout.axisLine.y1}
@@ -375,6 +398,7 @@ export function LineChart({
             />
             {layout.band?.d && (
               <path
+                data-kc-part="band"
                 className="kc-line__band"
                 d={layout.band.d}
                 style={{ fill: layout.band.color }}
@@ -386,6 +410,7 @@ export function LineChart({
                   s.areaD && (
                     <path
                       key={s.key}
+                      data-kc-part="area"
                       className="kc-area"
                       d={s.areaD}
                       style={{ fill: s.color }}
@@ -396,6 +421,7 @@ export function LineChart({
             {layout.series.map((s) => [
               <path
                 key={s.key}
+                data-kc-part="line"
                 className="kc-line"
                 d={s.d}
                 style={{ stroke: s.color }}
@@ -404,6 +430,7 @@ export function LineChart({
               s.partialD && (
                 <path
                   key={`${s.key}-partial`}
+                  data-kc-part="line"
                   className="kc-line kc-line--partial"
                   d={s.partialD}
                   style={{ stroke: s.color }}
@@ -418,6 +445,7 @@ export function LineChart({
               s.points.map((point) => (
                 <circle
                   key={point.key}
+                  data-kc-part="point"
                   className={pointClass(point, highlightOutside)}
                   cx={point.x}
                   cy={point.y}
@@ -439,6 +467,7 @@ export function LineChart({
             {layout.endGuides.map((g) => (
               <line
                 key={g.key}
+                data-kc-part="end-guide"
                 className="kc-line__end-guide"
                 x1={g.x1}
                 y1={g.y1}
@@ -447,7 +476,14 @@ export function LineChart({
               />
             ))}
             {layout.endLabels.map((v) => (
-              <text key={v.key} className="kc-value" x={v.x} y={v.y} textAnchor={v.anchor}>
+              <text
+                key={v.key}
+                data-kc-part="value-label"
+                className="kc-value"
+                x={v.x}
+                y={v.y}
+                textAnchor={v.anchor}
+              >
                 {v.text}
               </text>
             ))}

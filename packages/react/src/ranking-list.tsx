@@ -8,9 +8,11 @@ import {
   type RankingRowView,
   type RankingSort,
   type ValueFormat,
+  type ListValueColor,
+  type RankStyle,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 
 export interface RankingListProps {
   /** Entries: `{ id?, label, sublabel?, value, color? }`. */
@@ -27,6 +29,32 @@ export interface RankingListProps {
   barFill?: BarFill;
   /** Opacities of the gradient start and end (default `0.35` → `1`). */
   gradient?: Pick<BarGradient, 'from' | 'to'>;
+  /** `circle` (default): the rank in a circle, the first one filled; `plain`: the number alone; `none`: no rank. */
+  rankStyle?: RankStyle;
+  /** Side of the rank circle, px (`--kc-rank-size`; 24). */
+  rankSize?: number;
+  /** Fill of the first rank (`--kc-rank-first-bg`; the row color). */
+  rankFirstColor?: string;
+  /** Number and border of the other ranks (`--kc-rank-color`; the row color). */
+  rankColor?: string;
+  /** Background of the other ranks (`--kc-rank-bg`; the row color at 10 %). */
+  rankSurface?: string;
+  /** `row`: the value in the color of its row; `text` (default): the text color. */
+  valueColor?: ListValueColor;
+  /** Height of the bar track, px (`--kc-list-track-height`; 6). */
+  trackHeight?: number;
+  /** Corner radius of the bar track, px (`--kc-list-track-radius`; fully round). */
+  trackRadius?: number;
+  /** Font size of the label, px (`--kc-list-label-size`). */
+  labelSize?: number;
+  /** Font size of the value, px (`--kc-list-value-size`). */
+  valueSize?: number;
+  /** Font size of the second line (`sublabel` / `caption`), px (`--kc-list-sublabel-size`). */
+  sublabelSize?: number;
+  /** Lines between rows (default `true`). */
+  dividers?: boolean;
+  /** Vertical space between two rows, px (`--kc-list-row-gap`; 16). */
+  rowGapPx?: number;
   /** Name of the item goals (`target`) in aria labels and the mark's title. Default `Meta`. */
   targetLabel?: string;
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
@@ -68,8 +96,21 @@ export function RankingList({
   showBars = true,
   showRank = true,
   targetLabel: targetLabelProp,
-  barFill = 'solid',
+  barFill: barFillProp,
   gradient,
+  rankStyle = 'circle',
+  rankSize,
+  rankFirstColor,
+  rankColor,
+  rankSurface,
+  valueColor = 'text',
+  trackHeight,
+  trackRadius,
+  labelSize,
+  valueSize,
+  sublabelSize,
+  dividers = true,
+  rowGapPx,
   valueFormat,
   locale,
   label = '',
@@ -77,9 +118,12 @@ export function RankingList({
   emptyText,
   onItemClick,
   className,
-  style,
+  style: styleProp,
 }: RankingListProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  // Theme defaults (`provideKaiCharts({ theme })`); the prop wins.
+  const barFill = barFillProp ?? config.theme.barFill ?? 'solid';
   const targetLabel = targetLabelProp ?? config.texts.targetLabel;
   const resolvedLocale = locale ?? config.locale;
   const formatter = useMemo(
@@ -101,10 +145,25 @@ export function RankingList({
     if (event.key === 'Enter' || event.key === ' ') activate(row, event);
   };
 
-  const baseClass =
-    barFill === 'gradient' ? 'kc-chart kc-ranking kc-ranking--gradient' : 'kc-chart kc-ranking';
-  const rootClass = className ? `${baseClass} ${className}` : baseClass;
-  const rootStyle = gradientStyle(style, gradient);
+  const rootClasses = ['kc-chart', 'kc-ranking'];
+  if (barFill === 'gradient') rootClasses.push('kc-ranking--gradient');
+  if (rankStyle === 'plain') rootClasses.push('kc-ranking--rank-plain');
+  if (valueColor === 'row') rootClasses.push('kc-ranking--value-row');
+  if (!dividers) rootClasses.push('kc-ranking--no-dividers');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(gradientStyle(style, gradient), [
+    ['--kc-list-track-height', trackHeight, 'px'],
+    ['--kc-list-track-radius', trackRadius, 'px'],
+    ['--kc-list-label-size', labelSize, 'px'],
+    ['--kc-list-value-size', valueSize, 'px'],
+    ['--kc-list-sublabel-size', sublabelSize, 'px'],
+    ['--kc-list-row-gap', rowGapPx, 'px'],
+    ['--kc-rank-size', rankSize, 'px'],
+    ['--kc-rank-first-bg', rankFirstColor],
+    ['--kc-rank-color', rankColor],
+    ['--kc-rank-bg', rankSurface],
+  ]);
   const showList = !loading && rows.length > 0;
   let content;
   if (loading) {
@@ -125,6 +184,7 @@ export function RankingList({
       return (
         <li
           key={row.id}
+          data-kc-part="item"
           className={classes.join(' ')}
           style={{ '--kc-row-color': row.color } as CSSProperties}
           tabIndex={clickable ? 0 : undefined}
@@ -132,19 +192,28 @@ export function RankingList({
           onClick={clickable ? () => activate(row) : undefined}
           onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
         >
-          {showRank && (
-            <span className="kc-ranking__rank" aria-hidden="true">
+          {showRank && rankStyle !== 'none' && (
+            <span data-kc-part="rank" className="kc-ranking__rank" aria-hidden="true">
               {row.rank}
             </span>
           )}
           <div className="kc-ranking__body">
             <div className="kc-ranking__head">
-              <span className="kc-ranking__label">{row.label}</span>
-              {row.sublabel && <span className="kc-ranking__sublabel">{row.sublabel}</span>}
-              <span className="kc-ranking__value">{row.valueText}</span>
+              <span data-kc-part="label" className="kc-ranking__label">
+                {row.label}
+              </span>
+              {row.sublabel && (
+                <span data-kc-part="sublabel" className="kc-ranking__sublabel">
+                  {row.sublabel}
+                </span>
+              )}
+              <span data-kc-part="value" className="kc-ranking__value">
+                {row.valueText}
+              </span>
             </div>
             {showBars && (
               <div
+                data-kc-part="track"
                 className={
                   row.targetPercent === undefined
                     ? 'kc-ranking__track'
@@ -152,9 +221,14 @@ export function RankingList({
                 }
                 aria-hidden="true"
               >
-                <div className="kc-ranking__bar" style={{ width: `${row.percent}%` }} />
+                <div
+                  data-kc-part="bar"
+                  className="kc-ranking__bar"
+                  style={{ width: `${row.percent}%` }}
+                />
                 {row.targetPercent !== undefined && (
                   <span
+                    data-kc-part="target"
                     className="kc-ranking__target"
                     style={{ left: `${row.targetPercent}%` }}
                     title={row.targetText}

@@ -9,6 +9,7 @@ export function CategoryTick({ tick }: { tick: AxisTick }) {
   const lines = tick.lines;
   return (
     <text
+      data-kc-part="axis-label"
       className="kc-tick"
       x={tick.x}
       y={tick.y}

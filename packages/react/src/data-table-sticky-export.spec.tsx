@@ -33,10 +33,11 @@ describe('data table: fixed columns and export (R7, R8)', () => {
       expect(first.className).toContain(
         'kc-data-table__cell--sticky kc-data-table__cell--sticky-last',
       );
-      expect(first.dataset['kcPart']).toBe('sticky-cell');
+      // data-kc-part is a list of parts, like the `part` attribute: match with ~=.
+      expect(first.dataset['kcPart']!.split(' ')).toContain('sticky-cell');
       expect(first.style.left).toBe('0px');
       expect(second.className).not.toContain('sticky');
-      expect(second.dataset['kcPart']).toBeUndefined();
+      expect(second.dataset['kcPart']!.split(' ')).not.toContain('sticky-cell');
     }
     expect(
       container.querySelector<HTMLElement>('.kc-data-table__scroll')!.style
@@ -54,7 +55,7 @@ describe('data table: fixed columns and export (R7, R8)', () => {
   it('without stickyColumns nothing changes in the DOM', () => {
     const { container } = render(<DataTable columns={COLUMNS} rows={ROWS} />);
     expect(container.querySelector('.kc-data-table--sticky-columns')).toBeNull();
-    expect(container.querySelector('[data-kc-part]')).toBeNull();
+    expect(container.querySelector('[data-kc-part~="sticky-cell"]')).toBeNull();
     expect(container.querySelector('.kc-data-table__cell--sticky')).toBeNull();
     expect(container.querySelector('.kc-data-table__scroll')!.getAttribute('style')).toBeNull();
   });

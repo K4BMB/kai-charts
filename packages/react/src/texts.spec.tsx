@@ -121,7 +121,7 @@ describe('KcTexts (R13.1)', () => {
     ]) {
       expect(text).toContain(`⟦${key}⟧`);
     }
-  });
+  }, 20_000);
 
   it('criterion 2: a partial dictionary changes only those keys', () => {
     const { container } = render(

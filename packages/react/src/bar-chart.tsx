@@ -37,7 +37,7 @@ import {
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
 import { CategoryTick } from './category-tick';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Legend } from './legend';
 import { ReferenceLines } from './reference-lines';
 import { Tooltip } from './tooltip';
@@ -146,24 +146,24 @@ export function BarChart({
   stacked = false,
   height = 280,
   showLegend = 'auto',
-  legendPosition = 'bottom',
-  legendAlign = 'center',
-  legendMarker = 'square',
+  legendPosition: legendPositionProp,
+  legendAlign: legendAlignProp,
+  legendMarker: legendMarkerProp,
   tickFontSize,
   valueFontSize,
   showValues = false,
-  showGrid = true,
+  showGrid: showGridProp,
   showTable = false,
-  barRadius = 2,
+  barRadius: barRadiusProp,
   barWidth = 0.7,
   categoryGapRatio,
   barThicknessPx,
   barMinThicknessPx,
   barMaxThicknessPx,
   barGapPx,
-  fill = 'solid',
+  fill: fillProp,
   gradient,
-  showValueAxis = true,
+  showValueAxis: showValueAxisProp,
   showCategoryAxis = true,
   loading = false,
   label = '',
@@ -179,9 +179,18 @@ export function BarChart({
   partialLabel: partialLabelProp,
   onBarClick,
   className,
-  style,
+  style: styleProp,
 }: BarChartProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  // Theme defaults (`provideKaiCharts({ theme })`); the prop wins.
+  const legendPosition = legendPositionProp ?? config.theme.legendPosition ?? 'bottom';
+  const legendAlign = legendAlignProp ?? config.theme.legendAlign ?? 'center';
+  const legendMarker = legendMarkerProp ?? config.theme.legendMarker ?? 'square';
+  const showGrid = showGridProp ?? config.theme.showGrid ?? true;
+  const barRadius = barRadiusProp ?? config.theme.barRadius ?? 2;
+  const fill = fillProp ?? config.theme.fill ?? 'solid';
+  const showValueAxis = showValueAxisProp ?? config.theme.showValueAxis ?? true;
   const partialLabel = partialLabelProp ?? config.texts.partialLabel;
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
@@ -340,7 +349,7 @@ export function BarChart({
             marker={legendMarker}
           />
         )}
-        <div className="kc-plot">
+        <div data-kc-part="plot" className="kc-plot">
           <svg
             className="kc-svg"
             viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -385,10 +394,25 @@ export function BarChart({
             )}
             {showGrid &&
               layout.gridLines.map((g) => (
-                <line key={g.key} className="kc-grid" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} />
+                <line
+                  key={g.key}
+                  data-kc-part="grid-line"
+                  className="kc-grid"
+                  x1={g.x1}
+                  y1={g.y1}
+                  x2={g.x2}
+                  y2={g.y2}
+                />
               ))}
             {layout.valueTicks.map((t) => (
-              <text key={t.key} className="kc-tick" x={t.x} y={t.y} textAnchor={t.anchor}>
+              <text
+                key={t.key}
+                data-kc-part="axis-label"
+                className="kc-tick"
+                x={t.x}
+                y={t.y}
+                textAnchor={t.anchor}
+              >
                 {t.label}
               </text>
             ))}
@@ -396,6 +420,7 @@ export function BarChart({
               <CategoryTick key={t.key} tick={t} />
             ))}
             <line
+              data-kc-part="axis-line"
               className="kc-axis"
               x1={layout.axisLine.x1}
               y1={layout.axisLine.y1}
@@ -405,6 +430,7 @@ export function BarChart({
             {layout.bars.map((bar) => [
               <path
                 key={bar.key}
+                data-kc-part="bar"
                 className={bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar'}
                 d={bar.d}
                 style={barStyle(bar, gradientPrefix)}
@@ -432,6 +458,7 @@ export function BarChart({
               m.shape === 'diamond' ? (
                 <path
                   key={m.key}
+                  data-kc-part="marker"
                   className="kc-marker kc-marker--diamond"
                   d={m.d}
                   style={{ fill: m.color }}
@@ -441,6 +468,7 @@ export function BarChart({
               ) : (
                 <line
                   key={m.key}
+                  data-kc-part="marker"
                   className="kc-marker kc-marker--tick"
                   x1={m.x1}
                   y1={m.y1}
@@ -453,7 +481,14 @@ export function BarChart({
               ),
             )}
             {layout.valueLabels.map((v) => (
-              <text key={v.key} className="kc-value" x={v.x} y={v.y} textAnchor={v.anchor}>
+              <text
+                key={v.key}
+                data-kc-part="value-label"
+                className="kc-value"
+                x={v.x}
+                y={v.y}
+                textAnchor={v.anchor}
+              >
                 {v.text}
               </text>
             ))}

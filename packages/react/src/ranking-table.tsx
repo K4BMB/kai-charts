@@ -9,7 +9,7 @@ import {
   type ValueFormat,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 
 export type SortDirection = 'desc' | 'asc';
 
@@ -98,8 +98,9 @@ export function RankingTable({
   onRowClick,
   onSortChange,
   className,
-  style,
+  style: styleProp,
 }: RankingTableProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const entityHeader = entityHeaderProp ?? config.texts.rankingNameHeader;
   const resolvedLocale = locale ?? config.locale;
@@ -163,7 +164,12 @@ export function RankingTable({
         {caption !== '' && <caption>{caption}</caption>}
         <thead>
           <tr>
-            <th scope="col" className="kc-align--left">
+            <th
+              scope="col"
+              className="kc-align--left"
+              data-kc-part="header-cell"
+              data-kc-column="entity"
+            >
               {entityHeader}
             </th>
             {model.headers.map((header, i) => {
@@ -172,6 +178,8 @@ export function RankingTable({
                 <th
                   key={header.key}
                   scope="col"
+                  data-kc-part="header-cell"
+                  data-kc-column={header.key}
                   className={
                     sortable
                       ? `kc-align--${header.align} kc-ranking-table__sortable`
@@ -184,6 +192,7 @@ export function RankingTable({
                   {sortable ? (
                     <button
                       type="button"
+                      data-kc-part="sort-button"
                       className="kc-ranking-table__sort-btn"
                       onClick={() => sort(header)}
                     >
@@ -211,6 +220,7 @@ export function RankingTable({
             return (
               <tr
                 key={row.id}
+                data-kc-part="row"
                 className={classes.join(' ')}
                 style={{ '--kc-row-color': row.color } as CSSProperties}
                 tabIndex={0}
@@ -219,10 +229,14 @@ export function RankingTable({
                 onClick={clickable ? () => activate(row) : undefined}
                 onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
               >
-                <td className="kc-align--left">
+                <td className="kc-align--left" data-kc-part="cell" data-kc-column="entity">
                   <div className="kc-ranking-table__entity">
                     {showRank && (
-                      <span className="kc-ranking-table__rank" aria-hidden="true">
+                      <span
+                        data-kc-part="rank"
+                        className="kc-ranking-table__rank"
+                        aria-hidden="true"
+                      >
                         {row.rank}
                       </span>
                     )}
@@ -235,11 +249,17 @@ export function RankingTable({
                   </div>
                 </td>
                 {row.cells.map((cell) => (
-                  <td key={cell.key} className={`kc-align--${cell.align}`}>
-                    <span className="kc-ranking-table__value">
+                  <td
+                    key={cell.key}
+                    className={`kc-align--${cell.align}`}
+                    data-kc-part="cell"
+                    data-kc-column={cell.key}
+                  >
+                    <span data-kc-part="value" className="kc-ranking-table__value">
                       <span className="kc-ranking-table__text">{cell.text}</span>
                       {cell.percent !== null && (
                         <i
+                          data-kc-part="bar"
                           className="kc-ranking-table__bar"
                           style={{ width: `${cell.percent}%` }}
                         />

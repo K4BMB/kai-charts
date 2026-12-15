@@ -16,7 +16,7 @@ import {
   type PeriodPreset,
   type PeriodValue,
 } from 'kai-charts-core';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 import { MonthCalendar, type MonthChangeEvent } from './month-calendar';
 
 export interface PeriodPickerProps {
@@ -125,8 +125,9 @@ export function PeriodPicker({
   today,
   onValueChange,
   className,
-  style,
+  style: styleProp,
 }: PeriodPickerProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const label = labelProp ?? config.texts.periodLabel;
   const resolvedLocale = locale ?? config.locale;
@@ -226,6 +227,7 @@ export function PeriodPicker({
               <button
                 key={chip}
                 type="button"
+                data-kc-part="chip"
                 className={active ? 'kc-period__chip kc-period__chip--active' : 'kc-period__chip'}
                 aria-pressed={active}
                 onClick={() => choose(chip)}
@@ -238,6 +240,7 @@ export function PeriodPicker({
         <div className="kc-period__nav">
           <button
             type="button"
+            data-kc-part="nav-button"
             className="kc-period__step"
             aria-label={config.texts.previousPeriod}
             onClick={() => step(-1)}
@@ -245,6 +248,7 @@ export function PeriodPicker({
             ‹
           </button>
           <span
+            data-kc-part="label"
             className="kc-period__label"
             aria-live="polite"
             title={`${range.from} – ${range.to}`}
@@ -253,6 +257,7 @@ export function PeriodPicker({
           </span>
           <button
             type="button"
+            data-kc-part="nav-button"
             className="kc-period__step"
             aria-label={config.texts.nextPeriod}
             onClick={() => step(1)}
@@ -263,7 +268,7 @@ export function PeriodPicker({
       </div>
       {preset === 'custom' && (
         <div className="kc-period__custom">
-          <div className="kc-period__calendar">
+          <div data-kc-part="calendar" className="kc-period__calendar">
             <p className="kc-period__calendar-title">{config.texts.fromLabel}</p>
             <MonthCalendar
               label={config.texts.fromLabel}
@@ -279,7 +284,7 @@ export function PeriodPicker({
               onMonthChange={setFromMonth}
             />
           </div>
-          <div className="kc-period__calendar">
+          <div data-kc-part="calendar" className="kc-period__calendar">
             <p className="kc-period__calendar-title">{config.texts.toLabel}</p>
             <MonthCalendar
               label={config.texts.toLabel}
@@ -298,7 +303,7 @@ export function PeriodPicker({
         </div>
       )}
       {error !== null && (
-        <p className="kc-period__error" role="alert">
+        <p data-kc-part="error" className="kc-period__error" role="alert">
           {error}
         </p>
       )}

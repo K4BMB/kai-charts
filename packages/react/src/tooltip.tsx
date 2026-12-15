@@ -19,6 +19,7 @@ export function Tooltip({ state }: TooltipProps) {
         : '';
   return (
     <div
+      data-kc-part="tooltip"
       className={`kc-tooltip${placement}`}
       style={{ left: `${state.x}px`, top: `${state.y}px` }}
       aria-hidden="true"
@@ -27,6 +28,7 @@ export function Tooltip({ state }: TooltipProps) {
       {state.rows.map((row, index) => (
         <div
           key={index}
+          data-kc-part="tooltip-row"
           className={row.active ? 'kc-tooltip__row kc-tooltip__row--active' : 'kc-tooltip__row'}
         >
           {row.color ? (

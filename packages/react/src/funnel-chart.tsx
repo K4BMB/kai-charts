@@ -20,7 +20,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 import { useFontSizes } from './use-font-sizes';
@@ -94,8 +94,9 @@ export function FunnelChart({
   locale,
   onStepClick,
   className,
-  style,
+  style: styleProp,
 }: FunnelChartProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const valueName = valueNameProp ?? config.texts.valueHeader;
   const stepHeader = stepHeaderProp ?? config.texts.stepHeader;
@@ -200,7 +201,7 @@ export function FunnelChart({
   } else {
     content = (
       <>
-        <div className="kc-plot">
+        <div data-kc-part="plot" className="kc-plot">
           <svg
             className="kc-svg"
             viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -213,6 +214,7 @@ export function FunnelChart({
             {layout.deltas.map((d) => (
               <text
                 key={d.key}
+                data-kc-part="change"
                 className={`kc-funnel__delta kc-funnel__delta--${d.kind}`}
                 x={d.x}
                 y={d.y}
@@ -225,6 +227,7 @@ export function FunnelChart({
               view.missing ? (
                 <text
                   key={view.key}
+                  data-kc-part="missing"
                   className="kc-funnel__missing"
                   x={view.textX}
                   y={view.textY}
@@ -236,6 +239,7 @@ export function FunnelChart({
               ) : (
                 <g key={view.key}>
                   <rect
+                    data-kc-part="bar"
                     className="kc-funnel__bar"
                     x={view.x}
                     y={view.y}
@@ -246,6 +250,7 @@ export function FunnelChart({
                     {...stepProps(view)}
                   />
                   <text
+                    data-kc-part="step-label"
                     className={
                       view.inside ? 'kc-funnel__text kc-funnel__text--inside' : 'kc-funnel__text'
                     }

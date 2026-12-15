@@ -1,7 +1,9 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type CSSProperties, type ReactNode } from 'react';
 import {
   KC_DEFAULTS,
+  inputTokens,
   mergeConfig,
+  themeStyle,
   type KaiChartsConfigInput,
   type KaiChartsDefaults,
 } from 'kai-charts-core';
@@ -40,4 +42,29 @@ export function KaiChartsProvider({ config, children }: KaiChartsProviderProps) 
 /** Current kai-charts defaults: the nearest provider, or `KC_DEFAULTS` when there is none. */
 export function useKaiChartsConfig(): KaiChartsConfig {
   return useContext(KaiChartsContext);
+}
+
+/**
+ * `style` of a component root with the theme tokens of the nearest provider underneath: the
+ * component's own `style` wins. Without a theme it returns `style` itself.
+ */
+export function useThemedStyle(style: CSSProperties | undefined): CSSProperties | undefined {
+  const { theme } = useKaiChartsConfig();
+  return useMemo(() => {
+    const tokens = themeStyle(theme);
+    if (Object.keys(tokens).length === 0) return style;
+    return { ...tokens, ...style } as CSSProperties;
+  }, [theme, style]);
+}
+
+/**
+ * `style` plus the `--kc-*` values of a component's inputs that are set (numbers get `unit`).
+ * Without any it returns `style` itself, so the DOM stays the same.
+ */
+export function withTokens(
+  style: CSSProperties | undefined,
+  entries: Parameters<typeof inputTokens>[0],
+): CSSProperties | undefined {
+  const tokens = inputTokens(entries);
+  return Object.keys(tokens).length ? ({ ...style, ...tokens } as CSSProperties) : style;
 }

@@ -12,7 +12,10 @@ export interface TrendProps {
  */
 export function Trend({ trend }: TrendProps) {
   return (
-    <span className={`kc-trend kc-trend--${trend.direction} kc-tone--${trend.tone}`}>
+    <span
+      data-kc-part="trend"
+      className={`kc-trend kc-trend--${trend.direction} kc-tone--${trend.tone}`}
+    >
       <svg
         className="kc-trend__arrow"
         viewBox="0 0 12 12"

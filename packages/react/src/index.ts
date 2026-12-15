@@ -17,6 +17,7 @@ export { VenezuelaMap, type MapRegionClickEvent, type VenezuelaMapProps } from '
 export { StateMap, useStateMap, type StateMapProps, type StateMapStatus } from './state-map';
 export { LineChart, type LineChartProps } from './line-chart';
 export { RingChart, type RingChartProps } from './ring-chart';
+export { GaugeChart, type GaugeChartProps } from './gauge-chart';
 export { MonthCalendar, type MonthCalendarProps, type MonthChangeEvent } from './month-calendar';
 export {
   RankingTable,

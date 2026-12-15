@@ -6,9 +6,10 @@ import {
   createValueFormatter,
   type ProgressItem,
   type ValueFormat,
+  type ListValueColor,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 
 export interface ProgressListProps {
   /** Rows: `{ label, value, max?, tone?, color?, caption?, valueText? }`. */
@@ -21,6 +22,22 @@ export interface ProgressListProps {
   barFill?: BarFill;
   /** Opacities of the gradient start and end (default `0.35` → `1`). */
   gradient?: Pick<BarGradient, 'from' | 'to'>;
+  /** `row` (default): the value in the color of its row; `text`: the text color. */
+  valueColor?: ListValueColor;
+  /** Height of the bar track, px (`--kc-list-track-height`; 6). */
+  trackHeight?: number;
+  /** Corner radius of the bar track, px (`--kc-list-track-radius`; fully round). */
+  trackRadius?: number;
+  /** Font size of the label, px (`--kc-list-label-size`). */
+  labelSize?: number;
+  /** Font size of the value, px (`--kc-list-value-size`). */
+  valueSize?: number;
+  /** Font size of the second line (`sublabel` / `caption`), px (`--kc-list-sublabel-size`). */
+  sublabelSize?: number;
+  /** Lines between rows (default `true`). */
+  dividers?: boolean;
+  /** Vertical space between two rows, px (`--kc-list-row-gap`; 16). */
+  rowGapPx?: number;
   /** Name of the row goals (`target`) in aria labels and the mark's title. Default `Meta`. */
   targetLabel?: string;
   /** Name of the projection at the close (`projected`). Default `Proyectado`. */
@@ -58,8 +75,16 @@ export function ProgressList({
   max,
   showValues = true,
   targetLabel: targetLabelProp,
-  barFill = 'solid',
+  barFill: barFillProp,
   gradient,
+  valueColor = 'row',
+  trackHeight,
+  trackRadius,
+  labelSize,
+  valueSize,
+  sublabelSize,
+  dividers = true,
+  rowGapPx,
   projectedLabel: projectedLabelProp,
   valueFormat,
   locale,
@@ -68,9 +93,12 @@ export function ProgressList({
   emptyText,
   onItemClick,
   className,
-  style,
+  style: styleProp,
 }: ProgressListProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
+  // Theme defaults (`provideKaiCharts({ theme })`); the prop wins.
+  const barFill = barFillProp ?? config.theme.barFill ?? 'solid';
   const targetLabel = targetLabelProp ?? config.texts.targetLabel;
   const projectedLabel = projectedLabelProp ?? config.texts.projectedLabel;
   const resolvedLocale = locale ?? config.locale;
@@ -93,10 +121,20 @@ export function ProgressList({
     if (event.key === 'Enter' || event.key === ' ') activate(index, event);
   };
 
-  const baseClass =
-    barFill === 'gradient' ? 'kc-chart kc-progress kc-progress--gradient' : 'kc-chart kc-progress';
-  const rootClass = className ? `${baseClass} ${className}` : baseClass;
-  const rootStyle = gradientStyle(style, gradient);
+  const rootClasses = ['kc-chart', 'kc-progress'];
+  if (barFill === 'gradient') rootClasses.push('kc-progress--gradient');
+  if (valueColor === 'text') rootClasses.push('kc-progress--value-text');
+  if (!dividers) rootClasses.push('kc-progress--no-dividers');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(gradientStyle(style, gradient), [
+    ['--kc-list-track-height', trackHeight, 'px'],
+    ['--kc-list-track-radius', trackRadius, 'px'],
+    ['--kc-list-label-size', labelSize, 'px'],
+    ['--kc-list-value-size', valueSize, 'px'],
+    ['--kc-list-sublabel-size', sublabelSize, 'px'],
+    ['--kc-list-row-gap', rowGapPx, 'px'],
+  ]);
   const showList = !loading && rows.length > 0;
   let content;
   if (loading) {
@@ -113,6 +151,7 @@ export function ProgressList({
     content = rows.map((row, index) => (
       <li
         key={index}
+        data-kc-part="item"
         className={
           clickable
             ? `kc-progress__item kc-tone--${row.tone} kc-progress__item--clickable`
@@ -126,10 +165,17 @@ export function ProgressList({
       >
         <div className="kc-progress__head">
           <span className="kc-progress__dot" aria-hidden="true" />
-          <span className="kc-progress__label">{row.label}</span>
-          {showValues && <span className="kc-progress__value">{row.valueText}</span>}
+          <span data-kc-part="label" className="kc-progress__label">
+            {row.label}
+          </span>
+          {showValues && (
+            <span data-kc-part="value" className="kc-progress__value">
+              {row.valueText}
+            </span>
+          )}
         </div>
         <div
+          data-kc-part="track"
           className={
             row.targetPercent === undefined
               ? 'kc-progress__track'
@@ -141,9 +187,14 @@ export function ProgressList({
           aria-valuenow={row.value}
           aria-label={row.ariaLabel}
         >
-          <div className="kc-progress__bar" style={{ width: `${row.percent}%` }} />
+          <div
+            data-kc-part="bar"
+            className="kc-progress__bar"
+            style={{ width: `${row.percent}%` }}
+          />
           {row.projectedPercent !== undefined && (
             <div
+              data-kc-part="projected"
               className="kc-progress__projected"
               style={{ left: `${row.percent}%`, width: `${row.projectedWidth}%` }}
               title={row.projectedText}
@@ -151,13 +202,18 @@ export function ProgressList({
           )}
           {row.targetPercent !== undefined && (
             <span
+              data-kc-part="target"
               className="kc-progress__target"
               style={{ left: `${row.targetPercent}%` }}
               title={row.targetText}
             />
           )}
         </div>
-        {row.caption && <div className="kc-progress__caption">{row.caption}</div>}
+        {row.caption && (
+          <div data-kc-part="caption" className="kc-progress__caption">
+            {row.caption}
+          </div>
+        )}
       </li>
     ));
   }

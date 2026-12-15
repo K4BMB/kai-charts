@@ -21,7 +21,7 @@ import {
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
 import { CategoryTick } from './category-tick';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 
@@ -109,8 +109,9 @@ export function WaterfallChart({
   locale,
   onStepClick,
   className,
-  style,
+  style: styleProp,
 }: WaterfallChartProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const valueName = valueNameProp ?? config.texts.valueHeader;
   const missingText = missingTextProp ?? config.texts.missingText;
@@ -214,7 +215,7 @@ export function WaterfallChart({
   } else {
     content = (
       <>
-        <div className="kc-plot">
+        <div data-kc-part="plot" className="kc-plot">
           <svg
             className="kc-svg"
             viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -225,10 +226,25 @@ export function WaterfallChart({
             onMouseLeave={hideTooltip}
           >
             {layout.gridLines.map((g) => (
-              <line key={g.key} className="kc-grid" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} />
+              <line
+                key={g.key}
+                data-kc-part="grid-line"
+                className="kc-grid"
+                x1={g.x1}
+                y1={g.y1}
+                x2={g.x2}
+                y2={g.y2}
+              />
             ))}
             {layout.valueTicks.map((t) => (
-              <text key={t.key} className="kc-tick" x={t.x} y={t.y} textAnchor={t.anchor}>
+              <text
+                key={t.key}
+                data-kc-part="axis-label"
+                className="kc-tick"
+                x={t.x}
+                y={t.y}
+                textAnchor={t.anchor}
+              >
                 {t.label}
               </text>
             ))}
@@ -236,6 +252,7 @@ export function WaterfallChart({
               <CategoryTick key={t.key} tick={t} />
             ))}
             <line
+              data-kc-part="axis-line"
               className="kc-axis"
               x1={layout.axisLine.x1}
               y1={layout.axisLine.y1}
@@ -245,6 +262,7 @@ export function WaterfallChart({
             {layout.connectors.map((c) => (
               <line
                 key={c.key}
+                data-kc-part="connector"
                 className={
                   c.gap
                     ? 'kc-waterfall__connector kc-waterfall__connector--gap'
@@ -259,6 +277,7 @@ export function WaterfallChart({
             {bars.map((step) => (
               <path
                 key={step.key}
+                data-kc-part="bar"
                 className={`kc-waterfall__bar kc-waterfall__bar--${step.kind}`}
                 d={step.d}
                 style={{ fill: step.color }}
@@ -279,6 +298,7 @@ export function WaterfallChart({
               return (
                 <text
                   key={m.key}
+                  data-kc-part="missing"
                   className="kc-waterfall__missing"
                   x={m.x}
                   y={m.y}
@@ -295,7 +315,14 @@ export function WaterfallChart({
               );
             })}
             {layout.valueLabels.map((v) => (
-              <text key={v.key} className="kc-value" x={v.x} y={v.y} textAnchor={v.anchor}>
+              <text
+                key={v.key}
+                data-kc-part="value-label"
+                className="kc-value"
+                x={v.x}
+                y={v.y}
+                textAnchor={v.anchor}
+              >
                 {v.text}
               </text>
             ))}

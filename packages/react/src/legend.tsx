@@ -29,17 +29,19 @@ export function Legend({
   if (align !== 'center') className += ` kc-legend--${align}`;
   if (marker !== 'square') className += ` kc-legend--marker-${marker}`;
   return (
-    <ul className={className}>
+    <ul className={className} data-kc-part="legend">
       {items.map((item, index) => (
         <li key={index}>
           <button
             type="button"
+            data-kc-part="legend-item"
             className={item.hidden ? 'kc-legend__item kc-legend__item--hidden' : 'kc-legend__item'}
             aria-pressed={interactive && !item.info ? !item.hidden : undefined}
             disabled={!interactive || item.info}
             onClick={() => onToggle?.(index)}
           >
             <span
+              data-kc-part="legend-marker"
               className={
                 item.shape
                   ? `kc-legend__swatch kc-legend__swatch--${item.shape}`

@@ -28,7 +28,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 
@@ -143,8 +143,9 @@ export function RegionMap({
   onRegionClick,
   onMarkerClick,
   className,
-  style,
+  style: styleProp,
 }: RegionMapInternalProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const capitalHeader = capitalHeaderProp ?? config.texts.capitalHeader;
   const municipalitiesHeader = municipalitiesHeaderProp ?? config.texts.municipalitiesHeader;
@@ -272,7 +273,7 @@ export function RegionMap({
   } else {
     content = (
       <>
-        <div className="kc-plot">
+        <div data-kc-part="plot" className="kc-plot">
           <svg
             className="kc-svg kc-map__svg"
             viewBox={`0 0 ${viewW} ${viewH}`}
@@ -288,6 +289,7 @@ export function RegionMap({
               return (
                 <path
                   key={region.id}
+                  data-kc-part="region"
                   className={classes.join(' ')}
                   d={region.path}
                   style={region.hasData ? { fill: color } : undefined}
@@ -306,13 +308,20 @@ export function RegionMap({
             })}
             {showLabels &&
               model.regions.map((region) => (
-                <text key={region.id} className="kc-map__label" x={region.labelX} y={region.labelY}>
+                <text
+                  key={region.id}
+                  data-kc-part="region-label"
+                  className="kc-map__label"
+                  x={region.labelX}
+                  y={region.labelY}
+                >
                   {region.short}
                 </text>
               ))}
             {capitals.map((region) => (
               <circle
                 key={region.id}
+                data-kc-part="capital"
                 className="kc-map__capital"
                 cx={region.capitalPoint!.x}
                 cy={region.capitalPoint!.y}
@@ -322,6 +331,7 @@ export function RegionMap({
             ))}
             {stateCapital && (
               <circle
+                data-kc-part="capital"
                 className="kc-map__capital kc-map__capital--state"
                 cx={stateCapital.x}
                 cy={stateCapital.y}
@@ -332,6 +342,7 @@ export function RegionMap({
             {model.markers.map((marker, index) => (
               <g
                 key={marker.id}
+                data-kc-part="marker"
                 className={
                   markersClickable ? 'kc-map__marker kc-map__marker--clickable' : 'kc-map__marker'
                 }
@@ -354,7 +365,7 @@ export function RegionMap({
           <Tooltip state={tooltip} />
         </div>
         {showLegend && model.legend.visible && (
-          <div className="kc-map__legend">
+          <div data-kc-part="legend" className="kc-map__legend">
             <span className="kc-map__legend-min">{model.legend.minText}</span>
             <span className="kc-map__legend-bar" />
             <span className="kc-map__legend-max">{model.legend.maxText}</span>

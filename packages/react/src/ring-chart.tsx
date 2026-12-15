@@ -13,12 +13,14 @@ import {
   describeTrend,
   round2,
   type RingItem,
+  type RingLegendPosition,
+  type RingLineCap,
   type RingShape,
   type TooltipState,
   type ValueFormat,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 import { Tooltip } from './tooltip';
 import { Trend } from './trend';
 import { useContainerWidth } from './use-container-width';
@@ -42,6 +44,24 @@ export interface RingChartProps {
   invertTrend?: boolean;
   /** Name + formatted value per ring, under the figure. */
   showLegend?: boolean;
+  /** `bottom` (default), `right` (a column beside the rings) or `none`. */
+  legendPosition?: RingLegendPosition;
+  /** Where the rings start, degrees clockwise from the top (default `0`). */
+  startAngle?: number;
+  /** Where they end (default `startAngle + 360`); `-90` → `90` draws a half ring. */
+  endAngle?: number;
+  /** Track of every ring (default: the ring color at `trackOpacity`, or `--kc-ring-track`). */
+  trackColor?: string;
+  /** Opacity of the track when it takes the ring color (default `0.14`). */
+  trackOpacity?: number;
+  /** Ends of the arcs (`--kc-ring-line-cap`; default `round`). */
+  lineCap?: RingLineCap;
+  /** Font size of `centerLabel`, px (`--kc-ring-label-size`). */
+  centerLabelSize?: number;
+  /** Font size of `centerValue`, px (`--kc-ring-value-size`; 1.5rem). */
+  centerValueSize?: number;
+  /** Color of `centerValue` (`--kc-ring-value-color`). */
+  centerValueColor?: string;
   /** Format of the ring values (default: percent with at most one decimal). */
   valueFormat?: ValueFormat;
   /** Locale for `Intl` formatting (defaults to the provider config, `es-VE`). */
@@ -81,6 +101,15 @@ export function RingChart({
   centerTrend,
   invertTrend = false,
   showLegend = true,
+  legendPosition = 'bottom',
+  startAngle,
+  endAngle,
+  trackColor,
+  trackOpacity,
+  lineCap,
+  centerLabelSize,
+  centerValueSize,
+  centerValueColor,
   valueFormat = RING_FORMAT,
   locale,
   label = '',
@@ -88,8 +117,9 @@ export function RingChart({
   emptyText,
   onRingClick,
   className,
-  style,
+  style: styleProp,
 }: RingChartProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const rootRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef, 600);
@@ -104,8 +134,31 @@ export function RingChart({
     [resolvedLocale, valueFormat],
   );
   const layout = useMemo(
-    () => computeRingLayout({ size, items, format: formatter, thickness, gap }),
-    [size, items, formatter, thickness, gap],
+    () =>
+      computeRingLayout({
+        size,
+        items,
+        format: formatter,
+        thickness,
+        gap,
+        startAngle,
+        endAngle,
+        trackColor,
+        trackOpacity,
+        lineCap,
+      }),
+    [
+      size,
+      items,
+      formatter,
+      thickness,
+      gap,
+      startAngle,
+      endAngle,
+      trackColor,
+      trackOpacity,
+      lineCap,
+    ],
   );
   const trendView = useMemo(
     () =>
@@ -120,7 +173,7 @@ export function RingChart({
     const k = renderedWidth / size;
     setTooltip({
       x: round2(layout.cx * k),
-      y: round2((layout.cy - ring.r) * k),
+      y: round2((layout.cy - ring.r - layout.viewBoxY) * k),
       placement: 'top',
       title: ring.name,
       rows: [{ name: ring.name, value: ring.valueText, color: ring.color, active: true }],
@@ -135,7 +188,17 @@ export function RingChart({
     if (event.key === 'Enter' || event.key === ' ') activate(ring, event);
   };
 
-  const rootClass = className ? `kc-chart kc-ring ${className}` : 'kc-chart kc-ring';
+  const rootClasses = ['kc-chart', 'kc-ring'];
+  if (layout.partial) rootClasses.push('kc-ring--partial');
+  if (legendPosition === 'right') rootClasses.push('kc-ring--legend-right');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(style, [
+    ['--kc-ring-line-cap', lineCap],
+    ['--kc-ring-label-size', centerLabelSize, 'px'],
+    ['--kc-ring-value-size', centerValueSize, 'px'],
+    ['--kc-ring-value-color', centerValueColor],
+  ]);
   const centerValueText =
     typeof centerValue === 'number' ? formatter(centerValue) : (centerValue ?? '');
   const hasCenter = centerLabel !== '' || centerValue !== undefined || trendView !== null;
@@ -148,10 +211,10 @@ export function RingChart({
   } else {
     content = (
       <>
-        <div className="kc-ring__figure" style={{ maxWidth: size }}>
+        <div data-kc-part="plot" className="kc-ring__figure" style={{ maxWidth: size }}>
           <svg
             className="kc-svg kc-ring__svg"
-            viewBox={`0 0 ${size} ${size}`}
+            viewBox={layout.viewBox}
             role="group"
             aria-label={label || undefined}
             onMouseLeave={hideTooltip}
@@ -159,14 +222,20 @@ export function RingChart({
             {layout.rings.map((ring) => (
               <Fragment key={ring.key}>
                 <circle
+                  data-kc-part="track"
                   className="kc-ring__track"
                   cx={layout.cx}
                   cy={layout.cy}
                   r={ring.r}
                   strokeWidth={layout.thickness}
-                  style={{ stroke: ring.color }}
+                  style={{ stroke: ring.trackStroke }}
+                  strokeDasharray={
+                    layout.partial ? `${ring.trackLength} ${ring.circumference}` : undefined
+                  }
+                  transform={layout.partial ? layout.transform : undefined}
                 />
                 <circle
+                  data-kc-part="arc"
                   className={ring.dash === 0 ? 'kc-ring__arc kc-ring__arc--empty' : 'kc-ring__arc'}
                   cx={layout.cx}
                   cy={layout.cy}
@@ -174,7 +243,7 @@ export function RingChart({
                   strokeWidth={layout.thickness}
                   style={{ stroke: ring.color }}
                   strokeDasharray={`${ring.dash} ${ring.circumference}`}
-                  transform={`rotate(-90 ${layout.cx} ${layout.cy})`}
+                  transform={layout.transform}
                   role="img"
                   tabIndex={0}
                   aria-label={ring.ariaLabel}
@@ -188,21 +257,38 @@ export function RingChart({
             ))}
           </svg>
           {hasCenter && (
-            <div className="kc-ring__center">
-              {centerLabel !== '' && <div className="kc-ring__center-label">{centerLabel}</div>}
+            <div
+              className="kc-ring__center"
+              style={
+                layout.centerBottom === null
+                  ? undefined
+                  : { top: 'auto', bottom: `${layout.centerBottom}%` }
+              }
+            >
+              {centerLabel !== '' && (
+                <div data-kc-part="center-label" className="kc-ring__center-label">
+                  {centerLabel}
+                </div>
+              )}
               {centerValue !== undefined && (
-                <div className="kc-ring__center-value">{centerValueText}</div>
+                <div data-kc-part="center-value" className="kc-ring__center-value">
+                  {centerValueText}
+                </div>
               )}
               {trendView && <Trend trend={trendView} />}
             </div>
           )}
           <Tooltip state={tooltip} />
         </div>
-        {showLegend && (
-          <ul className="kc-ring__legend">
+        {showLegend && legendPosition !== 'none' && (
+          <ul data-kc-part="legend" className="kc-ring__legend">
             {layout.rings.map((ring) => (
-              <li key={ring.key} className="kc-ring__legend-item">
-                <i className="kc-ring__legend-swatch" style={{ background: ring.color }} />
+              <li key={ring.key} data-kc-part="legend-item" className="kc-ring__legend-item">
+                <i
+                  data-kc-part="legend-marker"
+                  className="kc-ring__legend-swatch"
+                  style={{ background: ring.color }}
+                />
                 <span className="kc-ring__legend-name">{ring.name}</span>
                 <span className="kc-ring__legend-value">{ring.valueText}</span>
               </li>
@@ -214,7 +300,7 @@ export function RingChart({
   }
 
   return (
-    <div ref={rootRef} className={rootClass} style={style}>
+    <div ref={rootRef} className={rootClass} style={rootStyle}>
       {content}
     </div>
   );

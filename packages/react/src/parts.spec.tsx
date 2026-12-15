@@ -1,0 +1,359 @@
+import { render } from '@testing-library/react';
+import { KC_PARTS, kcParts, type KcComponentName } from 'kai-charts-core';
+import type { ReactElement } from 'react';
+import { BarChart } from './bar-chart';
+import { DataTable } from './data-table';
+import { FunnelChart } from './funnel-chart';
+import { GaugeChart } from './gauge-chart';
+import { KpiCard } from './kpi-card';
+import { LineChart } from './line-chart';
+import { MonthCalendar } from './month-calendar';
+import { PeriodPicker } from './period-picker';
+import { ProgressList } from './progress-list';
+import { RankingList } from './ranking-list';
+import { RankingTable } from './ranking-table';
+import { RingChart } from './ring-chart';
+import { VenezuelaMap } from './venezuela-map';
+import { WaterfallChart } from './waterfall-chart';
+
+const DAYS = ['8 dic', '9 dic', '10 dic', '11 dic', '12 dic', '13 dic', '14 dic'];
+const SERIES = [
+  { name: 'Registrados', data: [10, 12, 14, 13, 15, 16, 9] },
+  { name: 'Llegados', data: [8, 11, 12, 12, 14, 15, 8] },
+];
+
+/**
+ * Parts each component draws in `parts.spec` (same cases in both renderers): a part that disappears
+ * or changes its name fails the test. Interaction-only parts (tooltips, the custom calendars of the
+ * period picker, its error) are listed in `KC_PARTS` only.
+ */
+const PARTS_EXPECTED: Record<string, readonly string[]> = {
+  'bar-chart': [
+    'axis-label',
+    'axis-line',
+    'bar',
+    'empty',
+    'grid-line',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'marker',
+    'mirror-table',
+    'plot',
+    'reference-label',
+    'reference-line',
+    'value-label',
+  ],
+  'line-chart': [
+    'area',
+    'axis-label',
+    'axis-line',
+    'empty',
+    'grid-line',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'line',
+    'loading',
+    'mirror-table',
+    'plot',
+    'point',
+    'reference-label',
+    'reference-line',
+    'value-label',
+  ],
+  'waterfall-chart': [
+    'axis-label',
+    'axis-line',
+    'bar',
+    'connector',
+    'empty',
+    'grid-line',
+    'loading',
+    'mirror-table',
+    'missing',
+    'plot',
+    'value-label',
+  ],
+  'funnel-chart': ['bar', 'empty', 'loading', 'mirror-table', 'missing', 'plot', 'step-label'],
+  'gauge-chart': [
+    'band',
+    'band-label',
+    'caption',
+    'center-value',
+    'loading',
+    'mirror-table',
+    'plot',
+    'target',
+    'target-label',
+    'track',
+    'value-arc',
+  ],
+  'ring-chart': [
+    'arc',
+    'center-label',
+    'center-value',
+    'empty',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'plot',
+    'track',
+    'trend',
+  ],
+  'kpi-card': ['caption', 'label', 'meta', 'trend', 'value'],
+  'progress-list': [
+    'bar',
+    'empty',
+    'item',
+    'label',
+    'loading',
+    'projected',
+    'target',
+    'track',
+    'value',
+  ],
+  'ranking-list': [
+    'bar',
+    'empty',
+    'item',
+    'label',
+    'loading',
+    'rank',
+    'sublabel',
+    'target',
+    'track',
+    'value',
+  ],
+  'ranking-table': [
+    'bar',
+    'cell',
+    'empty',
+    'header-cell',
+    'loading',
+    'rank',
+    'row',
+    'sort-button',
+    'value',
+  ],
+  'month-calendar': [
+    'caption',
+    'day',
+    'dot',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'nav-button',
+    'title',
+    'weekday',
+  ],
+  'period-picker': ['chip', 'label', 'nav-button'],
+  'venezuela-map': ['capital', 'legend', 'loading', 'marker', 'plot', 'region'],
+  'data-table': [
+    'badge',
+    'caption',
+    'cell',
+    'cell-bar',
+    'clear-search',
+    'empty',
+    'export-button',
+    'header-cell',
+    'header-row',
+    'loading',
+    'match',
+    'no-results',
+    'page-button',
+    'page-info',
+    'pager',
+    'row',
+    'scroll',
+    'search',
+    'sort-button',
+    'sticky-cell',
+    'toolbar',
+    'total-cell',
+    'totals',
+  ],
+};
+
+/** Each component drawn with most of its features, with no data and loading. */
+const GAUGE_BANDS = [
+  { from: 0, to: 50, label: 'Bajo', tone: 'danger' as const },
+  { from: 50, to: 80, label: 'Aceptable', tone: 'warning' as const },
+  { from: 80, to: 100, label: 'Bueno', tone: 'success' as const },
+];
+
+const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
+  'bar-chart': [
+    <BarChart
+      categories={DAYS}
+      series={SERIES}
+      showValues
+      showTable
+      referenceLines={[{ value: 12, label: 'Meta' }]}
+      markers={[{ name: 'p90', data: [12, 13, 15, 14, 16, 17, 10] }]}
+    />,
+    <BarChart categories={[]} series={[]} />,
+    <BarChart categories={DAYS} series={SERIES} loading />,
+  ],
+  'line-chart': [
+    <LineChart
+      categories={DAYS}
+      series={SERIES}
+      area
+      showEndValues
+      showTable
+      referenceLines={[{ value: 12, label: 'Meta' }]}
+    />,
+    <LineChart categories={[]} series={[]} />,
+    <LineChart categories={DAYS} series={SERIES} loading />,
+  ],
+  'waterfall-chart': [
+    <WaterfallChart
+      categories={['Inicio', 'Altas', 'Bajas', 'Fin']}
+      data={[10, 5, null, 12]}
+      totalIndexes={[3]}
+      showTable
+    />,
+    <WaterfallChart categories={[]} data={[]} />,
+    <WaterfallChart categories={['A']} data={[1]} loading />,
+  ],
+  'funnel-chart': [
+    <FunnelChart
+      steps={[
+        { label: 'Recibidas', value: 100 },
+        { label: 'Revisadas', value: null },
+        { label: 'Firmadas', value: 40, sublabel: 'en la Sala' },
+      ]}
+      showTable
+    />,
+    <FunnelChart steps={[]} />,
+    <FunnelChart steps={[{ label: 'A', value: 1 }]} loading />,
+  ],
+  'ring-chart': [
+    <RingChart
+      items={[
+        { name: 'Zulia', value: 0.7 },
+        { name: 'Lara', value: 0.4 },
+      ]}
+      centerLabel="Avance"
+      centerValue="55%"
+      centerTrend={0.05}
+    />,
+    <RingChart items={[]} />,
+    <RingChart items={[{ name: 'A', value: 1 }]} loading />,
+  ],
+  'gauge-chart': [
+    <GaugeChart
+      value={72.5}
+      bands={GAUGE_BANDS}
+      target={{ value: 80 }}
+      caption="del mes"
+      label="Precisión"
+      showTable
+    />,
+    <GaugeChart value={50} loading />,
+  ],
+  'kpi-card': [
+    <KpiCard label="Actas" value={1200} subtext="del mes" trend={0.08} />,
+    <KpiCard label="Actas" value={1200} loading />,
+  ],
+  'progress-list': [
+    <ProgressList
+      items={[{ label: 'Jornada A', value: 20, max: 50, target: 38, projected: 30 }]}
+    />,
+    <ProgressList items={[]} />,
+    <ProgressList items={[{ label: 'A', value: 1 }]} loading />,
+  ],
+  'ranking-list': [
+    <RankingList items={[{ label: 'Jornada A', value: 20, target: 38, sublabel: 'Zulia' }]} />,
+    <RankingList items={[]} />,
+    <RankingList items={[{ label: 'A', value: 1 }]} loading />,
+  ],
+  'ranking-table': [
+    <RankingTable
+      columns={[{ key: 'n', header: 'Trámites', bar: true }]}
+      rows={[{ label: 'Zulia', values: { n: 3 } }]}
+    />,
+    <RankingTable columns={[{ key: 'n', header: 'Trámites' }]} rows={[]} />,
+    <RankingTable columns={[{ key: 'n', header: 'Trámites' }]} rows={[]} loading />,
+  ],
+  'month-calendar': [
+    <MonthCalendar
+      year={2026}
+      month={12}
+      events={[{ date: '2026-12-08', kind: 'jornada', count: 2 }]}
+      kinds={[{ kind: 'jornada', name: 'Jornadas' }]}
+      footer="Cumplimiento: 89 %"
+    />,
+    <MonthCalendar year={2026} month={12} loading />,
+  ],
+  'period-picker': [
+    <PeriodPicker value={{ from: '2026-10-12', to: '2026-10-18' }} today="2026-11-18" />,
+  ],
+  'venezuela-map': [
+    <VenezuelaMap
+      data={[{ id: 'VE-V', value: 5 }]}
+      markers={[{ id: 'm1', lat: 10.5, lng: -66.9, label: 'Sede' }]}
+    />,
+    <VenezuelaMap data={[]} loading />,
+  ],
+  'data-table': [
+    <DataTable
+      columns={[
+        { key: 'name', header: 'Oficina' },
+        { key: 'state', header: 'Estado', type: 'badge', badgeColors: { Activa: 'success' } },
+        { key: 'n', header: 'Cantidad', type: 'number', total: true, bar: true },
+      ]}
+      rows={Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        name: `Oficina ${i + 1}`,
+        state: 'Activa',
+        n: i,
+      }))}
+      pageSize={5}
+      exportFileName="x"
+      searchable
+      highlightMatches
+      search="ofi"
+      stickyColumns={1}
+      caption="Oficinas"
+    />,
+    <DataTable columns={[{ key: 'name', header: 'Oficina' }]} rows={[]} />,
+    <DataTable
+      columns={[{ key: 'name', header: 'Oficina' }]}
+      rows={[{ id: 1, name: 'A' }]}
+      search="zzz"
+    />,
+    <DataTable columns={[{ key: 'name', header: 'Oficina' }]} rows={[]} loading />,
+  ],
+};
+
+function partsOf(elements: ReactElement[]): string[] {
+  const found = new Set<string>();
+  for (const element of elements) {
+    const { container, unmount } = render(element);
+    container
+      .querySelectorAll('[data-kc-part]')
+      .forEach((el) => kcParts(el.getAttribute('data-kc-part')).forEach((p) => found.add(p)));
+    unmount();
+  }
+  return [...found].sort();
+}
+
+describe('stable data-kc-part names (R13.2)', () => {
+  for (const [name, elements] of Object.entries(CASES) as [
+    Exclude<KcComponentName, 'state-map'>,
+    ReactElement[],
+  ][]) {
+    it(`${name}: every part is documented in KC_PARTS and none disappeared`, () => {
+      const found = partsOf(elements);
+      const documented = new Set<string>(KC_PARTS[name]);
+      expect(found.filter((p) => !documented.has(p))).toEqual([]);
+      expect(found).toEqual(PARTS_EXPECTED[name]);
+    });
+  }
+});

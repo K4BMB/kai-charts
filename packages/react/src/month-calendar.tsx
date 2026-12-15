@@ -7,7 +7,7 @@ import {
   type CalendarKind,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 
 /** Payload of `onMonthChange`: the month the host should navigate to (`month` is 1–12). */
 export interface MonthChangeEvent {
@@ -116,8 +116,9 @@ export function MonthCalendar({
   onDayClick,
   onMonthChange,
   className,
-  style,
+  style: styleProp,
 }: MonthCalendarProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const resolvedLocale = locale ?? config.locale;
   const now = new Date();
@@ -185,6 +186,7 @@ export function MonthCalendar({
         {showNav && (
           <button
             type="button"
+            data-kc-part="nav-button"
             className="kc-calendar__nav"
             aria-label={config.texts.previousMonth}
             onClick={() => navigate(-1)}
@@ -202,12 +204,13 @@ export function MonthCalendar({
             </svg>
           </button>
         )}
-        <h3 className="kc-calendar__title" aria-live="polite">
+        <h3 data-kc-part="title" className="kc-calendar__title" aria-live="polite">
           {grid.title}
         </h3>
         {showNav && (
           <button
             type="button"
+            data-kc-part="nav-button"
             className="kc-calendar__nav"
             aria-label={config.texts.nextMonth}
             onClick={() => navigate(1)}
@@ -230,7 +233,13 @@ export function MonthCalendar({
         <thead>
           <tr>
             {grid.weekdays.map((weekday, i) => (
-              <th key={i} scope="col" className="kc-calendar__weekday" abbr={weekdayNames[i]}>
+              <th
+                key={i}
+                scope="col"
+                data-kc-part="weekday"
+                className="kc-calendar__weekday"
+                abbr={weekdayNames[i]}
+              >
                 {weekday}
               </th>
             ))}
@@ -253,6 +262,7 @@ export function MonthCalendar({
                   <td key={day.iso} className="kc-calendar__cell">
                     <button
                       type="button"
+                      data-kc-part="day"
                       className={classes.join(' ')}
                       aria-pressed={day.isSelected ? true : undefined}
                       aria-label={day.ariaLabel}
@@ -265,6 +275,7 @@ export function MonthCalendar({
                         {day.dots.map((dot) => (
                           <i
                             key={dot.kind}
+                            data-kc-part="dot"
                             className={
                               dot.count > 1
                                 ? 'kc-calendar__dot kc-calendar__dot--many'
@@ -283,10 +294,14 @@ export function MonthCalendar({
         </tbody>
       </table>
       {showLegend && grid.kinds.length > 0 && (
-        <ul className="kc-calendar__legend">
+        <ul data-kc-part="legend" className="kc-calendar__legend">
           {grid.kinds.map((kind) => (
-            <li key={kind.kind} className="kc-calendar__legend-item">
-              <i className="kc-calendar__legend-swatch" style={{ background: kind.color }} />
+            <li key={kind.kind} data-kc-part="legend-item" className="kc-calendar__legend-item">
+              <i
+                data-kc-part="legend-marker"
+                className="kc-calendar__legend-swatch"
+                style={{ background: kind.color }}
+              />
               {kind.name}
               <span className="kc-calendar__legend-total">{kind.total}</span>
             </li>
@@ -294,7 +309,7 @@ export function MonthCalendar({
         </ul>
       )}
       {footer !== '' && (
-        <p className="kc-calendar__footer">
+        <p data-kc-part="caption" className="kc-calendar__footer">
           {footerParts.text}
           {footerParts.strong !== '' && (
             <>

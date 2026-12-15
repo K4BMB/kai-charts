@@ -7,6 +7,7 @@ export function ReferenceLines({ lines }: { lines: readonly ReferenceLineView[] 
       {lines.map((r) => (
         <g key={r.key}>
           <line
+            data-kc-part="reference-line"
             className="kc-reference"
             x1={r.x1}
             y1={r.y1}
@@ -15,6 +16,7 @@ export function ReferenceLines({ lines }: { lines: readonly ReferenceLineView[] 
             style={{ stroke: r.color }}
           />
           <text
+            data-kc-part="reference-label"
             className="kc-reference__label"
             x={r.textX}
             y={r.textY}

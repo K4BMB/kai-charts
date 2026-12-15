@@ -11,6 +11,7 @@ import {
   buildDataTableModel,
   dataTableCsv,
   dataTableExportEvent,
+  filterDataTableRows,
   resolveStickyColumns,
   stickyColumnOffsets,
   type DataTableCsvDecimal,
@@ -24,9 +25,10 @@ import {
   type DataTableRow,
   type DataTableRowView,
   type DataTableSort,
+  type DataTableTextSegment,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig } from './config';
+import { useKaiChartsConfig, useThemedStyle } from './config';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -95,6 +97,16 @@ export interface DataTableProps {
   onSortChange?: (event: DataTableSortChangeEvent) => void;
   /** Called by the pager with the new page, 1-based. */
   onPageChange?: (page: number) => void;
+  /** Shows a search box over the table (every word, any order, ignoring case and accents). */
+  searchable?: boolean;
+  /** Row fields searched (default: the `text` and `badge` columns). */
+  searchKeys?: readonly string[];
+  /** Text of the search (controlled with `onSearchChange`, e.g. to keep it in the URL). */
+  search?: string;
+  /** Marks the matches with `<mark data-kc-part="match">`. */
+  highlightMatches?: boolean;
+  /** Each change of the search text. */
+  onSearchChange?: (search: string) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-data-table`). */
   className?: string;
   style?: CSSProperties;
@@ -114,6 +126,23 @@ function cellClass(cell: DataTableCellView, withEmpty: boolean): string {
 }
 
 /** Downloads `csv` as a UTF-8 file with BOM (Excel reads the accents) through a temporary link. */
+/** Text of a cell split around the search matches. */
+function Segments({ segments }: { segments: readonly DataTableTextSegment[] }) {
+  return (
+    <>
+      {segments.map((segment, i) =>
+        segment.match ? (
+          <mark key={i} className="kc-data-table__match" data-kc-part="match">
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={i}>{segment.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 function downloadCsv(csv: string, fileName: string): void {
   if (typeof document === 'undefined') return;
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
@@ -166,15 +195,29 @@ export function DataTable({
   onRowClick,
   onSortChange,
   onPageChange,
+  searchable = false,
+  searchKeys,
+  search = '',
+  highlightMatches = false,
+  onSearchChange,
   className,
-  style,
+  style: styleProp,
 }: DataTableProps) {
+  const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const exportLabel = exportLabelProp ?? config.texts.exportLabel;
   const totalLabel = totalLabelProp ?? config.texts.totalLabel;
   const resolvedLocale = locale ?? config.locale;
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const [page, setPage] = useState(0);
+  // The search in force: the `search` prop until the user types (a new prop value wins again).
+  const [searchText, setSearchText] = useState(search);
+  const [searchProp, setSearchProp] = useState(search);
+  if (search !== searchProp) {
+    setSearchProp(search);
+    setSearchText(search);
+  }
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const model = useMemo(
     () =>
@@ -188,6 +231,11 @@ export function DataTable({
         totalLabel,
         mixedCurrencyText: config.texts.mixedCurrencyText,
         currencyLabels,
+        search: searchText,
+        searchKeys,
+        highlightMatches,
+        totalFilteredLabel: config.texts.totalFiltered,
+        totalAllLabel: config.texts.totalAll,
       }),
     [
       columns,
@@ -200,7 +248,12 @@ export function DataTable({
       rowKey,
       totalLabel,
       config.texts.mixedCurrencyText,
+      config.texts.totalFiltered,
+      config.texts.totalAll,
       currencyLabels,
+      searchText,
+      searchKeys,
+      highlightMatches,
     ],
   );
 
@@ -224,14 +277,29 @@ export function DataTable({
     setPage(target);
     onPageChange?.(target + 1);
   };
+  const setSearch = (text: string) => {
+    if (text === searchText) return;
+    setSearchText(text);
+    setPage(0);
+    onSearchChange?.(text);
+  };
+  /** Esc in the box or the «Limpiar» button: empty search, focus back in the box. */
+  const clearSearch = () => {
+    setSearch('');
+    searchRef.current?.focus();
+  };
   const exportCsv = () => {
     if (exportMode === 'event') {
-      onExportRequest?.(dataTableExportEvent(columns, rows, sort, resolvedLocale));
+      onExportRequest?.(
+        dataTableExportEvent(columns, rows, sort, resolvedLocale, searchText, searchKeys),
+      );
       return;
     }
     if (!exportFileName) return;
+    // What the user sees: the rows the search left, in the current order.
+    const visibleRows = filterDataTableRows(rows, columns, searchText, searchKeys);
     downloadCsv(
-      dataTableCsv(columns, rows, sort, resolvedLocale, {
+      dataTableCsv(columns, visibleRows, sort, resolvedLocale, {
         preset: exportPreset,
         delimiter: exportDelimiter,
         decimal: exportDecimal,
@@ -303,33 +371,70 @@ export function DataTable({
     );
   }
 
-  const showPager = !!pageSize && model.page.count > 1;
+  // With a search the pager stays to count what was found, even on a single page.
+  const showPager =
+    !!pageSize && (model.page.count > 1 || (!!model.search && model.search.matched > 0));
+  const texts = config.texts;
   return (
     <div className={rootClass} style={style}>
-      {exportVisible && (
-        <div className="kc-data-table__toolbar">
-          <button
-            type="button"
-            className="kc-data-table__export"
-            disabled={model.page.total === 0}
-            onClick={exportCsv}
-          >
-            {exportLabel}
-          </button>
+      {(exportVisible || searchable) && (
+        <div
+          className={
+            searchable
+              ? 'kc-data-table__toolbar kc-data-table__toolbar--search'
+              : 'kc-data-table__toolbar'
+          }
+          data-kc-part="toolbar"
+        >
+          {searchable && (
+            <>
+              <input
+                ref={searchRef}
+                type="search"
+                className="kc-data-table__search"
+                data-kc-part="search"
+                value={searchText}
+                placeholder={texts.searchPlaceholder}
+                aria-label={texts.searchLabel}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    clearSearch();
+                  }
+                }}
+              />
+              <span className="kc-data-table__status" aria-live="polite">
+                {model.search ? texts.searchResults(model.search.matched) : ''}
+              </span>
+            </>
+          )}
+          {exportVisible && (
+            <button
+              type="button"
+              className="kc-data-table__export"
+              data-kc-part="export-button"
+              disabled={model.page.total === 0}
+              onClick={exportCsv}
+            >
+              {exportLabel}
+            </button>
+          )}
         </div>
       )}
       <div
         ref={scrollRef}
         className="kc-data-table__scroll"
+        data-kc-part="scroll"
         style={stickyCount ? { scrollPaddingInlineStart: sticky.width } : undefined}
       >
         <table
           className="kc-data-table__table"
           aria-label={caption === '' && label !== '' ? label : undefined}
         >
-          {caption !== '' && <caption>{caption}</caption>}
+          {caption !== '' && <caption data-kc-part="caption">{caption}</caption>}
           <thead>
-            <tr>
+            <tr data-kc-part="header-row">
               {model.headers.map((header, i) => (
                 <th
                   key={header.key}
@@ -352,12 +457,14 @@ export function DataTable({
                     i,
                   )}
                   aria-sort={sortable ? header.ariaSort : undefined}
-                  data-kc-part={i < stickyCount ? 'sticky-cell' : undefined}
+                  data-kc-part={i < stickyCount ? 'header-cell sticky-cell' : 'header-cell'}
+                  data-kc-column={header.key}
                 >
                   {sortable ? (
                     <button
                       type="button"
                       className="kc-data-table__sort"
+                      data-kc-part="sort-button"
                       onClick={() => toggleSort(header)}
                     >
                       {header.header}
@@ -376,9 +483,28 @@ export function DataTable({
           </thead>
           <tbody>
             {model.rows.length === 0 ? (
-              <tr className="kc-data-table__empty">
-                <td colSpan={model.headers.length || 1}>{emptyText ?? config.emptyText}</td>
-              </tr>
+              model.search ? (
+                <tr
+                  className="kc-data-table__empty kc-data-table__no-results"
+                  data-kc-part="no-results"
+                >
+                  <td colSpan={model.headers.length || 1}>
+                    {texts.noResults(model.search.text)}{' '}
+                    <button
+                      type="button"
+                      className="kc-data-table__clear"
+                      data-kc-part="clear-search"
+                      onClick={clearSearch}
+                    >
+                      {texts.clearSearch}
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                <tr className="kc-data-table__empty" data-kc-part="empty">
+                  <td colSpan={model.headers.length || 1}>{emptyText ?? config.emptyText}</td>
+                </tr>
+              )
             ) : (
               model.rows.map((row) => (
                 <tr
@@ -389,6 +515,7 @@ export function DataTable({
                       : 'kc-data-table__row'
                   }
                   tabIndex={clickable ? 0 : undefined}
+                  data-kc-part="row"
                   data-key={row.key}
                   onClick={clickable ? () => activate(row) : undefined}
                   onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
@@ -403,17 +530,40 @@ export function DataTable({
                           : undefined,
                         i,
                       )}
-                      data-kc-part={i < stickyCount ? 'sticky-cell' : undefined}
+                      data-kc-part={i < stickyCount ? 'cell sticky-cell' : 'cell'}
+                      data-kc-column={cell.key}
                     >
                       {cell.badgeColor ? (
                         <span
                           className="kc-data-table__badge"
+                          data-kc-part="badge"
                           style={{ '--kc-badge-color': cell.badgeColor } as CSSProperties}
                         >
-                          {cell.text}
+                          {cell.segments ? <Segments segments={cell.segments} /> : cell.text}
                         </span>
+                      ) : cell.segments ? (
+                        <Segments segments={cell.segments} />
                       ) : (
                         cell.text
+                      )}
+                      {cell.bar && (
+                        <span
+                          className={
+                            cell.bar.hidden
+                              ? 'kc-data-table__cell-bar kc-data-table__cell-bar--hidden'
+                              : 'kc-data-table__cell-bar'
+                          }
+                          data-kc-part="cell-bar"
+                          aria-hidden="true"
+                          style={{ '--kc-cell-bar-color': cell.bar.color } as CSSProperties}
+                        >
+                          {cell.bar.ratio > 0 && !cell.bar.hidden && (
+                            <span
+                              className="kc-data-table__cell-bar-fill"
+                              style={{ width: `${cell.bar.ratio * 100}%` }}
+                            />
+                          )}
+                        </span>
                       )}
                     </td>
                   ))}
@@ -423,14 +573,15 @@ export function DataTable({
           </tbody>
           {model.totals && model.rows.length > 0 && (
             <tfoot>
-              <tr className="kc-data-table__totals">
+              <tr className="kc-data-table__totals" data-kc-part="totals">
                 {model.totals.map((cell, i) => (
                   <td
                     key={cell.key}
                     className={stickyClass(cellClass(cell, false), i)}
                     style={stickyStyle(undefined, i)}
                     title={cell.title}
-                    data-kc-part={i < stickyCount ? 'sticky-cell' : undefined}
+                    data-kc-part={i < stickyCount ? 'total-cell sticky-cell' : 'total-cell'}
+                    data-kc-column={cell.key}
                   >
                     {cell.text}
                   </td>
@@ -441,22 +592,35 @@ export function DataTable({
         </table>
       </div>
       {showPager && (
-        <nav className="kc-data-table__pager" aria-label={config.texts.paginationLabel}>
+        <nav
+          className="kc-data-table__pager"
+          data-kc-part="pager"
+          aria-label={config.texts.paginationLabel}
+        >
           <button
             type="button"
             className="kc-data-table__page-btn"
+            data-kc-part="page-button"
             aria-label={config.texts.previousPage}
             disabled={model.page.index === 0}
             onClick={() => goTo(-1)}
           >
             ‹
           </button>
-          <span className="kc-data-table__page-info">
-            {config.texts.pageRange(model.page.from, model.page.to, model.page.total)}
+          <span className="kc-data-table__page-info" data-kc-part="page-info">
+            {model.search
+              ? texts.pageRangeFiltered(
+                  model.page.from,
+                  model.page.to,
+                  model.search.matched,
+                  model.search.total,
+                )
+              : texts.pageRange(model.page.from, model.page.to, model.page.total)}
           </span>
           <button
             type="button"
             className="kc-data-table__page-btn"
+            data-kc-part="page-button"
             aria-label={config.texts.nextPage}
             disabled={model.page.index === model.page.count - 1}
             onClick={() => goTo(1)}
