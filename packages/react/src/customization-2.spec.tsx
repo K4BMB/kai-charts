@@ -1,8 +1,10 @@
 import { fireEvent, render } from '@testing-library/react';
 import { BarChart } from './bar-chart';
 import { KaiChartsProvider } from './config';
+import { DataTable } from './data-table';
 import { LineChart } from './line-chart';
 import { MonthCalendar } from './month-calendar';
+import { RankingTable } from './ranking-table';
 
 const EVENTS = [
   { date: '2026-10-05', kind: 'journey' },
@@ -114,5 +116,56 @@ describe('tooltip theme (C14.9)', () => {
     expect(openTooltip(container.querySelector('.forced')!)!.classList).not.toContain(
       'kc-tooltip--light',
     );
+  });
+});
+
+describe('table customisation (C14.6)', () => {
+  const columns = [
+    { key: 'docs', header: 'Trámites' },
+    { key: 'share', header: 'Parte', format: { style: 'percent' as const } },
+  ];
+  const rows = [
+    { label: 'Zulia', values: { docs: 5260, share: 0.31 } },
+    { label: 'Miranda', values: { docs: 4940, share: 0.29 } },
+  ];
+  const dataColumns = [
+    { key: 'office', header: 'Oficina', type: 'text' as const },
+    { key: 'docs', header: 'Trámites', type: 'number' as const },
+  ];
+  const dataRows = [
+    { office: 'Centro', docs: 120 },
+    { office: 'Norte', docs: 80 },
+  ];
+  const custom = {
+    headerCase: 'normal' as const,
+    zebra: true,
+    boldValues: true,
+    headerSize: 11,
+    cellSize: 13,
+  };
+
+  it('header case, zebra, bold values and sizes; defaults keep the DOM', () => {
+    const { container } = render(
+      <>
+        <RankingTable columns={columns} rows={rows} className="rank-plain" />
+        <RankingTable columns={columns} rows={rows} className="rank-custom" {...custom} />
+        <DataTable columns={dataColumns} rows={dataRows} className="data-plain" />
+        <DataTable columns={dataColumns} rows={dataRows} className="data-custom" {...custom} />
+      </>,
+    );
+    for (const name of ['rank', 'data']) {
+      const base = name === 'rank' ? 'kc-ranking-table' : 'kc-data-table';
+      const plain = container.querySelector<HTMLElement>(`.${name}-plain`)!;
+      expect(plain.classList).not.toContain(`${base}--zebra`);
+      expect(plain.classList).not.toContain(`${base}--header-normal`);
+      expect(plain.classList).not.toContain(`${base}--bold-values`);
+      expect(plain.getAttribute('style')).toBeNull();
+      const el = container.querySelector<HTMLElement>(`.${name}-custom`)!;
+      expect(el.classList).toContain(`${base}--header-normal`);
+      expect(el.classList).toContain(`${base}--zebra`);
+      expect(el.classList).toContain(`${base}--bold-values`);
+      expect(el.style.getPropertyValue('--kc-table-header-size')).toBe('11px');
+      expect(el.style.getPropertyValue('--kc-table-cell-size')).toBe('13px');
+    }
   });
 });

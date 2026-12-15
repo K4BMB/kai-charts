@@ -26,9 +26,10 @@ import {
   type DataTableRowView,
   type DataTableSort,
   type DataTableTextSegment,
+  type TableHeaderCase,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig, useThemedStyle } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -108,6 +109,16 @@ export interface DataTableProps {
   /** Each change of the search text. */
   onSearchChange?: (search: string) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-data-table`). */
+  /** Headers in small caps (default) or as written. */
+  headerCase?: TableHeaderCase;
+  /** Font size of the headers, px (`--kc-table-header-size`; 0.85em). */
+  headerSize?: number;
+  /** Font size of the body cells, px (`--kc-table-cell-size`; inherit). */
+  cellSize?: number;
+  /** Alternate row background (`--kc-table-zebra-bg`). */
+  zebra?: boolean;
+  /** Numbers in bold (`--kc-table-value-weight`, 700). */
+  boldValues?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -200,6 +211,11 @@ export function DataTable({
   search = '',
   highlightMatches = false,
   onSearchChange,
+  headerCase = 'upper',
+  headerSize,
+  cellSize,
+  zebra = false,
+  boldValues = false,
   className,
   style: styleProp,
 }: DataTableProps) {
@@ -359,13 +375,20 @@ export function DataTable({
   if (stickyCount > 0) rootClasses.push('kc-data-table--sticky-columns');
   if (dense) rootClasses.push('kc-data-table--dense');
   if (model.wrap) rootClasses.push('kc-data-table--wrap');
+  if (headerCase === 'normal') rootClasses.push('kc-data-table--header-normal');
+  if (zebra) rootClasses.push('kc-data-table--zebra');
+  if (boldValues) rootClasses.push('kc-data-table--bold-values');
   if (className) rootClasses.push(className);
   const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(style, [
+    ['--kc-table-header-size', headerSize, 'px'],
+    ['--kc-table-cell-size', cellSize, 'px'],
+  ]);
 
   if (loading) {
     const visible = pageSize ? Math.min(rows.length, pageSize) : rows.length;
     return (
-      <div className={rootClass} style={style}>
+      <div className={rootClass} style={rootStyle}>
         <ChartState kind="loading" height={visible * ROW_HEIGHT || 240} text={config.loadingText} />
       </div>
     );
@@ -376,7 +399,7 @@ export function DataTable({
     !!pageSize && (model.page.count > 1 || (!!model.search && model.search.matched > 0));
   const texts = config.texts;
   return (
-    <div className={rootClass} style={style}>
+    <div className={rootClass} style={rootStyle}>
       {(exportVisible || searchable) && (
         <div
           className={

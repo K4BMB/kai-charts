@@ -7,9 +7,10 @@ import {
   type TableRow,
   type TableRowView,
   type ValueFormat,
+  type TableHeaderCase,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
-import { useKaiChartsConfig, useThemedStyle } from './config';
+import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
 
 export type SortDirection = 'desc' | 'asc';
 
@@ -59,6 +60,16 @@ export interface RankingTableProps {
    */
   onSortChange?: (event: SortChangeEvent) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-ranking-table`). */
+  /** Headers in small caps (default) or as written. */
+  headerCase?: TableHeaderCase;
+  /** Font size of the headers, px (`--kc-table-header-size`; 0.85em). */
+  headerSize?: number;
+  /** Font size of the body cells, px (`--kc-table-cell-size`; inherit). */
+  cellSize?: number;
+  /** Alternate row background (`--kc-table-zebra-bg`). */
+  zebra?: boolean;
+  /** Numbers in bold (`--kc-table-value-weight`, 700). */
+  boldValues?: boolean;
   className?: string;
   style?: CSSProperties;
 }
@@ -97,6 +108,11 @@ export function RankingTable({
   emptyText,
   onRowClick,
   onSortChange,
+  headerCase = 'upper',
+  headerSize,
+  cellSize,
+  zebra = false,
+  boldValues = false,
   className,
   style: styleProp,
 }: RankingTableProps) {
@@ -132,13 +148,20 @@ export function RankingTable({
     onSortChange?.({ key: header.key, direction: header.sorted === 'desc' ? 'asc' : 'desc' });
   const isSortable = (index: number) => columns[index]?.type !== 'text';
 
-  const rootClass = className
-    ? `kc-chart kc-ranking-table ${className}`
-    : 'kc-chart kc-ranking-table';
+  const rootClasses = ['kc-chart', 'kc-ranking-table'];
+  if (headerCase === 'normal') rootClasses.push('kc-ranking-table--header-normal');
+  if (zebra) rootClasses.push('kc-ranking-table--zebra');
+  if (boldValues) rootClasses.push('kc-ranking-table--bold-values');
+  if (className) rootClasses.push(className);
+  const rootClass = rootClasses.join(' ');
+  const rootStyle = withTokens(style, [
+    ['--kc-table-header-size', headerSize, 'px'],
+    ['--kc-table-cell-size', cellSize, 'px'],
+  ]);
 
   if (loading) {
     return (
-      <div className={rootClass} style={style}>
+      <div className={rootClass} style={rootStyle}>
         <ChartState
           kind="loading"
           height={rows.length * ROW_HEIGHT || 200}
@@ -149,14 +172,14 @@ export function RankingTable({
   }
   if (model.rows.length === 0) {
     return (
-      <div className={rootClass} style={style}>
+      <div className={rootClass} style={rootStyle}>
         <ChartState kind="empty" height={120} text={emptyText ?? config.emptyText} />
       </div>
     );
   }
 
   return (
-    <div className={rootClass} style={style}>
+    <div className={rootClass} style={rootStyle}>
       <table
         className="kc-ranking-table__table"
         aria-label={caption === '' && label !== '' ? label : undefined}
