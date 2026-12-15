@@ -23,7 +23,7 @@
    input and the keyboard focus ring. */
 .kc-map__region {
   stroke: var(--kc-map-border, var(--kc-surface, #fff));
-  stroke-width: 1;
+  stroke-width: var(--kc-map-border-width, 1);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   outline: none;
@@ -42,6 +42,13 @@
 
 .kc-map__region:hover {
   filter: brightness(0.9);
+}
+
+/* `hoverStyle="outline"`: the region under the pointer gets an outline instead of darkening. */
+.kc-map--hover-outline .kc-map__region:hover {
+  filter: none;
+  stroke: var(--kc-map-highlight, currentColor);
+  stroke-width: calc(var(--kc-map-border-width, 1) + 0.5);
 }
 
 .kc-map__region--highlighted {
@@ -138,6 +145,24 @@
   align-items: center;
   gap: 6px;
   margin-left: auto;
+}
+
+/* Stepped scale: one swatch and range per class. */
+.kc-map__legend-class {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kc-map__legend-class-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* `legendPosition="top"`: the legend comes before the drawing. */
+.kc-map--legend-top .kc-map__legend {
+  margin: 0 0 10px;
 }
 
 .kc-map__legend-swatch {

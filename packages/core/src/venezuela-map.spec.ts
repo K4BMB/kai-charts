@@ -4,6 +4,7 @@ import {
   VENEZUELA_VIEWBOX,
   buildMapModel,
   mapTooltipPlacement,
+  mixColors,
   normalizeRegionId,
   projectVenezuela,
   regionAnchor,
@@ -156,6 +157,8 @@ describe('buildMapModel', () => {
       minText: '0',
       maxText: '5.260',
       visible: true,
+      gradient: null,
+      classes: null,
     });
     expect(buildMapModel([], [], es).legend.visible).toBe(false);
     expect(buildMapModel([], [], es).filled).toBe(0);
@@ -210,5 +213,92 @@ describe('buildMapModel', () => {
       600,
     );
     expect(mapTooltipPlacement(zulia.x, 600)).toBe('right');
+  });
+});
+
+describe('color scale (C14.7)', () => {
+  const data = [
+    { id: 'VE-V', value: 100 },
+    { id: 'VE-M', value: 200 },
+    { id: 'VE-G', value: 300 },
+    { id: 'VE-L', value: 400 },
+    { id: 'VE-A', value: 500 },
+  ];
+  const region = (model: ReturnType<typeof buildMapModel>, id: string) =>
+    model.regions.find((r) => r.id === id)!;
+
+  it('without a scale: fill is null, opacity drives the color and the legend has no classes', () => {
+    const model = buildMapModel(data, [], es);
+    expect(region(model, 'VE-A').fill).toBeNull();
+    expect(region(model, 'VE-A').opacity).toBe(1);
+    expect(region(model, 'VE-V').opacity).toBe(0.18);
+    expect(model.legend.gradient).toBeNull();
+    expect(model.legend.classes).toBeNull();
+  });
+
+  it('linear {from, to}: color-mix per value, ends exact, gradient in the legend, opacity 1', () => {
+    const model = buildMapModel(data, [], es, { colorScale: { from: '#dbeafe', to: '#1d4ed8' } });
+    expect(region(model, 'VE-V').fill).toBe('#dbeafe');
+    expect(region(model, 'VE-A').fill).toBe('#1d4ed8');
+    expect(region(model, 'VE-G').fill).toBe('color-mix(in srgb, #1d4ed8 50%, #dbeafe)');
+    expect(region(model, 'VE-G').opacity).toBe(1);
+    expect(region(model, 'VE-B').fill).toBeNull();
+    expect(model.legend.gradient).toBe('linear-gradient(to right, #dbeafe, #1d4ed8)');
+    expect(model.legend.classes).toBeNull();
+  });
+
+  it('an array of colors = steps of equal range, with one legend class per color', () => {
+    const model = buildMapModel(data, [], es, { colorScale: ['#a', '#b', '#c', '#d'] });
+    expect(region(model, 'VE-V').fill).toBe('#a'); // 100 ≤ 200
+    expect(region(model, 'VE-M').fill).toBe('#a'); // 200 ≤ 200
+    expect(region(model, 'VE-G').fill).toBe('#b'); // 300 ≤ 300
+    expect(region(model, 'VE-L').fill).toBe('#c');
+    expect(region(model, 'VE-A').fill).toBe('#d');
+    expect(model.legend.classes!.map((c) => [c.from, c.to])).toEqual([
+      [100, 200],
+      [200, 300],
+      [300, 400],
+      [400, 500],
+    ]);
+    expect(model.legend.classes![0].label).toBe('100 – 200');
+    expect(model.legend.gradient).toBeNull();
+  });
+
+  it('quantile: equal counts; steps with {from, to} mixes the class colors', () => {
+    const skewed = [...data, { id: 'VE-B', value: 10000 }];
+    const model = buildMapModel(skewed, [], es, {
+      colorScale: { from: '#fff', to: '#000' },
+      scaleType: 'quantile',
+      steps: 2,
+    });
+    expect(model.legend.classes!.map((c) => c.color)).toEqual(['#fff', '#000']);
+    expect(region(model, 'VE-V').fill).toBe('#fff');
+    expect(region(model, 'VE-M').fill).toBe('#fff');
+    expect(region(model, 'VE-L').fill).toBe('#000');
+    expect(region(model, 'VE-B').fill).toBe('#000');
+    const steps = buildMapModel(skewed, [], es, {
+      colorScale: { from: '#fff', to: '#000' },
+      scaleType: 'steps',
+      steps: 3,
+    });
+    expect(steps.legend.classes!.map((c) => c.color)).toEqual([
+      '#fff',
+      'color-mix(in srgb, #000 50%, #fff)',
+      '#000',
+    ]);
+    // Equal ranges: 100–3400, 3400–6700, 6700–10000 → only Anzoátegui (10000) in the last class.
+    expect(steps.regions.filter((r) => r.fill === '#000').map((r) => r.id)).toEqual(['VE-B']);
+  });
+
+  it('legendFormat formats the legend texts only', () => {
+    const model = buildMapModel(data, [], es, { legendFormat: (v) => `${v} u` });
+    expect(model.legend.minText).toBe('100 u');
+    expect(region(model, 'VE-V').valueText).toBe('100');
+  });
+
+  it('mixColors: exact ends, color-mix between', () => {
+    expect(mixColors('red', 'blue', 0)).toBe('red');
+    expect(mixColors('red', 'blue', 1)).toBe('blue');
+    expect(mixColors('red', 'blue', 0.25)).toBe('color-mix(in srgb, blue 25%, red)');
   });
 });

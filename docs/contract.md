@@ -2280,3 +2280,32 @@ Only optional inputs are added; without them every DOM and layout stays as in 0.
 - Tests (both renderers, both tables): (1) without inputs the root has only its base classes and
   no `style`; (2) `headerCase="normal" zebra boldValues headerSize=11 cellSize=13` add the three
   classes and write the two tokens in px.
+
+### Map scale and borders (`kc-venezuela-map` / `VenezuelaMap`, `kc-state-map` / `StateMap`)
+
+| Input              | Type                                | Token / class                          | Default                   |
+| ------------------ | ----------------------------------- | -------------------------------------- | ------------------------- |
+| `colorScale`       | `{ from, to }` or `string[]`        | fill per region (`MapRegionView.fill`) | — (`color` + opacity)     |
+| `scaleType`        | `'linear' \| 'steps' \| 'quantile'` | legend `gradient` / `classes`          | `linear` (array: `steps`) |
+| `steps`            | `number`                            | —                                      | array length, else 5      |
+| `legendFormat`     | `ValueFormat`                       | legend texts only                      | `valueFormat`             |
+| `legendPosition`   | `'bottom' \| 'top' \| 'none'`       | `.kc-map--legend-top`                  | `'bottom'`                |
+| `emptyColor`       | `string`                            | `--kc-map-empty`                       | text at 10 %              |
+| `borderColor`      | `string`                            | `--kc-map-border`                      | `--kc-surface`            |
+| `borderWidth` (px) | `number`                            | `--kc-map-border-width`                | 1                         |
+| `hoverStyle`       | `'darken' \| 'outline'`             | `.kc-map--hover-outline`               | `'darken'`                |
+
+- `{ from, to }` + `linear`: every region gets `color-mix(in srgb, to P%, from)` (`mixColors`),
+  so any CSS color works, including `var(--…)`; the ends are the exact colors; the legend bar
+  gets `linear-gradient(to right, from, to)`. `steps`: equal ranges; `quantile`: equal counts;
+  an array of colors is one class per color. Stepped legends list a swatch and `min – max` per
+  class (`.kc-map__legend-class`, `MapLegendClass`). With a scale `opacity` is 1 and the headless
+  layouts read `fill`. Without `colorScale` nothing changes (`fill: null`).
+- Core: `MapModelOptions.colorScale/scaleType/steps/legendFormat`, `MapLegend.gradient/classes`,
+  `MapColorScale`, `MapScaleType`, `MapLegendPosition`, `MapHoverStyle`, `mixColors`.
+- Tests (core): linear ends and middle, array = steps with class bounds, quantile vs steps on a
+  skewed series, `legendFormat`. Renderers: (1) without inputs the regions keep `fill: <color>`
+  - `fill-opacity` and the legend bar has no inline background; (2) `colorScale={from,to}` paints
+    the max region with `to` and the legend bar with the gradient; (3) an array draws one
+    `.kc-map__legend-class` per color; (4) `hoverStyle="outline"`, `legendPosition="top"`,
+    `emptyColor`, `borderColor`, `borderWidth` add their class and tokens.

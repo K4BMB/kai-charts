@@ -47,8 +47,10 @@ export interface MapRegionView extends MapRegionGeometry {
   value: number | null;
   valueText: string;
   hasData: boolean;
-  /** Fill opacity 0–1 for regions with data (0 when there is none). */
+  /** Fill opacity 0–1 for regions with data (0 when there is none; 1 with a `colorScale`). */
   opacity: number;
+  /** Resolved fill of a region with data when a `colorScale` is set, else `null` (the renderer uses `color` + `opacity`). */
+  fill: string | null;
   ariaLabel: string;
   highlighted: boolean;
   /** Projected capital (state capital / municipal seat) in viewBox px, `null` when none. */
@@ -74,7 +76,29 @@ export interface MapLegend {
   maxText: string;
   /** False when no region has data yet. */
   visible: boolean;
+  /** CSS `linear-gradient(...)` of a continuous `colorScale`, else `null` (the CSS default). */
+  gradient: string | null;
+  /** One entry per class of a stepped scale (`scaleType` `steps` / `quantile`), else `null`. */
+  classes: MapLegendClass[] | null;
 }
+
+/** A class of a stepped map scale, for the legend. */
+export interface MapLegendClass {
+  color: string;
+  from: number;
+  to: number;
+  /** `1.000 – 2.500` (the last class closes with the maximum). */
+  label: string;
+}
+
+/** Two colors to mix from the lowest to the highest value, or the colors of each class. */
+export type MapColorScale = { from: string; to: string } | readonly string[];
+/** `linear` (default): one color per value; `steps`: equal ranges; `quantile`: equal counts. */
+export type MapScaleType = 'linear' | 'quantile' | 'steps';
+/** Where the map legend goes. */
+export type MapLegendPosition = 'bottom' | 'top' | 'none';
+/** How the region under the pointer is marked: darker fill (default) or an outline. */
+export type MapHoverStyle = 'darken' | 'outline';
 
 export interface MapModel {
   regions: MapRegionView[];
@@ -98,6 +122,49 @@ export interface MapModelOptions {
   minOpacity?: number;
   /** Map to join the data with (default: the national map, `VENEZUELA_MAP`). */
   geometry?: RegionMapGeometry;
+  /**
+   * Real colors from light to intense instead of one color and its opacity: `{ from, to }` are
+   * mixed with `color-mix` (any CSS color works), an array gives the color of each class.
+   */
+  colorScale?: MapColorScale;
+  /** How values map to colors (default `linear`, or `steps` when `colorScale` is an array). */
+  scaleType?: MapScaleType;
+  /** Number of classes of a stepped scale (default: the array length, else 5). */
+  steps?: number;
+  /** Formats the legend texts (default: the value formatter). */
+  legendFormat?: ValueFormatter;
+}
+
+/** `from` → `to` at `t` (0–1) as a CSS color, with `color-mix` so any CSS color works. */
+export function mixColors(from: string, to: string, t: number): string {
+  const pct = Math.round(clamp(t, 0, 1) * 100);
+  if (pct <= 0) return from;
+  if (pct >= 100) return to;
+  return `color-mix(in srgb, ${to} ${pct}%, ${from})`;
+}
+
+/** The `steps` colors of a scale: the array itself, or `from` → `to` mixed evenly. */
+function scaleColors(scale: MapColorScale, steps: number): string[] {
+  if (Array.isArray(scale)) return [...(scale as readonly string[])];
+  const { from, to } = scale as { from: string; to: string };
+  if (steps <= 1) return [to];
+  return Array.from({ length: steps }, (_, i) => mixColors(from, to, i / (steps - 1)));
+}
+
+/** Upper bounds of each class: equal ranges (`steps`) or equal counts (`quantile`). */
+function classBounds(values: number[], min: number, max: number, k: number, quantile: boolean) {
+  if (!quantile) {
+    const span = max - min;
+    return Array.from({ length: k }, (_, i) => (i === k - 1 ? max : min + (span * (i + 1)) / k));
+  }
+  const sorted = [...values].sort((a, b) => a - b);
+  return Array.from({ length: k }, (_, i) => {
+    if (i === k - 1) return max;
+    const pos = ((i + 1) / k) * (sorted.length - 1);
+    const lo = Math.floor(pos);
+    const hi = Math.ceil(pos);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  });
 }
 
 /** Lon/lat → viewBox px with the exact parameters used to build a map's geometry. */
@@ -293,6 +360,14 @@ export function buildMapModel(
   const geometry = options.geometry ?? VENEZUELA_MAP;
   const emptyText = options.emptyText ?? '—';
   const minOpacity = options.minOpacity ?? 0.18;
+  const legendFormat = options.legendFormat ?? format;
+  const scale = options.colorScale;
+  const scaleIsArray = Array.isArray(scale);
+  const scaleType: MapScaleType = options.scaleType ?? (scaleIsArray ? 'steps' : 'linear');
+  const steps = Math.max(
+    1,
+    Math.round(options.steps ?? (scaleIsArray ? (scale as readonly string[]).length : 5)),
+  );
   const resolve = (input: string) => resolveRegionId(geometry, input);
   const highlight = new Set((options.highlight ?? []).map((h) => resolve(h) ?? h));
   const project = (lat: number, lng: number) => projectPoint(geometry.projection, lat, lng);
@@ -317,6 +392,37 @@ export function buildMapModel(
   const max = present.length ? Math.max(...present) : 0;
   const span = max - min;
 
+  // Color scale: a continuous mix (`linear`) or `steps` classes with their legend.
+  let fillOf: ((value: number) => string) | null = null;
+  let gradient: string | null = null;
+  let classes: MapLegendClass[] | null = null;
+  if (scale) {
+    if (scaleType === 'linear' && !scaleIsArray) {
+      const { from, to } = scale as { from: string; to: string };
+      fillOf = (value) => mixColors(from, to, span === 0 ? 1 : (value - min) / span);
+      gradient = `linear-gradient(to right, ${from}, ${to})`;
+    } else {
+      const colors = scaleColors(scale, steps);
+      const k = colors.length;
+      const bounds = classBounds(present, min, max, k, scaleType === 'quantile');
+      fillOf = (value) => {
+        let i = bounds.findIndex((bound) => value <= bound);
+        if (i < 0) i = k - 1;
+        return colors[i];
+      };
+      classes = colors.map((color, i) => {
+        const from = i === 0 ? min : bounds[i - 1];
+        const to = bounds[i];
+        return {
+          color,
+          from: round2(from),
+          to: round2(to),
+          label: `${legendFormat(from)} – ${legendFormat(to)}`,
+        };
+      });
+    }
+  }
+
   const regions: MapRegionView[] = geometry.regions.map((region) => {
     const entry = values.get(region.id);
     const value = entry?.value ?? null;
@@ -328,13 +434,15 @@ export function buildMapModel(
       : span === 0
         ? 1
         : round2(minOpacity + ((value - min) / span) * (1 - minOpacity));
+    const fill = hasData && fillOf ? fillOf(value) : null;
     return {
       ...region,
       name,
       value,
       valueText,
       hasData,
-      opacity: clamp(opacity, 0, 1),
+      opacity: fill ? 1 : clamp(opacity, 0, 1),
+      fill,
       ariaLabel: `${name}: ${valueText}`,
       highlighted: highlight.has(region.id),
       capitalPoint: region.capital
@@ -365,9 +473,11 @@ export function buildMapModel(
     legend: {
       min,
       max,
-      minText: format(min),
-      maxText: format(max),
+      minText: legendFormat(min),
+      maxText: legendFormat(max),
       visible: present.length > 0,
+      gradient,
+      classes,
     },
     unmatched,
     filled: regions.filter((r) => r.hasData).length,
