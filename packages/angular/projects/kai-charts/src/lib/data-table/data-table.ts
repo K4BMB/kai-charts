@@ -14,6 +14,8 @@ import {
   ElementRef,
   afterRenderEffect,
   numberAttribute,
+  contentChild,
+  contentChildren,
 } from '@angular/core';
 import {
   DataTableColumn,
@@ -39,6 +41,14 @@ import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
 import { KcThemed } from '../core/themed';
+import {
+  KcCellTpl,
+  KcEmptyTpl,
+  KcHeaderTpl,
+  KcToolbarTpl,
+  fromInteractiveTemplate,
+} from '../core/templates';
+import { NgTemplateOutlet } from '@angular/common';
 
 /** Payload of `sortChange`: the column and its new direction (`null` = back to input order). */
 export interface DataTableSortChangeEvent {
@@ -63,7 +73,7 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
 @Component({
   selector: 'kc-data-table',
   hostDirectives: [KcThemed],
-  imports: [KcChartState],
+  imports: [KcChartState, NgTemplateOutlet],
   templateUrl: './data-table.html',
   styles: `
     @import 'kai-charts-core/styles/data-table.css';
@@ -97,6 +107,23 @@ export class KcDataTable {
   /** Texts of the pager (from the global dictionary). */
   protected readonly texts = this.config.texts;
 
+  /** `<ng-template kcCell="key" let-value let-row="row">` per column (R13.3). */
+  protected readonly cellTpls = contentChildren(KcCellTpl);
+  /** `<ng-template kcHeader="key" let-text>` per column (R13.3). */
+  protected readonly headerTpls = contentChildren(KcHeaderTpl);
+  /** `<ng-template kcToolbar>`: content after the search and the export button (R13.3). */
+  protected readonly toolbarTpl = contentChild(KcToolbarTpl);
+  /** `<ng-template kcEmpty let-text>`: replaces the empty row text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  protected readonly cellTplMap = computed(
+    () => new Map(this.cellTpls().map((t) => [t.kcCell(), t.template])),
+  );
+  protected readonly headerTplMap = computed(
+    () => new Map(this.headerTpls().map((t) => [t.kcHeader(), t.template])),
+  );
+  protected columnOf(key: string): DataTableColumn | undefined {
+    return this.columns().find((c) => c.key === key);
+  }
   readonly columns = input<readonly DataTableColumn[]>([]);
   /** One object per row; cells are read through `column.key`. */
   readonly rows = input<readonly DataTableRow[]>([]);
@@ -277,6 +304,8 @@ export class KcDataTable {
   }
 
   protected activate(row: DataTableRowView, event?: Event): void {
+    // A button or link inside a consumer template keeps its own click; the row does not emit.
+    if (event && fromInteractiveTemplate(event)) return;
     event?.preventDefault();
     this.rowClick.emit({ item: row.row, index: row.index });
   }

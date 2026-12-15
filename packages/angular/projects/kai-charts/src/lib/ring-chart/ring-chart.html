@@ -1,7 +1,12 @@
 @if (loading()) {
   <kc-chart-state kind="loading" [height]="size()" [text]="loadingText" />
 } @else if (isEmpty()) {
-  <kc-chart-state kind="empty" [height]="size()" [text]="emptyLabel()" />
+  <kc-chart-state
+    kind="empty"
+    [emptyTemplate]="emptyTpl()?.template"
+    [height]="size()"
+    [text]="emptyLabel()"
+  />
 } @else {
   @let l = layout();
   <div data-kc-part="plot" class="kc-ring__figure" [style.max-width.px]="size()">
@@ -53,18 +58,36 @@
         [style.top]="l.centerBottom === null ? null : 'auto'"
         [style.bottom.%]="l.centerBottom"
       >
-        @if (centerLabel(); as text) {
-          <div data-kc-part="center-label" class="kc-ring__center-label">{{ text }}</div>
-        }
-        @if (centerValueText(); as text) {
-          <div data-kc-part="center-value" class="kc-ring__center-value">{{ text }}</div>
-        }
-        @if (centerTrendView(); as t) {
-          <kc-trend-chip [trend]="t" />
+        @if (centerTpl(); as tpl) {
+          <ng-container
+            *ngTemplateOutlet="
+              tpl.template;
+              context: {
+                $implicit: centerValueText() ?? '',
+                label: centerLabel(),
+                value: typeof centerValue() === 'number' ? centerValue() : null,
+              }
+            "
+          />
+        } @else {
+          @if (centerLabel(); as text) {
+            <div data-kc-part="center-label" class="kc-ring__center-label">{{ text }}</div>
+          }
+          @if (centerValueText(); as text) {
+            <div data-kc-part="center-value" class="kc-ring__center-value">{{ text }}</div>
+          }
+          @if (centerTrendView(); as t) {
+            <kc-trend-chip [trend]="t" />
+          }
         }
       </div>
     }
-    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
+    <kc-tooltip
+      [state]="tooltip()"
+      [theme]="tooltipTheme()"
+      [rows]="tooltipRows()"
+      [template]="tooltipTpl()?.template"
+    />
   </div>
   @if (showLegend() && legendPosition() !== 'none') {
     <ul data-kc-part="legend" class="kc-ring__legend">

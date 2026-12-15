@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   ViewEncapsulation,
   booleanAttribute,
   input,
   output,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import type { KcLegendItemContext } from './templates';
 import { LegendAlign, LegendItem, LegendMarker, type LegendFormatFn } from 'kai-charts-core';
 
 /**
@@ -15,6 +18,7 @@ import { LegendAlign, LegendItem, LegendMarker, type LegendFormatFn } from 'kai-
  */
 @Component({
   selector: 'kc-legend',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -49,7 +53,11 @@ import { LegendAlign, LegendItem, LegendMarker, type LegendFormatFn } from 'kai-
               [style.background]="item.color"
               aria-hidden="true"
             ></span>
-            <span>{{ format() ? format()!(item, $index) : item.name }}</span>
+            @if (template(); as tpl) {
+              <ng-container *ngTemplateOutlet="tpl; context: { $implicit: item, index: $index }" />
+            } @else {
+              <span>{{ format() ? format()!(item, $index) : item.name }}</span>
+            }
           </button>
         </li>
       }
@@ -66,6 +74,8 @@ export class KcLegend {
   readonly items = input.required<readonly LegendItem[]>();
   /** Consumer text of each item (`legendFormat` of the chart). */
   readonly format = input<LegendFormatFn | undefined>(undefined);
+  /** `kcLegendItem` template of the host chart (swatch and toggle stay). */
+  readonly template = input<TemplateRef<KcLegendItemContext> | undefined>(undefined);
   readonly interactive = input(true, { transform: booleanAttribute });
   /** `top` puts the margin under the legend (it sits above the plot). */
   readonly position = input<'top' | 'bottom'>('bottom');

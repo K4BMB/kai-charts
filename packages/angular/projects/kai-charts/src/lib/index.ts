@@ -31,4 +31,19 @@ export { KcDataTable, type DataTableSortChangeEvent } from './data-table/data-ta
 export { KcWaterfallChart, type WaterfallStepEvent } from './waterfall-chart/waterfall-chart';
 export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcScatterChart, type ScatterPointEvent } from './scatter-chart/scatter-chart';
+export {
+  KcCellTpl,
+  KcCenterTpl,
+  KcEmptyTpl,
+  KcHeaderTpl,
+  KcLegendItemTpl,
+  KcToolbarTpl,
+  KcTooltipTpl,
+  type KcCellContext,
+  type KcCenterContext,
+  type KcEmptyContext,
+  type KcHeaderContext,
+  type KcLegendItemContext,
+  type KcTooltipContext,
+} from './core/templates';
 export { KcPeriodPicker } from './period-picker/period-picker';

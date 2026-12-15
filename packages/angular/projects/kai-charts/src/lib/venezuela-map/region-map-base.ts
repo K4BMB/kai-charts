@@ -8,6 +8,7 @@ import {
   numberAttribute,
   output,
   signal,
+  contentChild,
 } from '@angular/core';
 import {
   ChartSeries,
@@ -38,6 +39,7 @@ import { optionalNumberAttribute } from '../core/attributes';
 import { KC_CONFIG } from '../core/config';
 import { observeWidth } from '../core/resize';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl, KcTooltipTpl } from '../core/templates';
 
 /** Payload of `regionClick`: `value` is `null` for a region without data. */
 export interface MapRegionClickEvent {
@@ -73,6 +75,10 @@ export abstract class KcRegionMapBase {
   protected abstract readonly tableHeader: Signal<string>;
 
   /** One value per region; `id` accepts ids, names (any accents/case) or official codes. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcTooltip let-state>`: the body of the tooltip (R13.3). */
+  protected readonly tooltipTpl = contentChild(KcTooltipTpl);
   readonly data = input<readonly MapDatum[]>([]);
   /** Points of interest projected from lat/lng. */
   readonly markers = input<readonly MapMarker[]>([]);

@@ -1,7 +1,12 @@
 @if (loading()) {
   <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
 } @else if (isEmpty()) {
-  <kc-chart-state kind="empty" [height]="120" [text]="emptyLabel()" />
+  <kc-chart-state
+    kind="empty"
+    [emptyTemplate]="emptyTpl()?.template"
+    [height]="120"
+    [text]="emptyLabel()"
+  />
 } @else {
   <table class="kc-ranking-table__table" [attr.aria-label]="caption() ? null : label() || null">
     @if (caption()) {
@@ -25,6 +30,7 @@
             [class.kc-ranking-table__sortable]="header.sortable"
             [attr.aria-sort]="ariaSort(header)"
           >
+            @let headerTpl = headerTplMap().get(header.key);
             @if (header.sortable) {
               <button
                 type="button"
@@ -32,16 +38,35 @@
                 class="kc-ranking-table__sort-btn"
                 (click)="sort(header)"
               >
+                @if (headerTpl) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      headerTpl;
+                      context: {
+                        $implicit: header.header,
+                        column: columnOf(header.key),
+                        index: $index,
+                      }
+                    "
+                  />
+                }
                 @if (header.sorted === 'desc') {
-                  {{ header.header
+                  {{ headerTpl ? '' : header.header
                   }}<span class="kc-ranking-table__sort" aria-hidden="true">▾</span>
                 } @else if (header.sorted === 'asc') {
-                  {{ header.header
+                  {{ headerTpl ? '' : header.header
                   }}<span class="kc-ranking-table__sort" aria-hidden="true">▴</span>
-                } @else {
+                } @else if (!headerTpl) {
                   {{ header.header }}
                 }
               </button>
+            } @else if (headerTpl) {
+              <ng-container
+                *ngTemplateOutlet="
+                  headerTpl;
+                  context: { $implicit: header.header, column: columnOf(header.key), index: $index }
+                "
+              />
             } @else {
               {{ header.header }}
             }
@@ -60,7 +85,7 @@
           tabindex="0"
           [attr.aria-label]="row.ariaLabel"
           [attr.data-id]="row.id"
-          (click)="activate(row)"
+          (click)="activate(row, $event)"
           (keydown.enter)="activate(row, $event)"
           (keydown.space)="activate(row, $event)"
         >
@@ -86,7 +111,21 @@
               [attr.data-kc-column]="cell.key"
             >
               <span data-kc-part="value" class="kc-ranking-table__value">
-                <span class="kc-ranking-table__text">{{ cell.text }}</span>
+                @if (cellTplMap().get(cell.key); as cellTpl) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      cellTpl;
+                      context: {
+                        $implicit: cell.raw,
+                        row: rows()[originalIndex(row)],
+                        column: columnOf(cell.key),
+                        index: originalIndex(row),
+                      }
+                    "
+                  />
+                } @else {
+                  <span class="kc-ranking-table__text">{{ cell.text }}</span>
+                }
                 @if (cell.percent !== null) {
                   <i
                     data-kc-part="bar"

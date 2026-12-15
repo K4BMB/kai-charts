@@ -9,6 +9,7 @@ import {
   numberAttribute,
   output,
   signal,
+  contentChild,
 } from '@angular/core';
 import {
   ChartSeries,
@@ -30,6 +31,7 @@ import { KC_CONFIG } from '../core/config';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl, KcTooltipTpl } from '../core/templates';
 
 /** Payload of `stepClick`. */
 export interface WaterfallStepEvent {
@@ -72,6 +74,10 @@ export class KcWaterfallChart {
   private readonly width = observeWidth(600);
 
   /** One label per step. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcTooltip let-state>`: the body of the tooltip (R13.3). */
+  protected readonly tooltipTpl = contentChild(KcTooltipTpl);
   readonly categories = input<readonly string[]>([]);
   /** One value per step: positive goes up, negative goes down, `null` = no data. */
   readonly data = input<readonly ChartValue[]>([]);

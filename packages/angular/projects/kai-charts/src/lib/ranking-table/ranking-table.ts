@@ -7,6 +7,8 @@ import {
   inject,
   input,
   output,
+  contentChild,
+  contentChildren,
 } from '@angular/core';
 import {
   TableColumn,
@@ -23,6 +25,9 @@ import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl } from '../core/templates';
+import { KcCellTpl, KcHeaderTpl, fromInteractiveTemplate } from '../core/templates';
+import { NgTemplateOutlet } from '@angular/common';
 
 /** Payload of `sortChange`: the column key and the direction the host should apply. */
 export interface SortChangeEvent {
@@ -53,7 +58,7 @@ interface SortableHeader extends TableHeaderView {
 @Component({
   selector: 'kc-ranking-table',
   hostDirectives: [KcThemed],
-  imports: [KcChartState],
+  imports: [KcChartState, NgTemplateOutlet],
   templateUrl: './ranking-table.html',
   styles: `
     @import 'kai-charts-core/styles/ranking-table.css';
@@ -95,6 +100,25 @@ export class KcRankingTable {
   }
 
   /** Rows in presenter order; `values` is keyed by column `key`. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcCell="key" let-value let-row="row">` per column (R13.3). */
+  protected readonly cellTpls = contentChildren(KcCellTpl);
+  /** `<ng-template kcHeader="key" let-text>` per column (R13.3). */
+  protected readonly headerTpls = contentChildren(KcHeaderTpl);
+  protected readonly cellTplMap = computed(
+    () => new Map(this.cellTpls().map((t) => [t.kcCell(), t.template])),
+  );
+  protected readonly headerTplMap = computed(
+    () => new Map(this.headerTpls().map((t) => [t.kcHeader(), t.template])),
+  );
+  protected columnOf(key: string): TableColumn | undefined {
+    return this.columns().find((c) => c.key === key);
+  }
+  /** The consumer's original row of a view row (matched by `id`, falling back to the label). */
+  protected originalIndex(row: TableRowView): number {
+    return this.rows().findIndex((r) => (r.id ?? r.label) === row.id);
+  }
   readonly rows = input<readonly TableRow[]>([]);
   /** Columns after the label column. */
   readonly columns = input<readonly TableColumn[]>([]);
@@ -180,9 +204,11 @@ export class KcRankingTable {
   }
 
   protected activate(row: TableRowView, event?: Event): void {
+    // A button or link inside a consumer template keeps its own click; the row does not emit.
+    if (event && fromInteractiveTemplate(event)) return;
     event?.preventDefault();
     const rows = this.rows();
-    const index = rows.findIndex((r) => (r.id ?? r.label) === row.id);
+    const index = this.originalIndex(row);
     if (index >= 0) this.rowClick.emit({ item: rows[index], index });
   }
 }

@@ -55,11 +55,23 @@
       }
     </svg>
     <div class="kc-gauge__center" [style.bottom.%]="l.centerBottom">
-      <span data-kc-part="center-value" class="kc-gauge__number" [style.font-size]="numberSize()">{{
-        l.valueText
-      }}</span>
-      @if (l.bandLabel) {
-        <div data-kc-part="band-label" class="kc-gauge__band-label">{{ l.bandLabel }}</div>
+      @if (centerTpl(); as tpl) {
+        <ng-container
+          *ngTemplateOutlet="
+            tpl.template;
+            context: { $implicit: l.valueText, label: l.bandLabel ?? '', value: value() ?? null }
+          "
+        />
+      } @else {
+        <span
+          data-kc-part="center-value"
+          class="kc-gauge__number"
+          [style.font-size]="numberSize()"
+          >{{ l.valueText }}</span
+        >
+        @if (l.bandLabel) {
+          <div data-kc-part="band-label" class="kc-gauge__band-label">{{ l.bandLabel }}</div>
+        }
       }
     </div>
   </div>

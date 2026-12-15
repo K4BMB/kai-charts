@@ -8,6 +8,7 @@ import {
   input,
   numberAttribute,
   output,
+  contentChild,
 } from '@angular/core';
 import {
   computeGaugeLayout,
@@ -25,6 +26,8 @@ import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { observeWidth } from '../core/resize';
 import { KcThemed } from '../core/themed';
+import { KcCenterTpl } from '../core/templates';
+import { NgTemplateOutlet } from '@angular/common';
 
 /**
  * Gauge (meter): an arc from `min` to `max` filled up to the value, the number in the center
@@ -37,7 +40,7 @@ import { KcThemed } from '../core/themed';
 @Component({
   selector: 'kc-gauge-chart',
   hostDirectives: [KcThemed],
-  imports: [KcChartState],
+  imports: [KcChartState, NgTemplateOutlet],
   templateUrl: './gauge-chart.html',
   styles: `
     @import 'kai-charts-core/styles/gauge-chart.css';
@@ -57,6 +60,8 @@ export class KcGaugeChart {
   private readonly width = observeWidth(600);
 
   /** The value; `null` draws only the track with «Sin datos». */
+  /** `<ng-template kcCenter let-text let-label="label" let-value="value">`: the center (R13.3). */
+  protected readonly centerTpl = contentChild(KcCenterTpl);
   readonly value = input<number | null | undefined, unknown>(undefined, {
     transform: optionalNumberAttribute,
   });

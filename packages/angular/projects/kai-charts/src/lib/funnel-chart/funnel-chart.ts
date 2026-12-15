@@ -9,6 +9,7 @@ import {
   numberAttribute,
   output,
   signal,
+  contentChild,
 } from '@angular/core';
 import {
   ChartSeries,
@@ -32,6 +33,7 @@ import { observeFontSizes } from '../core/fonts';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl, KcTooltipTpl } from '../core/templates';
 
 const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
 
@@ -69,6 +71,10 @@ export class KcFunnelChart {
   private readonly fonts = observeFontSizes(() => this.layout());
 
   /** Steps in order. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcTooltip let-state>`: the body of the tooltip (R13.3). */
+  protected readonly tooltipTpl = contentChild(KcTooltipTpl);
   readonly steps = input<readonly FunnelStep[]>([]);
   /** `center`: a funnel shape; `start`: bars aligned to the left. */
   readonly align = input<FunnelAlign>('center');

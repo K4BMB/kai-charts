@@ -9,6 +9,7 @@ import {
   numberAttribute,
   output,
   signal,
+  contentChild,
 } from '@angular/core';
 import {
   LegendAlign,
@@ -56,6 +57,7 @@ import { KcAnnotationList, KcAnnotations, annotationTooltip } from '../core/anno
 import { ItemClickEvent } from '../core/events';
 import { KcTooltip } from '../core/tooltip';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl, KcTooltipTpl, KcLegendItemTpl } from '../core/templates';
 
 /**
  * Bar chart: vertical or horizontal, grouped or stacked. Pure SVG, responsive to its
@@ -90,6 +92,12 @@ export class KcBarChart {
   private readonly width = observeWidth(600);
 
   /** Category labels (x axis when vertical, y axis when horizontal). */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcTooltip let-state>`: the body of the tooltip (R13.3). */
+  protected readonly tooltipTpl = contentChild(KcTooltipTpl);
+  /** `<ng-template kcLegendItem let-item let-index="index">`: each legend item (R13.3). */
+  protected readonly legendItemTpl = contentChild(KcLegendItemTpl);
   readonly categories = input<readonly string[]>([]);
   /** One or more series, each with one value per category. */
   readonly series = input<readonly ChartSeries[]>([]);

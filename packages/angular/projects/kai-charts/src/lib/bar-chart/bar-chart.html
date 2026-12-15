@@ -1,12 +1,18 @@
 @if (loading()) {
   <kc-chart-state kind="loading" [height]="height()" [text]="loadingText" />
 } @else if (isEmpty()) {
-  <kc-chart-state kind="empty" [height]="height()" [text]="emptyLabel()" />
+  <kc-chart-state
+    kind="empty"
+    [emptyTemplate]="emptyTpl()?.template"
+    [height]="height()"
+    [text]="emptyLabel()"
+  />
 } @else {
   @let l = layout();
   @if (legendVisible() && legendPosition() === 'top') {
     <kc-legend
       [format]="legendFormat()"
+      [template]="legendItemTpl()?.template"
       [items]="legendItems()"
       position="top"
       [align]="legendAlign()"
@@ -199,7 +205,12 @@
         (flagClick)="activateAnnotation($event)"
       />
     </svg>
-    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
+    <kc-tooltip
+      [state]="tooltip()"
+      [theme]="tooltipTheme()"
+      [rows]="tooltipRows()"
+      [template]="tooltipTpl()?.template"
+    />
   </div>
   @if (showAnnotationList() && annotationFlags().length) {
     <kc-annotation-list [flags]="annotationFlags()" />
@@ -207,6 +218,7 @@
   @if (legendVisible() && legendPosition() === 'bottom') {
     <kc-legend
       [format]="legendFormat()"
+      [template]="legendItemTpl()?.template"
       [items]="legendItems()"
       [align]="legendAlign()"
       [marker]="legendMarker()"

@@ -7,6 +7,7 @@ import {
   inject,
   input,
   output,
+  contentChild,
 } from '@angular/core';
 import {
   BarFill,
@@ -22,6 +23,7 @@ import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl } from '../core/templates';
 
 /**
  * Progress list: one row per item with a label, a value and a proportional bar colored by a
@@ -69,6 +71,8 @@ export class KcProgressList {
   private readonly config = inject(KC_CONFIG);
 
   /** Rows of the list. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
   readonly items = input<readonly ProgressItem[]>([]);
   /** Maximum shared by every row (defaults to the largest value in the list). */
   readonly max = input<number | undefined, unknown>(undefined, {

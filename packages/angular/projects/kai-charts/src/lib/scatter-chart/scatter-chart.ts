@@ -9,6 +9,7 @@ import {
   numberAttribute,
   output,
   signal,
+  contentChild,
 } from '@angular/core';
 import {
   ReferenceLine,
@@ -42,6 +43,7 @@ import { KcLegend } from '../core/legend';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl, KcTooltipTpl, KcLegendItemTpl } from '../core/templates';
 
 /** Payload of `pointClick`: the series, the original point and its index in the series. */
 export interface ScatterPointEvent {
@@ -81,6 +83,12 @@ export class KcScatterChart {
   private readonly fonts = observeFontSizes(() => this.layout());
 
   /** One cloud per series: `{ name, color?, shape?, points: { x, y, size?, id?, label? }[] }`. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcTooltip let-state>`: the body of the tooltip (R13.3). */
+  protected readonly tooltipTpl = contentChild(KcTooltipTpl);
+  /** `<ng-template kcLegendItem let-item let-index="index">`: each legend item (R13.3). */
+  protected readonly legendItemTpl = contentChild(KcLegendItemTpl);
   readonly series = input<readonly ScatterSeries[]>([]);
   readonly height = input(300, { transform: numberAttribute });
   /** `number` (default) or `date` (ISO strings on x). */

@@ -2,7 +2,7 @@
   <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
 } @else {
   @let m = model();
-  @if (exportVisible() || searchable()) {
+  @if (exportVisible() || searchable() || toolbarTpl()) {
     <div
       class="kc-data-table__toolbar"
       [class.kc-data-table__toolbar--search]="searchable()"
@@ -33,6 +33,9 @@
         >
           {{ exportLabel() }}
         </button>
+      }
+      @if (toolbarTpl(); as tpl) {
+        <ng-container *ngTemplateOutlet="tpl.template" />
       }
     </div>
   }
@@ -68,6 +71,7 @@
               "
               [attr.data-kc-column]="header.key"
             >
+              @let headerTpl = headerTplMap().get(header.key);
               @if (sortable()) {
                 <button
                   type="button"
@@ -75,15 +79,38 @@
                   data-kc-part="sort-button"
                   (click)="toggleSort(header)"
                 >
+                  @if (headerTpl) {
+                    <ng-container
+                      *ngTemplateOutlet="
+                        headerTpl;
+                        context: {
+                          $implicit: header.header,
+                          column: columnOf(header.key),
+                          index: $index,
+                        }
+                      "
+                    />
+                  }
                   @if (header.sorted) {
-                    {{ header.header
+                    {{ headerTpl ? '' : header.header
                     }}<span class="kc-data-table__sort-glyph" aria-hidden="true">{{
                       glyph[header.sorted]
                     }}</span>
-                  } @else {
+                  } @else if (!headerTpl) {
                     {{ header.header }}
                   }
                 </button>
+              } @else if (headerTpl) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    headerTpl;
+                    context: {
+                      $implicit: header.header,
+                      column: columnOf(header.key),
+                      index: $index,
+                    }
+                  "
+                />
               } @else {
                 {{ header.header }}
               }
@@ -98,7 +125,7 @@
             tabindex="0"
             data-kc-part="row"
             [attr.data-key]="row.key"
-            (click)="activate(row)"
+            (click)="activate(row, $event)"
             (keydown.enter)="activate(row, $event)"
             (keydown.space)="activate(row, $event)"
           >
@@ -115,7 +142,19 @@
                 [attr.data-kc-part]="$index < stickyCount() ? 'cell sticky-cell' : 'cell'"
                 [attr.data-kc-column]="cell.key"
               >
-                @if (cell.badgeColor) {
+                @if (cellTplMap().get(cell.key); as cellTpl) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      cellTpl;
+                      context: {
+                        $implicit: row.row[cell.key],
+                        row: row.row,
+                        column: columnOf(cell.key),
+                        index: row.index,
+                      }
+                    "
+                  />
+                } @else if (cell.badgeColor) {
                   <span
                     class="kc-data-table__badge"
                     data-kc-part="badge"
@@ -184,7 +223,15 @@
             </tr>
           } @else {
             <tr class="kc-data-table__empty" data-kc-part="empty">
-              <td [attr.colspan]="m.headers.length || 1">{{ emptyLabel() }}</td>
+              <td [attr.colspan]="m.headers.length || 1">
+                @if (emptyTpl(); as tpl) {
+                  <ng-container
+                    *ngTemplateOutlet="tpl.template; context: { $implicit: emptyLabel() }"
+                  />
+                } @else {
+                  {{ emptyLabel() }}
+                }
+              </td>
             </tr>
           }
         }

@@ -1,14 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   ViewEncapsulation,
   input,
   numberAttribute,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import type { KcEmptyContext } from './templates';
 
 /** Loading skeleton or empty placeholder, sized like the chart it replaces. */
 @Component({
   selector: 'kc-chart-state',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -30,7 +34,11 @@ import {
         role="status"
         [style.height.px]="height()"
       >
-        {{ text() }}
+        @if (emptyTemplate(); as tpl) {
+          <ng-container *ngTemplateOutlet="tpl; context: { $implicit: text() }" />
+        } @else {
+          {{ text() }}
+        }
       </div>
     }
   `,
@@ -45,4 +53,6 @@ export class KcChartState {
   readonly kind = input.required<'loading' | 'empty'>();
   readonly height = input(240, { transform: numberAttribute });
   readonly text = input('');
+  /** `kcEmpty` template of the host chart (replaces the text, keeps the box and role). */
+  readonly emptyTemplate = input<TemplateRef<KcEmptyContext> | undefined>(undefined);
 }

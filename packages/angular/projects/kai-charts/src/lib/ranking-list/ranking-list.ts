@@ -7,6 +7,7 @@ import {
   inject,
   input,
   output,
+  contentChild,
 } from '@angular/core';
 import {
   BarFill,
@@ -25,6 +26,7 @@ import { KcChartState } from '../core/chart-state';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
 import { KcThemed } from '../core/themed';
+import { KcEmptyTpl } from '../core/templates';
 
 /**
  * Ranking list (Top N): rank badge, label, optional sublabel, formatted value and a bar
@@ -78,6 +80,8 @@ export class KcRankingList {
   private readonly config = inject(KC_CONFIG);
 
   /** Entries of the ranking, in any order. */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
   readonly items = input<readonly RankingItem[]>([]);
   /** Keep only the first N rows after sorting (Top N). */
   readonly limit = input<number | undefined, unknown>(undefined, {

@@ -1,7 +1,12 @@
 @if (loading()) {
   <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
 } @else if (isEmpty()) {
-  <kc-chart-state kind="empty" [height]="120" [text]="emptyLabel()" />
+  <kc-chart-state
+    kind="empty"
+    [emptyTemplate]="emptyTpl()?.template"
+    [height]="120"
+    [text]="emptyLabel()"
+  />
 } @else {
   @for (row of rows(); track $index) {
     <li

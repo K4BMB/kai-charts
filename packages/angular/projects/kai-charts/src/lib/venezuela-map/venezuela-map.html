@@ -3,7 +3,12 @@
     <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
   }
   @case ('empty') {
-    <kc-chart-state kind="empty" [height]="skeletonHeight()" [text]="emptyMessage() ?? ''" />
+    <kc-chart-state
+      kind="empty"
+      [emptyTemplate]="emptyTpl()?.template"
+      [height]="skeletonHeight()"
+      [text]="emptyMessage() ?? ''"
+    />
   }
   @default {
     @let m = model();
@@ -115,7 +120,12 @@
           </g>
         }
       </svg>
-      <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
+      <kc-tooltip
+        [state]="tooltip()"
+        [theme]="tooltipTheme()"
+        [rows]="tooltipRows()"
+        [template]="tooltipTpl()?.template"
+      />
     </div>
     @if (legendShown() && legendPosition() !== 'top') {
       <ng-container *ngTemplateOutlet="legend" />

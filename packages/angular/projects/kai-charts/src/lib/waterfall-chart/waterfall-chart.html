@@ -1,7 +1,12 @@
 @if (loading()) {
   <kc-chart-state kind="loading" [height]="height()" [text]="loadingText" />
 } @else if (isEmpty()) {
-  <kc-chart-state kind="empty" [height]="height()" [text]="emptyLabel()" />
+  <kc-chart-state
+    kind="empty"
+    [emptyTemplate]="emptyTpl()?.template"
+    [height]="height()"
+    [text]="emptyLabel()"
+  />
 } @else {
   @let l = layout();
   <div data-kc-part="plot" class="kc-plot">
@@ -123,7 +128,12 @@
         </text>
       }
     </svg>
-    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
+    <kc-tooltip
+      [state]="tooltip()"
+      [theme]="tooltipTheme()"
+      [rows]="tooltipRows()"
+      [template]="tooltipTpl()?.template"
+    />
   </div>
   @if (showTable()) {
     <kc-chart-table

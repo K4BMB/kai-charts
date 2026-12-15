@@ -9,6 +9,7 @@ import {
   numberAttribute,
   output,
   signal,
+  contentChild,
 } from '@angular/core';
 import {
   RingItem,
@@ -33,6 +34,8 @@ import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 import { KcTrendChip } from '../core/trend-chip';
 import { KcThemed } from '../core/themed';
+import { KcCenterTpl, KcEmptyTpl, KcTooltipTpl } from '../core/templates';
+import { NgTemplateOutlet } from '@angular/common';
 
 /** Default `valueFormat` of the ring chart: ratios shown as percentages (`0.917` → `91,7%`). */
 const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
@@ -49,7 +52,7 @@ const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractio
 @Component({
   selector: 'kc-ring-chart',
   hostDirectives: [KcThemed],
-  imports: [KcChartState, KcTooltip, KcTrendChip],
+  imports: [KcChartState, KcTooltip, KcTrendChip, NgTemplateOutlet],
   templateUrl: './ring-chart.html',
   styles: `
     @import 'kai-charts-core/styles/ring-chart.css';
@@ -71,6 +74,12 @@ export class KcRingChart {
   private readonly width = observeWidth(600);
 
   /** One ring per item; `value / max` is the filled share (`max` defaults to 1). */
+  /** `<ng-template kcEmpty>`: replaces the empty placeholder text (R13.3). */
+  protected readonly emptyTpl = contentChild(KcEmptyTpl);
+  /** `<ng-template kcTooltip let-state>`: the body of the tooltip (R13.3). */
+  protected readonly tooltipTpl = contentChild(KcTooltipTpl);
+  /** `<ng-template kcCenter let-text let-label="label">`: the center content (R13.3). */
+  protected readonly centerTpl = contentChild(KcCenterTpl);
   readonly items = input<readonly RingItem[]>([]);
   /** Side of the square viewBox in px; the rendered width is at most this. */
   readonly size = input(200, { transform: numberAttribute });
@@ -182,6 +191,7 @@ export class KcRingChart {
   });
   protected readonly hasCenter = computed(
     () =>
+      !!this.centerTpl() ||
       !!this.centerLabel() ||
       this.centerValueText() !== undefined ||
       this.centerTrendView() !== null,

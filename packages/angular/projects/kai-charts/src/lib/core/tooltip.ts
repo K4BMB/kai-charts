@@ -1,10 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   ViewEncapsulation,
   computed,
   input,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import type { KcTooltipContext } from './templates';
 import { TooltipState, TooltipTheme, TooltipRowsFn, applyTooltipRows } from 'kai-charts-core';
 
 /**
@@ -13,6 +16,7 @@ import { TooltipState, TooltipTheme, TooltipRowsFn, applyTooltipRows } from 'kai
  */
 @Component({
   selector: 'kc-tooltip',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -27,19 +31,23 @@ import { TooltipState, TooltipTheme, TooltipRowsFn, applyTooltipRows } from 'kai
         [style.top.px]="s.y"
         aria-hidden="true"
       >
-        <div class="kc-tooltip__title">{{ s.title }}</div>
-        @for (row of s.rows; track $index) {
-          <div
-            data-kc-part="tooltip-row"
-            class="kc-tooltip__row"
-            [class.kc-tooltip__row--active]="row.active"
-          >
-            @if (row.color) {
-              <span class="kc-tooltip__swatch" [style.background]="row.color"></span>
-            }
-            <span class="kc-tooltip__name">{{ row.name }}</span>
-            <span class="kc-tooltip__value">{{ row.value }}</span>
-          </div>
+        @if (template(); as tpl) {
+          <ng-container *ngTemplateOutlet="tpl; context: { $implicit: s }" />
+        } @else {
+          <div class="kc-tooltip__title">{{ s.title }}</div>
+          @for (row of s.rows; track $index) {
+            <div
+              data-kc-part="tooltip-row"
+              class="kc-tooltip__row"
+              [class.kc-tooltip__row--active]="row.active"
+            >
+              @if (row.color) {
+                <span class="kc-tooltip__swatch" [style.background]="row.color"></span>
+              }
+              <span class="kc-tooltip__name">{{ row.name }}</span>
+              <span class="kc-tooltip__value">{{ row.value }}</span>
+            </div>
+          }
         }
       </div>
     }
@@ -57,6 +65,8 @@ export class KcTooltip {
   readonly theme = input<TooltipTheme>('dark');
   /** Consumer hook over the rows (`tooltipRows` of the chart). */
   readonly rows = input<TooltipRowsFn | undefined>(undefined);
+  /** `kcTooltip` template of the host chart: replaces title and rows, keeps the box. */
+  readonly template = input<TemplateRef<KcTooltipContext> | undefined>(undefined);
   protected readonly shown = computed(() => {
     const s = this.state();
     return s ? applyTooltipRows(s, this.rows()) : null;
