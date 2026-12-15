@@ -81,14 +81,15 @@ describe('WaterfallChart orientation="horizontal" (C16)', () => {
     expect(wrapped.length).toBeGreaterThan(0);
   });
 
-  it('opens the tooltip at the end of a focused bar, to its right', () => {
+  it('opens the tooltip at the end of a focused bar, on the side where it fits', () => {
     mount('horizontal');
-    const bar = bars()[3];
+    const bar = bars()[12];
     fireEvent.focus(bar);
     const tip = tooltip()!;
     expect(tip).not.toBeNull();
-    expect(tip.classList.contains('kc-tooltip--right')).toBe(true);
-    expect(tip.querySelector('.kc-tooltip__title')?.textContent).toBe(STEPS[3]);
+    // The total ends near the right edge: its box only fits on the left of the bar end.
+    expect(tip.classList.contains('kc-tooltip--left')).toBe(true);
+    expect(tip.querySelector('.kc-tooltip__title')?.textContent).toBe(STEPS[12]);
     const { x, y, width, height } = box(bar);
     expect(parseFloat(tip.style.left)).toBeCloseTo(x + width, 0);
     expect(parseFloat(tip.style.top)).toBeCloseTo(y + height / 2, 0);

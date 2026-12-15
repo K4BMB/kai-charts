@@ -99,6 +99,31 @@ describe('PeriodPicker shortcuts and bounds (C15)', () => {
     expect(label()).toBe('1–7 dic 2026');
   });
 
+  it('(3c) the emitted range handed back after another value re-syncs instead of keeping', () => {
+    const view = mount({ presets: RELATIVE });
+    fireEvent.click(chip('Últimos 7 días'));
+    view.rerender(
+      <PeriodPicker
+        today={TODAY}
+        presets={RELATIVE}
+        value={{ from: '2026-11-01', to: '2026-11-30' }}
+        onValueChange={(change) => changes.push(change)}
+      />,
+    );
+    expect(pressed().map((c) => c.textContent)).toEqual(['Mes']);
+    view.rerender(
+      <PeriodPicker
+        today={TODAY}
+        presets={RELATIVE}
+        value={{ from: '2026-12-08', to: '2026-12-14' }}
+        onValueChange={(change) => changes.push(change)}
+      />,
+    );
+    expect(pressed().map((c) => c.textContent)).toEqual(['Últimos 7 días']);
+    expect(label()).toBe('8–14 dic 2026');
+    expect(changes).toHaveLength(1);
+  });
+
   it('(4) customPresets adds a chip before «Personalizado» that emits its shortcut', () => {
     mount({ presets: RELATIVE, customPresets: JORNADA });
     expect(chips().map((c) => c.textContent)).toEqual([
