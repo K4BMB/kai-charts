@@ -1016,7 +1016,7 @@ export const CUMULATIVE_SERIES: ChartSeries[] = [
   { name: 'Acumulado', data: [260, 590, 940, 1290, 1640, 1990, 2340, 2690], forecastFrom: 4 },
   { name: 'Meta del día', data: [152, 152, 190, 190, 228, 228, 228, 190], dash: 'dashed' },
 ];
-export const CUMULATIVE_GOAL: ReferenceLine[] = [{ value: 2660, label: 'Meta: 2.660' }];
+export const CUMULATIVE_GOAL: ReferenceLine[] = [{ value: 2660, label: 'Meta' }];
 
 /** Notes that explain the numbers of the partial week. */
 export const WEEK_NOTES: ChartAnnotation[] = [
