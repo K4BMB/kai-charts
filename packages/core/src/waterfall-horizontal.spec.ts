@@ -84,7 +84,56 @@ describe('horizontal waterfall (C16)', () => {
     expect(tip.y).toBeCloseTo(withGap.steps[1].y + withGap.steps[1].h / 2, 2);
     expect(tip.placement).toBe('right');
     expect(tip.index).toBe(1);
-    expect(waterfallTooltip(withGap, missing).y).toBe(label.y);
+    // A step without data anchors at its «sin dato» when a side has room for the box.
+    const wideGap = computeWaterfallLayout({
+      ...base,
+      width: 900,
+      data,
+      orientation: 'horizontal',
+    });
+    const missingTip = waterfallTooltip(wideGap, wideGap.steps[3]);
+    expect(missingTip.placement).toBe('right');
+    expect(missingTip.x).toBe(wideGap.missingLabels[0].x);
+    expect(missingTip.y).toBe(wideGap.missingLabels[0].y);
+  });
+
+  it('on a phone keeps long names in two lines, the second cut at a word', () => {
+    const phone = computeWaterfallLayout({ ...base, width: 300, orientation: 'horizontal' });
+    const cut = phone.categoryTicks.filter((t) => t.label.includes('…'));
+    expect(cut.length).toBeGreaterThan(0);
+    for (const tick of cut) {
+      // Never a single cut line such as «Recepción y…»: the first line keeps whole words.
+      expect(tick.lines).toHaveLength(2);
+      expect(tick.lines![0]).not.toContain('…');
+      expect(tick.lines![1].endsWith('…')).toBe(true);
+      expect(tick.title).toBe(STEPS[Number(tick.key.slice(1))]);
+    }
+    expect(phone.categoryTicks.every((t) => t.rotate === undefined)).toBe(true);
+  });
+
+  it('keeps every tooltip inside the chart: right, else left, else above the row', () => {
+    const phone = computeWaterfallLayout({ ...base, width: 300, orientation: 'horizontal' });
+    // A long name with the bar end near the middle fits on neither side of a phone.
+    const first = waterfallTooltip(phone, phone.steps[0], 'Minutos', 'Acumulado');
+    expect(first.placement).toBe('top');
+    expect(first.y).toBeCloseTo(phone.steps[0].y, 2);
+    expect(first.x).toBeGreaterThanOrEqual(60);
+    expect(first.x).toBeLessThanOrEqual(240);
+    for (const step of phone.steps) {
+      const tip = waterfallTooltip(phone, step, 'Minutos', 'Acumulado');
+      if (tip.placement === 'right') expect(tip.x + 8 + 120).toBeLessThanOrEqual(300);
+      if (tip.placement === 'left') expect(tip.x - 8 - 120).toBeGreaterThanOrEqual(0);
+      if (tip.placement === 'top') {
+        expect(tip.x).toBeGreaterThanOrEqual(60);
+        expect(tip.x).toBeLessThanOrEqual(240);
+      }
+    }
+    // Wide: a short step on the left opens to its right; the total near the right edge, to its left.
+    const wide = computeWaterfallLayout({ ...base, width: 900, orientation: 'horizontal' });
+    expect(waterfallTooltip(wide, wide.steps[1]).placement).toBe('right');
+    const total = waterfallTooltip(wide, wide.steps[12]);
+    expect(total.placement).toBe('left');
+    expect(total.x).toBeCloseTo(wide.steps[12].x + wide.steps[12].w, 2);
   });
 
   it('leaves the vertical layout as it was', () => {

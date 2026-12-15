@@ -434,8 +434,8 @@ function horizontalWaterfall(o: WaterfallLayoutOptions): WaterfallLayout {
   const bandGuess = (o.height - PAD - bottom) / Math.max(1, count);
   const names = categories.map((c) => {
     if (measureLabel(c, fontSize) <= room) return [c];
-    const lines = bandGuess >= fontSize * 2.4 ? splitLines(c, room, fontSize, 2) : null;
-    return lines ?? [truncateAtWord(c, room, fontSize)];
+    if (bandGuess < fontSize * 2.4) return [truncateAtWord(c, room, fontSize)];
+    return splitLines(c, room, fontSize, 2) ?? firstLineThenCut(c, room, fontSize);
   });
   const labelSpace = Math.min(room, measured(names.flat()));
   const plot: Rect = {
@@ -600,27 +600,66 @@ export function waterfallTooltip(
   valueName = 'Valor',
   cumulativeName = 'Acumulado',
 ): TooltipState {
+  const rows = waterfallTooltipRows(step, valueName, cumulativeName);
   const missing = layout.missingLabels.find((m) => m.key === step.key);
-  let x: number;
-  let y: number;
-  if (step.kind === 'missing' && missing) {
-    x = missing.x;
-    y = missing.y;
-  } else if (layout.horizontal) {
-    x = round2(step.x + step.w);
-    y = round2(step.y + step.h / 2);
-  } else {
-    x = round2(step.x + step.w / 2);
-    y = step.y;
+  const base = { title: step.category, rows, index: step.index };
+  if (layout.horizontal) {
+    // At the bar end (or the «sin dato»), to its right; to its left when the box does not fit on
+    // the right; above the row, centred on the end but kept inside the chart, when it fits on
+    // neither side (a long name on a phone).
+    const end = missing && step.kind === 'missing' ? missing.x : round2(step.x + step.w);
+    const middle = missing && step.kind === 'missing' ? missing.y : round2(step.y + step.h / 2);
+    const box = tooltipWidthGuess(step.category, rows);
+    if (end + TOOLTIP_GAP + box <= layout.width) {
+      return { ...base, x: end, y: middle, placement: 'right' };
+    }
+    if (end - TOOLTIP_GAP - box >= 0) return { ...base, x: end, y: middle, placement: 'left' };
+    const half = box / 2;
+    const x =
+      box >= layout.width ? layout.width / 2 : Math.min(Math.max(end, half), layout.width - half);
+    return { ...base, x: round2(x), y: round2(Math.min(step.y, middle)), placement: 'top' };
   }
-  return {
-    x,
-    y,
-    placement: layout.horizontal ? (x > layout.width * 0.7 ? 'left' : 'right') : 'top',
-    title: step.category,
-    rows: waterfallTooltipRows(step, valueName, cumulativeName),
-    index: step.index,
-  };
+  if (step.kind === 'missing' && missing) {
+    return { ...base, x: missing.x, y: missing.y, placement: 'top' };
+  }
+  return { ...base, x: round2(step.x + step.w / 2), y: step.y, placement: 'top' };
+}
+
+/** Gap between an anchor and a side tooltip (`translate(8px, …)` in tooltip.css). */
+const TOOLTIP_GAP = 8;
+
+/**
+ * Width a tooltip box will take (12 px text, bold title, 10 px side padding, `min-width: 120px`),
+ * to choose a side where it fits. Measured like the labels (`measureLabel`), rounded up.
+ */
+function tooltipWidthGuess(title: string, rows: readonly TooltipRow[]): number {
+  const rowWidth = rows.reduce(
+    (w, row) =>
+      Math.max(
+        w,
+        (row.color ? 14 : 0) + measureLabel(row.name, 12) + 6 + measureLabel(`= ${row.value}`, 12),
+      ),
+    0,
+  );
+  return Math.ceil(Math.max(120, measureLabel(title, 12) * 1.06 + 20, rowWidth + 20));
+}
+
+/**
+ * Two lines when the name does not fit two whole lines (a phone): the first with the words that
+ * fit, the rest cut at a word on the second. One cut line when not even the first word fits.
+ */
+function firstLineThenCut(text: string, room: number, fontSize: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  let first = '';
+  let used = 0;
+  for (const word of words) {
+    const candidate = first ? `${first} ${word}` : word;
+    if (measureLabel(candidate, fontSize) > room) break;
+    first = candidate;
+    used++;
+  }
+  if (!first || used >= words.length) return [truncateAtWord(text, room, fontSize)];
+  return [first, truncateAtWord(words.slice(used).join(' '), room, fontSize)];
 }
 
 /** Tooltip rows of a step: its value (with sign) and the running total after it. */
