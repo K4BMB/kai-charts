@@ -1,0 +1,93 @@
+/* kai-charts · annotations (C3): a thin line on the category and a numbered flag above the plot. */
+.kc-annotation__line {
+  stroke: var(--kc-annotation-line, color-mix(in srgb, currentColor 35%, transparent));
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  pointer-events: none;
+}
+
+.kc-annotation {
+  cursor: default;
+  outline: none;
+}
+
+.kc-annotation__flag {
+  fill: var(--kc-surface, #fff);
+  stroke: var(--kc-annotation-color, currentColor);
+  stroke-width: 1.5;
+}
+
+.kc-annotation__number {
+  fill: var(--kc-annotation-color, currentColor);
+  font-size: var(--kc-annotation-font-size, 10px);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.kc-annotation--clickable {
+  cursor: pointer;
+}
+
+.kc-annotation:hover .kc-annotation__flag,
+.kc-annotation:focus-visible .kc-annotation__flag {
+  fill: var(--kc-annotation-color, currentColor);
+}
+
+.kc-annotation:hover .kc-annotation__number,
+.kc-annotation:focus-visible .kc-annotation__number {
+  fill: var(--kc-surface, #fff);
+}
+
+.kc-annotation:focus-visible .kc-annotation__flag {
+  stroke: var(--kc-focus, currentColor);
+  stroke-width: 2.5;
+}
+
+/* `showAnnotationList`: the notes under the chart, for print. */
+.kc-annotation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--kc-legend-font-size, var(--kc-font-size, 12px));
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+.kc-annotation-list__item {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.kc-annotation-list__number {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--kc-annotation-color, currentColor);
+  border-radius: 50%;
+  color: var(--kc-annotation-color, currentColor);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.kc-annotation-list__category {
+  color: var(--kc-text, inherit);
+  font-weight: 600;
+}
+
+.kc-annotation-list__detail {
+  opacity: 0.85;
+}
+
+@media print {
+  .kc-annotation-list {
+    display: flex;
+  }
+}

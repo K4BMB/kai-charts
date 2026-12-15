@@ -105,6 +105,17 @@ export {
 export { SIGN_COLORS, clamp, toneColor, type Tone } from './tone.js';
 export { KC_TREND_FORMAT, describeTrend, type TrendDirection, type TrendView } from './trend.js';
 export {
+  ANNOTATION_RADIUS,
+  ANNOTATION_ROOM,
+  annotationListItems,
+  layoutAnnotations,
+  resolveAnnotationIndex,
+  type AnnotationFlag,
+  type AnnotationLayout,
+  type AnnotationLayoutOptions,
+  type ChartAnnotation,
+} from './annotations.js';
+export {
   computeSparkline,
   describeTarget,
   type KpiTargetView,

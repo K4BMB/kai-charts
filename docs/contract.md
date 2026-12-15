@@ -2362,3 +2362,32 @@ tendencia en alza` (`KcTexts.trendUp/trendDown/trendFlat`). Without the inputs t
   shapes); renderers: one `--forecast` path, two `--partial`, one `--dashed`, one
   `--area--forecast`, hollow point from D5, tooltip row `Acumulado · Proyectado`, nothing of it
   without the fields.
+
+### Annotations — `annotations`, `showAnnotationList`, `annotationClick` (C3, bar and line charts)
+
+| Input / output                          | Type                                                        | Default |
+| --------------------------------------- | ----------------------------------------------------------- | ------- |
+| `annotations`                           | `{ category: string \| number; label; detail?; tone? }[]`   | `[]`    |
+| `showAnnotationList`                    | `boolean`                                                   | `false` |
+| `annotationClick` / `onAnnotationClick` | `{ item: ChartAnnotation; index }` (first note of the flag) | —       |
+
+- DOM inside the svg, after the data: one `line.kc-annotation__line[data-kc-part=annotation-line]`
+  per annotated category (dotted, across the plot) and one `g.kc-annotation[data-kc-part=annotation]`
+  (`role=img tabindex=0 aria-label`, `--kc-annotation-color` = the tone) with a 12 px hit circle,
+  `circle.kc-annotation__flag` (r 9) and `text.kc-annotation__number`: the running number, or the
+  count when several notes share the category (their tooltip lists all). Hover/focus opens the
+  tooltip (title = category, one row per note `label = detail`); Enter/Space/click emit.
+- The layout reserves `ANNOTATION_ROOM` (26 px) above the plot (`annotationRoom`; horizontal
+  bars: at the left) only when there are annotations, so flags never overlap value labels,
+  reference lines or the legend; without annotations the layout is byte-identical.
+- `showAnnotationList`: `ul.kc-annotation-list[data-kc-part=annotation-list]` under the plot with
+  `① 9 dic · label — detail` items (`annotationListItems`). A category that matches no label and
+  no index is ignored with a `console.warn` outside production (`unmatched`).
+- Core: `layoutAnnotations(annotations, categories, { centers, plot, horizontal, warn })`,
+  `resolveAnnotationIndex`, `annotationListItems`, `ANNOTATION_ROOM`, `ANNOTATION_RADIUS`;
+  `BarLayout.categoryCenters` / `LineLayout.categoryCenters`. Renderers: Angular
+  `g[kcAnnotations]` + `kc-annotation-list`, React `Annotations` + `AnnotationList`.
+- Pending: the «Nota» column of the mirror table.
+- Tests: core (shared flag and numbering, horizontal placement, list items, index resolution);
+  renderers: 2 flags and 2 lines, numbers «1»/«2», aria/role/tabindex, warn, tooltip with 2
+  rows, list of 3 with the detail, Enter emits `{ item, index: 2 }`, lines too, nothing without.

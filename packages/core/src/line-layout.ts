@@ -83,6 +83,8 @@ export interface LineLayoutOptions {
   partialLabel?: string;
   /** Text of the projected points in aria labels and tooltips (default `Proyectado`). */
   forecastLabel?: string;
+  /** Space reserved above the plot for annotation flags (px). */
+  annotationRoom?: number;
 }
 
 /** Band around the reference series (`ranges[i]` is `null` where the reference is missing). */
@@ -150,6 +152,8 @@ export interface LineLayout {
   width: number;
   height: number;
   plot: Rect;
+  /** Center x of every category. */
+  categoryCenters: number[];
   series: LineSeriesShape[];
   gridLines: Line[];
   valueTicks: AxisTick[];
@@ -237,7 +241,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     : [];
   let left = showValueAxis ? maxWidth(tickLabels, fontSize) + TICK_GAP + 2 : PAD;
   const right = PAD + (o.showEndValues ? maxWidth(endLabelTexts, valueFont) + pointRadius + 6 : 0);
-  const top = PAD + pointRadius;
+  const top = PAD + pointRadius + (o.annotationRoom ?? 0);
   let bottom = showCategoryAxis ? fontSize + TICK_GAP + PAD : PAD + pointRadius;
   // Category labels wider than the point spacing are rotated (fitBottomLabels).
   const spacingGuess = n > 1 ? (o.width - left - right) / (n - 1) : o.width - left - right;
@@ -524,6 +528,7 @@ export function computeLineLayout(o: LineLayoutOptions): LineLayout {
     width: o.width,
     height: o.height,
     plot,
+    categoryCenters: categories.map((_, i) => xFor(i)),
     series: shapes,
     gridLines,
     valueTicks: showValueAxis ? valueTicks : [],

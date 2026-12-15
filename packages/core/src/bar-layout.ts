@@ -98,6 +98,8 @@ export interface BarLayoutOptions {
   partialFrom?: number | null;
   /** Text of the partial categories in aria labels and tooltips (default `Parcial`). */
   partialLabel?: string;
+  /** Space reserved for annotation flags (px): above the plot, or at its left when horizontal. */
+  annotationRoom?: number;
 }
 
 /** Marks aligned with the categories, on the same scale as the bars (`null` = no mark). */
@@ -212,6 +214,8 @@ export interface BarLayout {
   height: number;
   horizontal: boolean;
   plot: Rect;
+  /** Center of every category band along the category axis (x, or y when horizontal). */
+  categoryCenters: number[];
   bars: BarShape[];
   gridLines: Line[];
   valueTicks: AxisTick[];
@@ -322,12 +326,14 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     }
     left = showCategoryAxis ? labelSpace + TICK_GAP + 2 : PAD;
     if (negativeLabelRoom) left += valueLabelWidth + 4;
+    // Annotation flags sit at the left edge of the plot in horizontal charts.
+    if (o.annotationRoom) left += o.annotationRoom;
     right = PAD + (o.showValues ? valueLabelWidth + 4 : 0);
     top = PAD;
   } else {
     left = showValueAxis ? tickLabelWidth + TICK_GAP + 2 : PAD;
     right = PAD;
-    top = PAD + (o.showValues ? valueFont + 4 : 0);
+    top = PAD + (o.showValues ? valueFont + 4 : 0) + (o.annotationRoom ?? 0);
     if (showCategoryAxis) {
       const bandGuess = (o.width - left - right) / Math.max(1, categoryCount);
       bottomFit = fitBottomLabels(categories, bandGuess, fontSize);
@@ -591,6 +597,7 @@ export function computeBarLayout(o: BarLayoutOptions): BarLayout {
     height: o.height,
     horizontal,
     plot,
+    categoryCenters: categories.map((_, i) => round2(bandOrigin + i * band + band / 2)),
     bars,
     gridLines,
     valueTicks: showValueAxis ? valueTicks : [],
