@@ -43,6 +43,7 @@
     "*.css"
   ],
   "scripts": {
+    "examples": "node examples/run-all.mjs",
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run"
   },

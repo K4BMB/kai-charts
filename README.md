@@ -257,6 +257,161 @@ is readable without extra work. The full token list with defaults lives in
 `kai-charts-core/styles/tokens.css` and `kai-charts/styles/tokens.css`). Tailwind 4 users can
 map tokens from `@theme` variables: `--kc-color-1: var(--color-primary)`.
 
+## Using the core without components
+
+`kai-charts-core` has no DOM dependency: every layout is a pure function that takes data and a
+size and returns geometry (pixels, paths, labels). It runs in Node as-is, so a server can render the
+same charts to SVG for a PDF, a PNG or an e-mail. The layouts are public API and follow semver.
+
+Each example below runs with `node example.mjs` after `npm i kai-charts-core` (ESM; `.js` and
+`.cjs` builds are both published). `createValueFormatter('es-VE')` gives the same number format
+as the components.
+
+### Bars — `computeBarLayout`
+
+```js
+import { computeBarLayout, createValueFormatter, resolveSeries } from 'kai-charts-core';
+
+const format = createValueFormatter('es-VE');
+const series = resolveSeries([{ name: 'Actas', data: [120, 340, 260] }]);
+const layout = computeBarLayout({
+  width: 600,
+  height: 300,
+  categories: ['Lun', 'Mar', 'Mié'],
+  series,
+  format,
+});
+for (const bar of layout.bars) {
+  console.log(
+    `<rect x="${bar.x}" y="${bar.y}" width="${bar.w}" height="${bar.h}" fill="${bar.color}"/>`,
+  );
+}
+console.log(layout.categoryTicks.map((t) => t.label)); // ['Lun', 'Mar', 'Mié']
+```
+
+### Lines — `computeLineLayout`
+
+```js
+import { computeLineLayout, createValueFormatter, resolveSeries } from 'kai-charts-core';
+
+const format = createValueFormatter('es-VE');
+const layout = computeLineLayout({
+  width: 600,
+  height: 300,
+  categories: ['D1', 'D2', 'D3', 'D4'],
+  series: resolveSeries([{ name: 'Acumulado', data: [260, 590, 940, 1290], forecastFrom: 3 }]),
+  format,
+  showEndValues: true,
+});
+console.log(layout.series[0].d); // 'M…' path of the solid stretch
+console.log(layout.series[0].forecastD); // the dotted projection
+console.log(layout.endLabels[0].text); // '1.290 (proyectado)'
+```
+
+### Rings — `computeRingLayout`
+
+```js
+import { computeRingLayout, createValueFormatter } from 'kai-charts-core';
+
+const layout = computeRingLayout({
+  size: 200,
+  items: [
+    { name: 'Civil', value: 60 },
+    { name: 'Penal', value: 40 },
+  ],
+  format: createValueFormatter('es-VE'),
+});
+console.log(layout.rings.map((r) => [r.name, r.r, r.dash, r.valueText])); // radius, arc length, '60'
+```
+
+### Funnel, waterfall and gauge — `computeFunnelLayout`, `computeWaterfallLayout`, `computeGaugeLayout`
+
+```js
+import {
+  computeFunnelLayout,
+  computeGaugeLayout,
+  computeWaterfallLayout,
+  createValueFormatter,
+} from 'kai-charts-core';
+
+const format = createValueFormatter('es-VE');
+const percent = createValueFormatter('es-VE', { style: 'percent' });
+const funnel = computeFunnelLayout({
+  width: 600,
+  steps: [
+    { label: 'Solicitudes', value: 1000 },
+    { label: 'Actas', value: 561 },
+  ],
+  format,
+  percentFormat: percent,
+});
+const waterfall = computeWaterfallLayout({
+  width: 600,
+  height: 300,
+  categories: ['Inicio', 'Altas', 'Bajas'],
+  data: [100, 30, -12],
+  format,
+});
+const gauge = computeGaugeLayout({
+  width: 300,
+  value: 56.1,
+  max: 100,
+  format: (v) => `${format(v)}%`,
+});
+console.log(funnel.steps.length, waterfall.steps.length, gauge.valueText); // 2 3 '56,1%'
+```
+
+### Scatter — `computeScatterLayout`
+
+```js
+import { computeScatterLayout, createValueFormatter } from 'kai-charts-core';
+
+const format = createValueFormatter('es-VE');
+const layout = computeScatterLayout({
+  width: 600,
+  height: 300,
+  series: [
+    {
+      name: 'Masivo',
+      points: [
+        { x: 1, y: 200, size: 100 },
+        { x: 2, y: 240, size: 400 },
+      ],
+    },
+    {
+      name: 'Ciudadano',
+      points: [
+        { x: 1, y: 0.8, size: 3 },
+        { x: 2, y: 0 },
+      ],
+    },
+  ],
+  yScale: 'log',
+  showMedian: true,
+  xFormat: format,
+  yFormat: (v) => `${format(v)} h`,
+});
+console.log(layout.points.map((p) => [p.series, p.x, p.y, p.r, p.d ?? 'circle']));
+console.log(layout.medians.map((m) => m.text)); // ['Mediana Masivo = 220 h', …]
+console.log(layout.excludedNote); // '1 punto con valor ≤ 0 no se dibuja en escala logarítmica'
+```
+
+### Calendar, map, KPI and tables
+
+- `buildMonthGrid(year, month, events, kinds, { locale })` → title, weekdays, weeks of days
+  (`iso`, `dots`, `ariaLabel`) and the kinds with their totals.
+- `buildMapModel(data, markers, format, { colorScale, scaleType })` → one `MapRegionView` per
+  state with `fill`, `path` and `ariaLabel`, plus the legend.
+- `computeSparkline(values, { width, height })` and `describeTarget(value, target, locale)` → the
+  KPI card pieces (`'90% de la meta'`).
+- `buildDataTableModel(columns, rows, options)` and `buildTableModel(rows, columns, format, locale,
+options)` → headers, rows, totals and the CSV (`dataTableCsv`).
+- Annotations: `layoutAnnotations(notes, categories, { centers, plot })` → flags; `annotationListItems`
+  and `annotationNotes` → the printed list and the mirror-table column.
+
+The repository keeps these examples in `packages/core/examples/` (importing `../dist/index.js`)
+and runs them in CI: `pnpm --filter kai-charts-core examples`.
+
 ## Using it without npm
 
 - **Angular**: copy `packages/angular/projects/kai-charts/src/lib` into your app (e.g.

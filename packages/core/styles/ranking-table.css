@@ -35,7 +35,10 @@
 
 .kc-ranking-table__table thead th {
   padding-top: 0;
-  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  color: var(
+    --kc-table-header-color,
+    var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
+  );
   font-size: var(--kc-table-header-size, 0.85em);
   font-weight: 600;
   text-transform: uppercase;

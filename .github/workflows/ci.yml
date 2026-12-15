@@ -19,3 +19,4 @@ jobs:
       - run: pnpm format:check
       - run: pnpm build
       - run: pnpm test
+      - run: pnpm --filter kai-charts-core examples

@@ -2486,3 +2486,14 @@ categoryCount, KcTexts.projectedLabel)`); `KcChartTable`/`ChartTable` take `cell
   active row (`sharedCategoryTooltip`), anchored at the category center and its top shape (bars:
   tallest bar; horizontal bars: the longest end). Leaving the svg closes it. Entering a bar or a
   point still opens the usual tooltip with the active row.
+
+### Small theme additions (C14, 15-12)
+
+- `--kc-table-header-color`: color of the header cells of `kc-data-table` and `kc-ranking-table`
+  (default: `--kc-muted`).
+- `--kc-calendar-title-weight`: weight of the month title (default 600); the title is now `nowrap`
+  with an ellipsis, so it never wraps into two lines.
+- Theme tokens are written on the root of each chart. Markup of the consumer outside a chart (a
+  card legend using `toneColor()`, a KPI label next to the chart) does not see them: apply
+  `themeStyle(theme)` (or `provideKaiCharts({ theme })` plus `themeStyle` on the app frame) to the
+  container that holds those elements.
