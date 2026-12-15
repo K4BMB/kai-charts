@@ -43,6 +43,14 @@
   background: var(--kc-color-1, #2563eb);
 }
 
+/* A chip whose whole range lies outside `min` / `max`. */
+.kc-period__chip:disabled,
+.kc-period__chip:disabled:hover {
+  background: none;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .kc-period__nav {
   display: inline-flex;
   align-items: center;

@@ -28,10 +28,13 @@
   pointer-events: none;
 }
 
-/* `tooltipTheme="light"`: the surface color, the text color, a hairline and a soft shadow. */
+/* `tooltipTheme="light"`: the surface color, the text color, a hairline and a soft shadow.
+   Without `--kc-text` the text takes the color of the chart (`currentColor` in `color` is the
+   inherited one); a CSS-wide keyword such as `inherit` here would void the property and bring
+   back the white text of the dark tooltip. */
 .kc-tooltip--light {
   --kc-tooltip-bg: var(--kc-surface, #ffffff);
-  --kc-tooltip-text: var(--kc-text, inherit);
+  --kc-tooltip-text: var(--kc-text, currentColor);
   border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.1);
 }

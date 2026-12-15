@@ -43,6 +43,8 @@ export interface CalendarDayView {
   /** First / last day of `range`. */
   rangeStart: boolean;
   rangeEnd: boolean;
+  /** Before `min` or after `max`: drawn, but it cannot be picked. */
+  disabled: boolean;
   weekend: boolean;
   dots: CalendarDot[];
   events: CalendarEvent[];
@@ -78,6 +80,9 @@ export interface MonthGridOptions {
   selected?: string;
   /** ISO range drawn as a band (`from` and `to` included), e.g. a period being picked. */
   range?: { from: string; to: string };
+  /** First / last ISO day that can be picked; the days outside are `disabled`. */
+  min?: string;
+  max?: string;
   locale?: string;
   /** Weekday label format: `short` = `lun`, `narrow` = `L`. */
   weekdayFormat?: 'short' | 'narrow';
@@ -96,6 +101,8 @@ export function buildMonthGrid(
   const today = options.today ?? toIso(new Date());
   const selected = options.selected;
   const range = options.range && options.range.from <= options.range.to ? options.range : undefined;
+  const min = isIsoDay(options.min) ? options.min : undefined;
+  const max = isIsoDay(options.max) ? options.max : undefined;
 
   const kindViews: CalendarKindView[] = kinds.map((k) => ({
     ...k,
@@ -138,6 +145,7 @@ export function buildMonthGrid(
         inRange: range !== undefined && iso >= range.from && iso <= range.to,
         rangeStart: range?.from === iso,
         rangeEnd: range?.to === iso,
+        disabled: (min !== undefined && iso < min) || (max !== undefined && iso > max),
         weekend: date.getDay() === 0 || date.getDay() === 6,
         dots,
         events: dayEvents,
@@ -178,6 +186,28 @@ export function weekdayLabels(
   return Array.from({ length: 7 }, (_, i) =>
     formatter.format(new Date(2023, 0, 1 + ((weekStartsOn + i) % 7))).replace(/\.$/, ''),
   );
+}
+
+/**
+ * Whether the month before / after `year`/`month` still has a day between `min` and `max`
+ * (ISO days, either may be omitted): the calendar's ‹ › are disabled otherwise.
+ */
+export function monthNavigation(
+  year: number,
+  month: number,
+  bounds: { min?: string; max?: string } = {},
+): { previous: boolean; next: boolean } {
+  const before = shiftMonth(year, month, -1);
+  const after = shiftMonth(year, month, 1);
+  return {
+    previous: !isIsoDay(bounds.min) || toIso(new Date(before.year, before.month, 0)) >= bounds.min!,
+    next: !isIsoDay(bounds.max) || toIso(new Date(after.year, after.month - 1, 1)) <= bounds.max!,
+  };
+}
+
+/** A well-formed ISO day `YYYY-MM-DD`. */
+function isIsoDay(value: string | undefined): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
 /** Moves `year`/`month` by `delta` months (negative allowed). */

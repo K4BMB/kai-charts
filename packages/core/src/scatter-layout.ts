@@ -486,5 +486,6 @@ export function scatterTooltip(
     placement: edgeTooltipPlacement(p.x, layout.width),
     title: p.series,
     rows,
+    index: p.pointIndex,
   };
 }

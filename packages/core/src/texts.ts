@@ -115,6 +115,9 @@ export interface KcTexts {
   nextPeriod: string;
   fromLabel: string;
   toLabel: string;
+  presetToday: string;
+  presetYesterday: string;
+  presetLast7: string;
   presetWeek: string;
   presetFortnight: string;
   presetMonth: string;
@@ -200,6 +203,9 @@ export const KC_TEXTS: KcTexts = {
   nextPeriod: 'Período siguiente',
   fromLabel: 'Desde',
   toLabel: 'Hasta',
+  presetToday: 'Hoy',
+  presetYesterday: 'Ayer',
+  presetLast7: 'Últimos 7 días',
   presetWeek: 'Semana',
   presetFortnight: 'Quincena',
   presetMonth: 'Mes',

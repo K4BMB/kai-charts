@@ -40,13 +40,27 @@ export interface TooltipState {
   placement: 'top' | 'right' | 'left';
   title: string;
   rows: TooltipRow[];
+  /**
+   * What the tooltip describes, as an index into the chart's input: the category (bars, lines,
+   * annotation flags, heatmap column), the step (waterfall, funnel), the item (ring), the point
+   * in its series (scatter), the datum in `data` or the marker in `markers` (maps).
+   */
+  index?: number;
+}
+
+/** What `tooltipRows` receives: the title, the library's rows and the index (`TooltipState.index`). */
+export interface TooltipRowsContext {
+  title: string;
+  rows: TooltipRow[];
+  index?: number;
 }
 
 /**
  * Consumer hook over the rows of a tooltip (`tooltipRows` input): returns the rows to show, in
- * the library's own look (`Nombre = valor`). Spread `context.rows` to add to them.
+ * the library's own look (`Nombre = valor`). Spread `context.rows` to add to them; `context.index`
+ * says which category, step, item or point it is (two categories may share a title).
  */
-export type TooltipRowsFn = (context: { title: string; rows: TooltipRow[] }) => TooltipRow[];
+export type TooltipRowsFn = (context: TooltipRowsContext) => TooltipRow[];
 
 /** Consumer text of a legend item (`legendFormat` input): `Masivo · 99 %`. */
 export type LegendFormatFn = (item: LegendItem, index: number) => string;
@@ -54,7 +68,7 @@ export type LegendFormatFn = (item: LegendItem, index: number) => string;
 /** `state` with its rows replaced by `fn`, when there is one. Never returns `undefined` rows. */
 export function applyTooltipRows(state: TooltipState, fn: TooltipRowsFn | undefined): TooltipState {
   if (!fn) return state;
-  const rows = fn({ title: state.title, rows: state.rows });
+  const rows = fn({ title: state.title, rows: state.rows, index: state.index });
   return { ...state, rows: Array.isArray(rows) ? rows : state.rows };
 }
 
@@ -140,6 +154,7 @@ export function barTooltip(
       placement: end > layout.width * 0.7 ? 'left' : 'right',
       title: bar.category,
       rows,
+      index: bar.categoryIndex,
     };
   }
   // Near the left and right edges (first and last categories, e.g. a partial «today») the bubble
@@ -147,7 +162,7 @@ export function barTooltip(
   const center = bar.x + bar.w / 2;
   const placement = edgeTooltipPlacement(center, layout.width);
   const x = placement === 'top' ? center : placement === 'left' ? bar.x : bar.x + bar.w;
-  return { x, y: bar.y, placement, title: bar.category, rows };
+  return { x, y: bar.y, placement, title: bar.category, rows, index: bar.categoryIndex };
 }
 
 /**
@@ -179,6 +194,7 @@ export function categoryTooltip(
     placement: width === undefined ? 'top' : edgeTooltipPlacement(x, width),
     title,
     rows: categoryRows(series, categoryIndex, activeSeriesIndex, format),
+    index: categoryIndex,
   };
 }
 

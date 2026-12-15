@@ -64,6 +64,12 @@
   height: 16px;
 }
 
+/* `min` / `max`: a month without any day inside cannot be reached. */
+.kc-calendar__nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .kc-calendar__grid {
   width: 100%;
   border-collapse: collapse;
@@ -118,6 +124,15 @@
 
 .kc-calendar__day--outside {
   color: var(--kc-muted, color-mix(in srgb, currentColor 45%, transparent));
+}
+
+/* `min` / `max`: drawn faint and struck through (not only by color), never picked. */
+.kc-calendar__day--disabled,
+.kc-calendar__day--disabled:hover {
+  background: none;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 40%, transparent));
+  text-decoration: line-through;
+  cursor: not-allowed;
 }
 
 .kc-calendar__number {

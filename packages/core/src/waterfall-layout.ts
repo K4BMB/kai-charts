@@ -1,4 +1,4 @@
-import type { TooltipRow } from './bar-chart.js';
+import type { TooltipRow, TooltipState } from './bar-chart.js';
 import { barPath, type AxisTick, type Line, type Rect, type ValueLabel } from './bar-layout.js';
 import { seriesColor } from './palette.js';
 import { niceDomain, scaleLinear } from './scale.js';
@@ -7,11 +7,18 @@ import {
   clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
+  measureLabel,
   round2,
+  splitLines,
+  truncateAtWord,
   truncateLabel,
+  visibleTickIndexes,
 } from './text.js';
 import { SIGN_COLORS, clamp } from './tone.js';
 import type { ChartValue, ValueFormatter } from './types.js';
+
+/** `vertical`: steps as columns (default); `horizontal`: steps as rows, for long step names. */
+export type WaterfallOrientation = 'vertical' | 'horizontal';
 
 /** Colors of a waterfall: steps that go up, steps that go down and total bars. */
 export interface WaterfallColors {
@@ -39,6 +46,11 @@ export interface WaterfallLayoutOptions {
   /** Label of the running total in tooltips and aria labels (default `Acumulado`). */
   cumulativeText?: string;
   fontSize?: number;
+  /**
+   * `horizontal`: one row per step from top to bottom, values along x and the full step names at
+   * the left (in two lines when the row is ≥ 2.4 × the font size). Give it ~32 px per step.
+   */
+  orientation?: WaterfallOrientation;
 }
 
 /** `zero`: an intermediate step of exactly 0 (also `-0`), drawn as a neutral line. */
@@ -84,6 +96,8 @@ export interface WaterfallLayout {
   valueLabels: ValueLabel[];
   /** `sin dato` labels of missing steps. */
   missingLabels: ValueLabel[];
+  /** Present (`true`) only for `orientation: 'horizontal'`. */
+  horizontal?: true;
 }
 
 const PAD = 10;
@@ -105,18 +119,28 @@ export const WATERFALL_COLORS: Required<WaterfallColors> = {
  * assumed and a missing total is never computed from the others.
  */
 export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayout {
-  const fontSize = o.fontSize ?? 12;
+  return o.orientation === 'horizontal' ? horizontalWaterfall(o) : verticalWaterfall(o);
+}
+
+/** A step in domain units: where its bar starts and ends and the running total after it. */
+interface WaterfallLevel {
+  index: number;
+  category: string;
+  kind: WaterfallStepKind;
+  value: number | null;
+  from: number;
+  to: number;
+  cumulative: number | null;
+}
+
+/** Running levels of the steps, their labels and the value domain (both orientations). */
+function waterfallLevels(o: WaterfallLayoutOptions) {
   const { categories, format } = o;
   const count = categories.length;
-  const showValues = o.showValues ?? true;
-  const colors = { ...WATERFALL_COLORS, ...o.colors };
   const missingText = o.missingText ?? 'sin dato';
-  const cumulativeName = o.cumulativeText ?? 'Acumulado';
   const totals = new Set(
     (o.totalIndexes ?? (count > 1 ? [0, count - 1] : [0])).filter((i) => i >= 0 && i < count),
   );
-
-  // 1. Running levels (domain units).
   let running = 0;
   let started = false;
   const levels = categories.map((category, index) => {
@@ -164,8 +188,6 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
   const texts = levels.map((l) =>
     l.value === null ? missingText : l.kind === 'total' ? format(l.value) : signed(l.value),
   );
-
-  // 2. Domain, margins and scales.
   let min = 0;
   let max = 0;
   let integer = true;
@@ -175,6 +197,19 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
     max = Math.max(max, l.from, l.to);
     if (!Number.isInteger(l.value)) integer = false;
   }
+  return { levels: levels as WaterfallLevel[], texts, min, max, integer, missingText };
+}
+
+function verticalWaterfall(o: WaterfallLayoutOptions): WaterfallLayout {
+  const fontSize = o.fontSize ?? 12;
+  const { categories, format } = o;
+  const count = categories.length;
+  const showValues = o.showValues ?? true;
+  const colors = { ...WATERFALL_COLORS, ...o.colors };
+  const cumulativeName = o.cumulativeText ?? 'Acumulado';
+  const { levels, texts, min, max, integer, missingText } = waterfallLevels(o);
+
+  // 2. Domain, margins and scales.
   const tickCount = clamp(Math.round(o.height / 60), 2, 8);
   const domain = niceDomain(min, max, tickCount, integer);
   const tickLabels = domain.ticks.map(o.axisFormat ?? format);
@@ -362,6 +397,229 @@ export function computeWaterfallLayout(o: WaterfallLayoutOptions): WaterfallLayo
     axisLine: { key: 'axis', x1: plot.x, y1: zero, x2: round2(plot.x + plot.w), y2: zero },
     valueLabels,
     missingLabels,
+  };
+}
+
+/**
+ * Horizontal waterfall: one row per step from top to bottom, values along x (axis at the bottom),
+ * the step names at the left in up to two lines (never rotated), vertical connectors at the
+ * running total between consecutive rows and every value at the right end of its bar.
+ */
+function horizontalWaterfall(o: WaterfallLayoutOptions): WaterfallLayout {
+  const fontSize = o.fontSize ?? 12;
+  const { categories } = o;
+  const count = categories.length;
+  const showValues = o.showValues ?? true;
+  const colors = { ...WATERFALL_COLORS, ...o.colors };
+  const cumulativeName = o.cumulativeText ?? 'Acumulado';
+  const { levels, texts, min, max, integer, missingText } = waterfallLevels(o);
+  const widest = (labels: readonly string[]) =>
+    labels.reduce((w, label) => Math.max(w, estimateTextWidth(label, fontSize)), 0);
+
+  // Domain and margins: names at the left, value axis at the bottom, values at the right.
+  const tickCount = clamp(Math.round(o.width / 110), 2, 8);
+  const domain = niceDomain(min, max, tickCount, integer);
+  const tickLabels = domain.ticks.map(o.axisFormat ?? o.format);
+  const rightTexts = [
+    ...(showValues ? texts : []),
+    ...(levels.some((l) => l.kind === 'missing') ? [missingText] : []),
+  ];
+  const right = PAD + (rightTexts.length ? widest(rightTexts) + 4 : 0);
+  const bottom = fontSize + TICK_GAP + PAD;
+  // Names: whole on one line, else in two balanced lines when the row is tall enough, else cut
+  // at a word (measured like the vertical waterfall's split names: `measureLabel`).
+  const measured = (labels: readonly string[]) =>
+    labels.reduce((w, label) => Math.max(w, measureLabel(label, fontSize)), 0);
+  const room = Math.min(measured(categories), o.width * 0.35);
+  const bandGuess = (o.height - PAD - bottom) / Math.max(1, count);
+  const names = categories.map((c) => {
+    if (measureLabel(c, fontSize) <= room) return [c];
+    const lines = bandGuess >= fontSize * 2.4 ? splitLines(c, room, fontSize, 2) : null;
+    return lines ?? [truncateAtWord(c, room, fontSize)];
+  });
+  const labelSpace = Math.min(room, measured(names.flat()));
+  const plot: Rect = {
+    x: labelSpace + TICK_GAP + 2,
+    y: PAD,
+    w: Math.max(1, o.width - labelSpace - TICK_GAP - 2 - right),
+    h: Math.max(1, o.height - PAD - bottom),
+  };
+  const toX = scaleLinear(domain.min, domain.max, plot.x, plot.x + plot.w);
+  const band = plot.h / Math.max(1, count);
+  const thickness = Math.max(1, band * BAND_FILL);
+
+  const steps: WaterfallStepView[] = [];
+  const valueLabels: ValueLabel[] = [];
+  const missingLabels: ValueLabel[] = [];
+  for (const l of levels) {
+    const center = plot.y + l.index * band + band / 2;
+    const y = round2(center - thickness / 2);
+    const key = `s${l.index}`;
+    const valueText = texts[l.index];
+    const cumulativeText = l.cumulative === null ? missingText : o.format(l.cumulative);
+    if (l.kind === 'missing') {
+      const level = round2(toX(l.from));
+      steps.push({
+        key,
+        index: l.index,
+        category: l.category,
+        kind: 'missing',
+        value: null,
+        cumulative: l.cumulative,
+        valueText,
+        cumulativeText,
+        x: level,
+        y,
+        w: 0,
+        h: 0,
+        d: '',
+        color: 'transparent',
+        ariaLabel: `${l.category}: ${missingText}`,
+      });
+      missingLabels.push({
+        key,
+        x: round2(level + 4),
+        y: round2(center),
+        anchor: 'start',
+        text: missingText,
+      });
+      continue;
+    }
+    const x0 = toX(Math.min(l.from, l.to));
+    const x1 = toX(Math.max(l.from, l.to));
+    // A zero step is a thin neutral line (total color) at the running level.
+    const rect: Rect =
+      l.kind === 'zero'
+        ? { x: round2(x0 - ZERO_LINE / 2), y, w: ZERO_LINE, h: round2(thickness) }
+        : { x: round2(x0), y, w: round2(Math.max(1, x1 - x0)), h: round2(thickness) };
+    steps.push({
+      key,
+      index: l.index,
+      category: l.category,
+      kind: l.kind,
+      value: l.value,
+      cumulative: l.cumulative,
+      valueText,
+      cumulativeText,
+      ...rect,
+      d: barPath(rect, 0, 'right'),
+      color: l.kind === 'zero' ? colors.total : colors[l.kind as 'up' | 'down' | 'total'],
+      ariaLabel:
+        l.kind === 'total'
+          ? `${l.category}: ${valueText}`
+          : `${l.category}: ${valueText} (${cumulativeName.toLowerCase()} ${cumulativeText})`,
+    });
+    if (showValues) {
+      valueLabels.push({
+        key,
+        x: round2(rect.x + rect.w + 4),
+        y: round2(center),
+        anchor: 'start',
+        text: valueText,
+      });
+    }
+  }
+  const connectors: WaterfallConnector[] = [];
+  let previous: WaterfallStepView | undefined;
+  for (const step of steps) {
+    if (step.kind === 'missing') continue;
+    if (previous) {
+      const level = round2(toX(previous.cumulative!));
+      connectors.push({
+        key: `c${previous.index}-${step.index}`,
+        x1: level,
+        y1: round2(previous.y + previous.h),
+        x2: level,
+        y2: step.y,
+        gap: step.index - previous.index > 1,
+      });
+    }
+    previous = step;
+  }
+
+  // Axes: value ticks at the bottom (thinned when they would overlap), names at the left.
+  const gridLines: Line[] = [];
+  const tickSpacing =
+    domain.ticks.length > 1 ? Math.abs(toX(domain.ticks[1]) - toX(domain.ticks[0])) : 0;
+  const shownTicks = new Set(
+    visibleTickIndexes(domain.ticks.length, tickSpacing, widest(tickLabels)),
+  );
+  const valueTicks: AxisTick[] = [];
+  domain.ticks.forEach((tick, i) => {
+    const x = round2(toX(tick));
+    gridLines.push({ key: `g${i}`, x1: x, y1: plot.y, x2: x, y2: round2(plot.y + plot.h) });
+    if (!shownTicks.has(i)) return;
+    valueTicks.push({
+      key: `v${i}`,
+      x,
+      y: round2(plot.y + plot.h + TICK_GAP + fontSize / 2),
+      anchor: 'middle',
+      label: tickLabels[i],
+      title: tickLabels[i],
+    });
+  });
+  const shownRows = new Set(visibleTickIndexes(count, band, fontSize));
+  const categoryTicks: AxisTick[] = [];
+  categories.forEach((category, i) => {
+    if (!shownRows.has(i)) return;
+    const lines = names[i];
+    categoryTicks.push({
+      key: `c${i}`,
+      x: round2(plot.x - TICK_GAP),
+      y: round2(plot.y + i * band + band / 2),
+      anchor: 'end',
+      label: lines.join(' '),
+      ...(lines.length > 1 ? { lines } : {}),
+      title: category,
+    });
+  });
+  const zero = round2(toX(0));
+  return {
+    width: o.width,
+    height: o.height,
+    plot,
+    steps,
+    connectors,
+    gridLines,
+    valueTicks,
+    categoryTicks,
+    axisLine: { key: 'axis', x1: zero, y1: plot.y, x2: zero, y2: round2(plot.y + plot.h) },
+    valueLabels,
+    missingLabels,
+    horizontal: true,
+  };
+}
+
+/**
+ * Tooltip of a step, in both orientations: above the bar (vertical) or at its end (horizontal,
+ * opening to the left past 70 % of the width); a step without data anchors at its `sin dato`.
+ */
+export function waterfallTooltip(
+  layout: WaterfallLayout,
+  step: WaterfallStepView,
+  valueName = 'Valor',
+  cumulativeName = 'Acumulado',
+): TooltipState {
+  const missing = layout.missingLabels.find((m) => m.key === step.key);
+  let x: number;
+  let y: number;
+  if (step.kind === 'missing' && missing) {
+    x = missing.x;
+    y = missing.y;
+  } else if (layout.horizontal) {
+    x = round2(step.x + step.w);
+    y = round2(step.y + step.h / 2);
+  } else {
+    x = round2(step.x + step.w / 2);
+    y = step.y;
+  }
+  return {
+    x,
+    y,
+    placement: layout.horizontal ? (x > layout.width * 0.7 ? 'left' : 'right') : 'top',
+    title: step.category,
+    rows: waterfallTooltipRows(step, valueName, cumulativeName),
+    index: step.index,
   };
 }
 
