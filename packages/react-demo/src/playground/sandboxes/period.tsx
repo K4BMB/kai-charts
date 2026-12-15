@@ -217,8 +217,11 @@ export function PeriodSandbox() {
           />
           <div className="period-preview">
             <p className="period-preview__title">
-              Lo que filtra el período: <strong>{preview.trips} viajes</strong> ·{' '}
-              <strong>{KM.format(preview.km)} km</strong> (km por {preview.bucket})
+              Lo que filtra el período:{' '}
+              <strong>
+                {preview.trips} {preview.trips === 1 ? 'viaje' : 'viajes'}
+              </strong>{' '}
+              · <strong>{KM.format(preview.km)} km</strong> (km por {preview.bucket})
             </p>
             <BarChart
               categories={preview.categories}

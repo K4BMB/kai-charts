@@ -37,13 +37,20 @@ export function App() {
           <p>Gráficos SVG para React 18+ · sin dependencias · colores por tokens CSS</p>
         </div>
         <nav className="nav" aria-label="Secciones">
-          <a href="#/" className={route.name === 'showcase' ? 'active' : undefined}>
+          <a
+            href="#/vitrina/indicadores"
+            className={route.name === 'showcase' ? 'active' : undefined}
+          >
             Vitrina
           </a>
           <a href="#/playground" className={route.name === 'playground' ? 'active' : undefined}>
             Playground
           </a>
           <a href="../angular/">Demo Angular</a>
+          {/* This demo: its own Vitrina, marked as the current demo (not the filled active pill). */}
+          <a href="#/vitrina/indicadores" className="current" aria-current="true">
+            Demo React
+          </a>
           <a href="https://github.com/K4BMB/kai-charts" target="_blank" rel="noopener">
             GitHub
           </a>
@@ -91,7 +98,7 @@ export function App() {
       {route.name === 'playground' ? (
         <Playground chart={route.chart} />
       ) : (
-        <Showcase loading={loading} empty={empty} showTable={showTable} />
+        <Showcase page={route.page} loading={loading} empty={empty} showTable={showTable} />
       )}
     </div>
   );

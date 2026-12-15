@@ -1,60 +1,125 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import {
+  Router,
+  provideRouter,
+  withComponentInputBinding,
+  withHashLocation,
+} from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
 import { routes } from './app.routes';
 import { Playground } from './playground/playground';
-import { Showcase } from './showcase/showcase';
+import { SHOWCASE_PAGES } from './showcase/pages';
+
+/** The real routes, configured as in app.config.ts. */
+const ROUTER = provideRouter(routes, withHashLocation(), withComponentInputBinding());
+
+/** Opens the Vitrina at `url` through the real routes; `go` navigates the same instance. */
+async function openShowcase(url = '/vitrina/indicadores') {
+  TestBed.configureTestingModule({ providers: [ROUTER] });
+  const harness = await RouterTestingHarness.create(url);
+  await harness.fixture.whenStable();
+  const compiled = harness.fixture.nativeElement as HTMLElement;
+  const router = TestBed.inject(Router);
+  const go = async (path: string) => {
+    if (router.url !== path) await harness.navigateByUrl(path);
+    await harness.fixture.whenStable();
+  };
+  /** Visits every page in order and stacks a copy of its cards in one element. */
+  const everyPage = async () => {
+    const all = document.createElement('div');
+    for (const { id } of SHOWCASE_PAGES) {
+      await go(`/vitrina/${id}`);
+      all.append(compiled.querySelector('.block__cards')!.cloneNode(true));
+    }
+    return all;
+  };
+  return { harness, compiled, router, go, everyPage };
+}
+
+/** Card titles in order; the KPI grid (no title of its own) counts as «Indicadores». */
+function cardTitles(root: ParentNode): string[] {
+  return Array.from(root.querySelectorAll('.kpis, section.card > h2')).map((el) =>
+    el.classList.contains('kpis') ? 'Indicadores' : (el.textContent?.trim() ?? ''),
+  );
+}
+
+/** The first card with this title. */
+function card(root: ParentNode, title: string): HTMLElement {
+  const heading = Array.from(root.querySelectorAll('section.card > h2')).find(
+    (h) => h.textContent?.trim() === title,
+  );
+  if (!heading) throw new Error(`No card «${title}»`);
+  return heading.parentElement!;
+}
+
+const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [ROUTER],
     }).compileComponents();
   });
 
-  it('renders the header with both sections', async () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('renders the header with both sections and both demos', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('kai-charts');
-    expect(compiled.querySelectorAll('nav a')).toHaveLength(4);
+    expect(compiled.querySelectorAll('nav a')).toHaveLength(5);
+  });
+
+  it('shows «Demo Angular» as the current demo and «Demo React» as a link', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/vitrina/mapas');
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const links = Array.from(compiled.querySelectorAll<HTMLAnchorElement>('.nav a'));
+    expect(links.map((a) => text(a))).toEqual([
+      'Vitrina',
+      'Playground',
+      'Demo Angular',
+      'Demo React',
+      'GitHub',
+    ]);
+    const [vitrina, playground, angular, react] = links;
+    expect(angular.getAttribute('aria-current')).toBe('true');
+    expect(angular.classList).toContain('current');
+    expect(angular.classList).not.toContain('active');
+    expect(angular.getAttribute('href')).toBe('#/vitrina/indicadores');
+    expect(react.getAttribute('href')).toBe('../react/');
+    expect(react.hasAttribute('aria-current')).toBe(false);
+    expect(compiled.querySelectorAll('.nav [aria-current]')).toHaveLength(1);
+    // Vitrina is active on every page of the Vitrina, Playground is not.
+    expect(vitrina.classList).toContain('active');
+    expect(playground.classList).not.toContain('active');
   });
 });
 
 describe('Showcase', () => {
-  it('renders every showcase chart inside the fifteen blocks', async () => {
-    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
-    const fixture = TestBed.createComponent(Showcase);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const titles = Array.from(compiled.querySelectorAll('.block__title')).map((t) =>
-      t.textContent?.trim(),
-    );
-    expect(titles).toEqual([
-      'Indicadores',
-      'Mapa',
-      'Barras y líneas',
-      'Listas y anillos',
-      'Procesos',
-      'Reportes',
-      'Lectura confiable',
-      'Al corte y contra la meta',
-      'Explicar el número',
-      'Tu estilo, sin CSS propio',
-      'Tablas en el teléfono y en Excel',
-      'Temas',
-      'Medidor',
-      'Matriz',
-      'Fechas, pasos y detalle',
-    ]);
+  beforeEach(() => {
+    // jsdom does not scroll: a page change calls `window.scrollTo({ top: 0 })`.
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('renders every showcase chart across the twelve pages', async () => {
+    const { everyPage } = await openShowcase();
+    const compiled = await everyPage();
+    expect(cardTitles(compiled)).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(11);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-kpi-card.kc-kpi--compact.kc-kpi--truncate')).toHaveLength(
       3,
     );
-    // The arrival map (Mapa) and the catalog map (Lectura confiable).
+    // «Mapas»: the arrival map, the catalog map and the map with bins.
     expect(compiled.querySelectorAll('kc-venezuela-map')).toHaveLength(3);
     const arrivalMap = compiled.querySelectorAll('kc-venezuela-map')[0];
     expect(compiled.querySelectorAll('kc-state-map')).toHaveLength(1);
@@ -106,7 +171,11 @@ describe('Showcase', () => {
       compiled.querySelector('kc-gauge-chart [data-kc-part="band-label"]')?.textContent?.trim(),
     ).toBe('Aceptable');
     expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(1);
-    expect(compiled.querySelector('kc-ring-chart .kc-trend')?.textContent?.trim()).toBe('+3,8%');
+    expect(
+      card(compiled, 'Atención nacional')
+        .querySelector('kc-ring-chart .kc-trend')
+        ?.textContent?.trim(),
+    ).toBe('+3,8%');
     expect(compiled.querySelectorAll('kc-month-calendar')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
     expect(
@@ -118,9 +187,9 @@ describe('Showcase', () => {
       compiled.querySelector('kc-ranking-table th[aria-sort="descending"]')?.textContent?.trim(),
     ).toBe('Trámites▾');
     // Report card: November 2026 (12 trips, complete revenue).
-    expect(compiled.querySelector('kc-period-picker .kc-period__label')?.textContent?.trim()).toBe(
-      'Nov 2026',
-    );
+    expect(
+      compiled.querySelector('.report kc-period-picker .kc-period__label')?.textContent?.trim(),
+    ).toBe('Nov 2026');
     expect(compiled.querySelectorAll('.report kc-waterfall-chart .kc-waterfall__bar')).toHaveLength(
       5,
     );
@@ -132,17 +201,18 @@ describe('Showcase', () => {
     ).toBe('1–10 de 12');
     // Reliable reading: end labels with name and value, a zero step (twice: card and phone),
     // the dictionary with a wrapped column and the catalog map counting its grey states.
-    const endLabels = Array.from(compiled.querySelectorAll('kc-line-chart text.kc-value'))
-      .map((t) => t.textContent?.trim())
-      .filter((t) => t?.includes(' · '));
-    expect(endLabels.slice(0, 3)).toEqual([
+    const endLabels = (root: ParentNode) =>
+      Array.from(root.querySelectorAll('kc-line-chart text.kc-value'))
+        .map((t) => t.textContent?.trim())
+        .filter((t) => t?.includes(' · '));
+    expect(endLabels(card(compiled, 'Valores finales que no se pisan')).slice(0, 3)).toEqual([
       'Registrados · 963',
       'Llegados · 926',
       'Incorporados · 811',
     ]);
     // 0.16: the 13 px card and both `endLabel="auto"` charts (600 px wide in jsdom, so the names
     // fit) write them too.
-    expect(endLabels).toHaveLength(12);
+    expect(endLabels(compiled)).toHaveLength(12);
     expect(compiled.querySelectorAll('.kc-waterfall__bar--zero')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table.kc-data-table--wrap')).toHaveLength(6);
@@ -216,9 +286,10 @@ describe('Showcase', () => {
     expect(catalogMap.querySelector('.kc-map__legend-empty')?.textContent?.trim()).toBe(
       'Sin datos: 19 de 26',
     );
-    // 0.21 «Fechas, pasos y detalle»: shortcuts and bounds, horizontal waterfall, tooltip index.
-    const dates = compiled.querySelectorAll<HTMLElement>('.block')[14];
-    const recent = dates.querySelector('kc-period-picker')!;
+    // 0.21: shortcuts and bounds («fechas»), horizontal waterfall («procesos»), tooltip index
+    // («lineas»).
+    const recentCard = card(compiled, 'Hoy, ayer y un atajo propio');
+    const recent = recentCard.querySelector('kc-period-picker')!;
     expect(
       Array.from(recent.querySelectorAll('.kc-period__chip')).map((c) => c.textContent?.trim()),
     ).toEqual(['Hoy', 'Ayer', 'Últimos 7 días', 'Mes', 'Toda la jornada', 'Personalizado']);
@@ -228,18 +299,20 @@ describe('Showcase', () => {
       recent.querySelectorAll<HTMLButtonElement>('.kc-period__step'),
     );
     expect([previous.disabled, next.disabled]).toEqual([false, true]);
-    expect(dates.querySelector('.period-preview kc-bar-chart')).not.toBeNull();
-    const time = dates.querySelector('kc-waterfall-chart')!;
+    expect(recentCard.querySelector('.period-preview kc-bar-chart')).not.toBeNull();
+    const time = card(compiled, 'Cómo se suma el tiempo').querySelector('kc-waterfall-chart')!;
     expect(time.querySelectorAll('.kc-waterfall__bar')).toHaveLength(13);
     expect(time.querySelector('text.kc-tick[transform]')).toBeNull();
-    expect(dates.querySelectorAll('kc-line-chart circle.kc-point')).toHaveLength(10);
+    expect(
+      card(compiled, 'Dos lunes en la misma línea').querySelectorAll(
+        'kc-line-chart circle.kc-point',
+      ),
+    ).toHaveLength(10);
   });
 
   it('filters the report card by the selected period', async () => {
-    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
-    const fixture = TestBed.createComponent(Showcase);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
+    const { harness, compiled } = await openShowcase('/vitrina/reporte');
+    const fixture = harness.fixture;
     const label = () =>
       compiled.querySelector('kc-period-picker .kc-period__label')?.textContent?.trim();
     const [prev, next] = Array.from(
@@ -268,10 +341,8 @@ describe('Showcase', () => {
   });
 
   it('controls the table sort and the calendar month from the host', async () => {
-    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
-    const fixture = TestBed.createComponent(Showcase);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
+    const { harness, compiled, go } = await openShowcase('/vitrina/listas');
+    const fixture = harness.fixture;
     const labels = () =>
       Array.from(compiled.querySelectorAll('kc-ranking-table .kc-ranking-table__label')).map((l) =>
         l.textContent?.trim(),
@@ -282,6 +353,7 @@ describe('Showcase', () => {
     expect(labels()[0]).toBe('Dtto. Capital');
     expect(compiled.querySelector('kc-ranking-table th[aria-sort="ascending"]')).not.toBeNull();
 
+    await go('/vitrina/fechas');
     const title = () =>
       compiled.querySelector('kc-month-calendar .kc-calendar__title')?.textContent?.trim();
     const [prev, next] = Array.from(
@@ -295,19 +367,21 @@ describe('Showcase', () => {
     prev.click();
     await fixture.whenStable();
     expect(title()).toBe('septiembre de 2026');
+
+    // The host keeps both states: back on «Listas y rankings» the table is still ascending.
+    await go('/vitrina/listas');
+    expect(labels()[0]).toBe('Dtto. Capital');
+    await go('/vitrina/fechas');
+    expect(title()).toBe('septiembre de 2026');
   });
 
   it('applies the loading and empty switches to every chart', async () => {
-    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
-    const fixture = TestBed.createComponent(Showcase);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const [loading, empty] = Array.from(
-      compiled.querySelectorAll<HTMLInputElement>('.controls input'),
-    );
+    const { harness, compiled: page, everyPage } = await openShowcase();
+    const [loading, empty] = Array.from(page.querySelectorAll<HTMLInputElement>('.controls input'));
 
     empty.click();
-    await fixture.whenStable();
+    await harness.fixture.whenStable();
+    let compiled = await everyPage();
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(11);
@@ -325,7 +399,8 @@ describe('Showcase', () => {
     expect(compiled.querySelector('kc-venezuela-map .kc-map__legend')).toBeNull();
 
     loading.click();
-    await fixture.whenStable();
+    await harness.fixture.whenStable();
+    compiled = await everyPage();
     expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(11);
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(5);
@@ -342,17 +417,152 @@ describe('Showcase', () => {
   });
 
   it('reports cellClick of the balance matrix in the footer', async () => {
-    await TestBed.configureTestingModule({ imports: [Showcase] }).compileComponents();
-    const fixture = TestBed.createComponent(Showcase);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
+    const { harness, compiled } = await openShowcase('/vitrina/matriz');
     compiled
       .querySelector<HTMLButtonElement>('kc-heatmap .kc-heatmap__cell[data-row="3"][data-col="1"]')!
       .click();
-    await fixture.whenStable();
+    await harness.fixture.whenStable();
     expect(compiled.querySelector('footer.status')?.textContent?.replace(/\s+/g, ' ')).toContain(
       'Último clic: Estación 4 · 8 dic · Cuadre = Descuadre',
     );
+  });
+});
+
+describe('Vitrina pages', () => {
+  beforeEach(() => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lists the twelve pages in order with their counts and marks the current one', async () => {
+    const { compiled } = await openShowcase();
+    const menu = compiled.querySelector('nav.pages')!;
+    expect(menu.getAttribute('aria-label')).toBe('Páginas de la vitrina');
+    // Right after the global toggles, before <main>.
+    expect(menu.previousElementSibling?.classList).toContain('controls');
+    expect(menu.nextElementSibling?.tagName).toBe('MAIN');
+    const links = Array.from(menu.querySelectorAll<HTMLAnchorElement>('a.pages__link'));
+    expect(links.map((a) => text(a))).toEqual(
+      SHOWCASE_PAGES.map((p) => `${p.title} ${p.cards.length}`),
+    );
+    expect(links.map((a) => a.querySelector('.pages__count')?.textContent?.trim())).toEqual(
+      SHOWCASE_PAGES.map((p) => String(p.cards.length)),
+    );
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      SHOWCASE_PAGES.map((p) => `#/vitrina/${p.id}`),
+    );
+    const current = menu.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toBe(links[0]);
+    expect(menu.querySelectorAll('.pages__link--active')).toHaveLength(1);
+    expect(links[0].classList).toContain('pages__link--active');
+  });
+
+  it('shows the title, the lead and exactly the cards of every page, in order', async () => {
+    const { compiled, go } = await openShowcase();
+    for (const page of SHOWCASE_PAGES) {
+      await go(`/vitrina/${page.id}`);
+      const main = compiled.querySelector('main')!;
+      expect(text(main.querySelector('h2.block__title'))).toBe(page.title);
+      expect(text(main.querySelector('p.block__lead'))).toBe(
+        `Componentes: ${page.components.join(' · ')}`,
+      );
+      expect(
+        Array.from(main.querySelectorAll('.block__lead code')).map((c) => c.textContent?.trim()),
+      ).toEqual([...page.components]);
+      expect(cardTitles(main)).toEqual([...page.cards]);
+      const active = compiled.querySelectorAll('nav.pages [aria-current="page"]');
+      expect(active).toHaveLength(1);
+      expect(active[0].getAttribute('href')).toBe(`#/vitrina/${page.id}`);
+    }
+  });
+
+  it('spreads the sixty cards over the pages without dropping or repeating one', async () => {
+    const { compiled, go } = await openShowcase();
+    const seen: string[] = [];
+    const titles: string[] = [];
+    for (const page of SHOWCASE_PAGES) {
+      await go(`/vitrina/${page.id}`);
+      const cards = cardTitles(compiled.querySelector('main')!);
+      seen.push(...cards.map((title) => `${page.id} · ${title}`));
+      titles.push(...cards);
+    }
+    expect(seen).toHaveLength(60);
+    expect(new Set(seen).size).toBe(60);
+    expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
+    // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
+    const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);
+    expect(repeated).toEqual(['Ciudadanos atendidos por estado']);
+  });
+
+  it('opens «indicadores» for #/, #/vitrina and an unknown page; pages the ends', async () => {
+    const { compiled, router, go } = await openShowcase('/');
+    const pager = () => compiled.querySelector('nav.pager')!;
+    expect(router.url).toBe('/vitrina/indicadores');
+    expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
+    expect(pager().getAttribute('aria-label')).toBe('Anterior y siguiente');
+    expect(text(pager().querySelector('.pager__position'))).toBe('1 de 12');
+    expect(pager().querySelector('.pager__prev')).toBeNull();
+    expect(pager().querySelectorAll('.pager__spacer')).toHaveLength(1);
+    const next = pager().querySelector('.pager__next')!;
+    expect(text(next)).toBe('Mapas ›');
+    expect(next.getAttribute('href')).toBe('#/vitrina/mapas');
+    expect(next.getAttribute('rel')).toBe('next');
+
+    await go('/vitrina/nada');
+    expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
+    expect(text(pager().querySelector('.pager__position'))).toBe('1 de 12');
+    expect(pager().querySelector('.pager__prev')).toBeNull();
+    expect(text(compiled.querySelector('nav.pages [aria-current="page"]'))).toBe('Indicadores 3');
+
+    await go('/vitrina/mapas');
+    expect(text(pager().querySelector('.pager__position'))).toBe('2 de 12');
+    const prev = pager().querySelector('.pager__prev')!;
+    expect(text(prev)).toBe('‹ Indicadores');
+    expect(prev.getAttribute('href')).toBe('#/vitrina/indicadores');
+    expect(prev.getAttribute('rel')).toBe('prev');
+    expect(text(pager().querySelector('.pager__next'))).toBe('Barras ›');
+
+    await go('/vitrina');
+    expect(router.url).toBe('/vitrina/indicadores');
+    expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
+
+    // Any other route (not the playground) lands there too.
+    await go('/vitrina/barras');
+    await go('/otra/ruta');
+    expect(router.url).toBe('/vitrina/indicadores');
+    expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
+
+    await go('/vitrina/estilo');
+    expect(text(compiled.querySelector('h2.block__title'))).toBe('Temas y textos');
+    expect(text(pager().querySelector('.pager__position'))).toBe('12 de 12');
+    expect(pager().querySelector('.pager__next')).toBeNull();
+    expect(pager().querySelectorAll('.pager__spacer')).toHaveLength(1);
+    expect(text(pager().querySelector('.pager__prev'))).toBe('‹ Reporte completo');
+    // The pager comes after the cards, inside <main>, before the «último evento» footer.
+    expect(pager().parentElement?.tagName).toBe('MAIN');
+    expect(pager().previousElementSibling?.classList).toContain('block');
+    expect(compiled.querySelector('main')?.nextElementSibling?.matches('footer.status')).toBe(true);
+  });
+
+  it('keeps the global toggles and reuses the instance when the page changes', async () => {
+    const { harness, compiled, go } = await openShowcase();
+    const instance = harness.routeDebugElement?.componentInstance;
+    const mirror = () =>
+      Array.from(compiled.querySelectorAll<HTMLInputElement>('.controls input')).find((i) =>
+        i.parentElement?.textContent?.includes('Tabla espejo'),
+      )!;
+    mirror().click();
+    await harness.fixture.whenStable();
+    expect(mirror().checked).toBe(true);
+
+    await go('/vitrina/barras');
+    expect(harness.routeDebugElement?.componentInstance).toBe(instance);
+    expect(mirror().checked).toBe(true);
+    expect(compiled.querySelectorAll('kc-bar-chart kc-chart-table').length).toBeGreaterThan(0);
+    // A new page starts at the top of the window.
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0 });
   });
 });
 

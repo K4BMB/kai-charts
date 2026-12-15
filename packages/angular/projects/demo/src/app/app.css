@@ -58,6 +58,13 @@ h1 {
   color: #fff;
 }
 
+/* The demo being shown: bold and underlined, not the filled pill of Vitrina / Playground. */
+.nav a.current {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .theme {
   display: inline-flex;
   align-items: center;

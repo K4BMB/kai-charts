@@ -18,11 +18,11 @@
           “Toda la jornada”</label
         >
         <label class="field">
-          Desde el día (min)
+          Primer día (min)
           <input type="date" [value]="min()" (input)="min.set(text($event))" />
         </label>
         <label class="field">
-          Hasta el día (max)
+          Último día (max)
           <input type="date" [value]="max()" (input)="max.set(text($event))" />
         </label>
         <label class="field">
@@ -99,7 +99,8 @@
       />
       <div class="period-preview">
         <p class="period-preview__title">
-          Lo que filtra el período: <strong>{{ preview().trips }} viajes</strong> ·
+          Lo que filtra el período:
+          <strong>{{ preview().trips }} {{ preview().trips === 1 ? 'viaje' : 'viajes' }}</strong> ·
           <strong>{{ kmText() }} km</strong> (km por {{ preview().bucket }})
         </p>
         <kc-bar-chart

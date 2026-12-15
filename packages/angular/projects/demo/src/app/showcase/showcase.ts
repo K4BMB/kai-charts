@@ -3,9 +3,13 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
+  input,
   signal,
+  untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   CalendarDayView,
   ChartPointEvent,
@@ -138,6 +142,7 @@ import {
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
 import { SoftThemeSample, ThemeSample } from './theme-sample';
+import { SHOWCASE_PAGES, normalizePage } from './pages';
 
 /** What the footer shows after a click on a bar, a point, a ring, a region, a row or a day. */
 interface LastClick {
@@ -161,6 +166,7 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
 @Component({
   selector: 'app-showcase',
   imports: [
+    RouterLink,
     EnglishTexts,
     ThemeSample,
     SoftThemeSample,
@@ -196,6 +202,22 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Showcase {
+  /**
+   * `:page` of `#/vitrina/:page` (route input binding). The route is the same for every page, so
+   * the router reuses this instance: the toggles and every card state survive a page change.
+   */
+  readonly page = input<string>();
+
+  protected readonly pages = SHOWCASE_PAGES;
+  /** Position of the current page; an unknown or missing `page` shows the first one. */
+  protected readonly index = computed(() => {
+    const id = normalizePage(this.page());
+    return SHOWCASE_PAGES.findIndex((p) => p.id === id);
+  });
+  protected readonly current = computed(() => SHOWCASE_PAGES[this.index()]);
+  protected readonly previous = computed(() => SHOWCASE_PAGES[this.index() - 1] ?? null);
+  protected readonly next = computed(() => SHOWCASE_PAGES[this.index() + 1] ?? null);
+
   protected readonly loading = signal(false);
   protected readonly empty = signal(false);
   protected readonly showTable = signal(false);
@@ -373,6 +395,18 @@ export class Showcase {
   ];
 
   constructor() {
+    // A new page starts at the top, as a new document would (not on the first render).
+    let firstRender = true;
+    effect(() => {
+      this.current();
+      if (firstRender) {
+        firstRender = false;
+        return;
+      }
+      untracked(() => {
+        if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+      });
+    });
     // The map starts grey and fills in by itself shortly after the page shows up: that is the
     // behaviour this component exists for, so the visitor sees it without clicking anything.
     this.autoStartTimer = setTimeout(() => this.simulateArrival(), ARRIVAL_DELAY);

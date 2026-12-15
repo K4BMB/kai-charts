@@ -1,5 +1,5 @@
 import { SoftThemeSample, ThemeSample } from './theme-sample';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   BarChart,
   DataTable,
@@ -121,9 +121,10 @@ import {
   WEEKDAYS_2W,
   kmByPeriod,
 } from './sample-data';
+import { SHOWCASE_PAGES, type ShowcasePageId } from './showcase-pages';
 import './showcase.css';
 
-/** «Fechas, pasos y detalle»: the period card starts on the demo's today. */
+/** «Hoy, ayer y un atajo propio» (page `fechas`): the period card starts on the demo's today. */
 const DATES_PERIOD_START: PeriodValue = { from: DEMO_TODAY, to: DEMO_TODAY };
 const DATES_PRESETS: PeriodPreset[] = ['today', 'yesterday', 'last7', 'month', 'custom'];
 const DATES_SHORTCUTS: PeriodShortcut[] = [JORNADA_SHORTCUT];
@@ -138,6 +139,8 @@ const WEEKDAY_DATE_ROW: TooltipRowsFn = ({ rows, index }) => [
 ];
 
 export interface ShowcaseProps {
+  /** Page of the Vitrina on screen (`#/vitrina/<page>`). */
+  page: ShowcasePageId;
   loading: boolean;
   empty: boolean;
   showTable: boolean;
@@ -272,7 +275,7 @@ const seriesShare = new Map<string, string>(
   ]),
 );
 
-export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
+export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
   /** Trips outside the band, from `onOutsideChange`. */
   const [outsideTrips, setOutsideTrips] = useState<string[]>([]);
@@ -290,7 +293,7 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   // Report card: the period filters the trips; the waterfall bridges the period's result.
   const [reportPeriod, setReportPeriod] = useState<PeriodValue>(REPORT_PERIOD_START);
   const report = useMemo(() => reportFor(reportPeriod), [reportPeriod]);
-  // «Fechas, pasos y detalle»: the picker's value is written back and filters the demo trips.
+  // «Hoy, ayer y un atajo propio»: the picker's value is written back and filters the demo trips.
   const [datesPeriod, setDatesPeriod] = useState<PeriodValue>(DATES_PERIOD_START);
   const datesPreview = useMemo(() => kmByPeriod(datesPeriod), [datesPeriod]);
 
@@ -365,6 +368,8 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
     setLastEvent({ label: step.label, source: 'Etapas', value: step.value ?? 'sin dato' });
   const onStepClick = (step: WaterfallStepEvent) =>
     setLastEvent({ label: step.category, source: 'Resultado', value: step.value ?? 'sin dato' });
+  const onTimeStepClick = (step: WaterfallStepEvent) =>
+    setLastEvent({ label: step.category, source: 'Minutos', value: step.value ?? 'sin dato' });
   const onScatterClick = (e: ScatterPointEvent) =>
     setLastEvent({
       label: `${e.series.name} · día ${String(e.point.x)}`,
@@ -400,1467 +405,1532 @@ export function Showcase({ loading, empty, showTable }: ShowcaseProps) {
   const [exportSummary, setExportSummary] = useState('ninguna todavía');
   const common = { loading, showTable, onBarClick };
 
+  // A new page starts at the top. The ref holds the page on screen, so the first render (and
+  // StrictMode's second effect run) keeps the browser's own scroll position.
+  const shownPage = useRef(page);
+  useEffect(() => {
+    if (shownPage.current === page) return;
+    shownPage.current = page;
+    window.scrollTo({ top: 0 });
+  }, [page]);
+
+  const pageIndex = Math.max(
+    0,
+    SHOWCASE_PAGES.findIndex((p) => p.id === page),
+  );
+  const currentPage = SHOWCASE_PAGES[pageIndex];
+  const prevPage = pageIndex > 0 ? SHOWCASE_PAGES[pageIndex - 1] : undefined;
+  const nextPage =
+    pageIndex < SHOWCASE_PAGES.length - 1 ? SHOWCASE_PAGES[pageIndex + 1] : undefined;
+
   return (
     <>
+      <nav className="pages" aria-label="Páginas de la vitrina">
+        {SHOWCASE_PAGES.map((p) => (
+          <a
+            key={p.id}
+            className={p.id === page ? 'pages__link pages__link--active' : 'pages__link'}
+            href={`#/vitrina/${p.id}`}
+            aria-current={p.id === page ? 'page' : undefined}
+          >
+            {p.title} <span className="pages__count">{p.cards.length}</span>
+          </a>
+        ))}
+      </nav>
+
       <main>
         <section className="block">
-          <h2 className="block__title">Indicadores</h2>
-          <div className="kpi-grid">
-            {KPIS.map((k) => (
-              <div className="card" key={k.label}>
-                <KpiCard
-                  label={k.label}
-                  value={k.value}
-                  subtext={k.subtext}
-                  trend={k.trend}
-                  invertTrend={k.invertTrend}
-                  valueFormat={k.valueFormat}
-                  loading={loading}
-                  icon={<KpiIcon name={k.icon} />}
-                />
-              </div>
+          <h2 className="block__title">{currentPage.title}</h2>
+          <p className="block__lead">
+            Componentes:{' '}
+            {currentPage.components.map((name, i) => (
+              <Fragment key={name}>
+                {i > 0 && ' · '}
+                <code>{name}</code>
+              </Fragment>
             ))}
-          </div>
-        </section>
+          </p>
 
-        <section className="block">
-          <h2 className="block__title">Mapa</h2>
-          <section className="card">
-            <h2>Ciudadanos atendidos por estado</h2>
-            <p className="hint">
-              Coropleta que se va llenando a medida que llegan los datos: arranca en gris y cada
-              estado se pinta cuando recibe su valor (aquí llega uno cada 0,4 s; la opacidad crece
-              con el valor). Guayana Esequiba es un estado más. Punto = capital del estado (nombre
-              en el tooltip). Marcadores por lat/lng y resaltado de estados, en el Playground.
-            </p>
-            <div className="map-actions">
-              <button
-                type="button"
-                onClick={startSimulation}
-                disabled={simulating || empty || loading}
-              >
-                Simular llegada de datos
-              </button>
-              <button type="button" className="secondary" onClick={resetMap}>
-                Reiniciar
-              </button>
-            </div>
-            <div className="map-layout">
-              <VenezuelaMap
-                data={empty ? [] : mapData}
-                loading={loading}
-                showTable={showTable}
-                valueHeader="Ciudadanos"
-                label="Ciudadanos atendidos por estado"
-                onRegionClick={onRegionClick}
-              />
-              <RankingList
-                items={empty ? [] : CITIZENS_BY_STATE}
-                limit={5}
-                loading={loading}
-                label="Top 5 de estados por ciudadanos atendidos"
-                onItemClick={onCitizensClick}
-              />
-            </div>
-          </section>
-          <section className="card">
-            <h2>Municipios por estado</h2>
-            <p className="hint">
-              Mismo mapa un nivel más abajo: cada estado se llena por municipios. Punto = capital
-              del estado; la capital de cada municipio y la cantidad de municipios van en el
-              tooltip. Guayana Esequiba y Dependencias Federales no tienen división municipal
-              oficial, así que se dibujan como una sola región.
-            </p>
-            <div className="map-actions">
-              <label className="state-picker">
-                Estado
-                <select
-                  value={stateId}
-                  onChange={(event) => setStateId(event.target.value)}
-                  aria-label="Estado"
-                >
-                  {STATE_MAPS.map((state) => (
-                    <option key={state.id} value={state.id}>
-                      {state.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={stateMap.start}
-                disabled={stateMap.simulating || !stateMap.geometry || empty || loading}
-              >
-                Simular llegada de datos
-              </button>
-              <button type="button" className="secondary" onClick={stateMap.reset}>
-                Reiniciar
-              </button>
-            </div>
-            <div className="map-layout map-layout--single">
-              <StateMap
-                className="state-map"
-                state={stateId}
-                geometry={stateMap.geometry ?? undefined}
-                data={empty ? [] : stateMap.data}
-                loading={loading}
-                showTable={showTable}
-                valueHeader="Ciudadanos"
-                label="Ciudadanos atendidos por municipio"
-                onRegionClick={onMunicipalityClick}
-              />
-            </div>
-          </section>
-        </section>
+          {page === 'indicadores' && (
+            <>
+              <div className="kpi-grid">
+                {KPIS.map((k) => (
+                  <div className="card" key={k.label}>
+                    <KpiCard
+                      label={k.label}
+                      value={k.value}
+                      subtext={k.subtext}
+                      trend={k.trend}
+                      invertTrend={k.invertTrend}
+                      valueFormat={k.valueFormat}
+                      loading={loading}
+                      icon={<KpiIcon name={k.icon} />}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="grid">
+                <section className="card">
+                  <h2>Indicador con tendencia y meta</h2>
+                  <p className="hint">
+                    <code>spark</code> dibuja los últimos siete días (el hueco es un día sin dato y
+                    el último punto, parcial, va hueco); <code>target</code> pone la barra de avance
+                    y «90% de la meta».
+                  </p>
+                  <div className="kpi-row">
+                    <KpiCard
+                      label="Trámites registrados"
+                      value={empty ? '—' : 4672}
+                      loading={loading}
+                      spark={KPI_SPARK}
+                      sparkPartialLast
+                      target={KPI_TARGET}
+                      trend={0.04}
+                      subtext="al corte"
+                      variant="card"
+                    />
+                    <KpiCard
+                      label="Actas cerradas"
+                      value={empty ? '—' : 108}
+                      loading={loading}
+                      spark={[70, 82, 90, 95, 101, 108]}
+                      target={100}
+                      trend={0.07}
+                      subtext="meta superada"
+                      variant="card"
+                    />
+                  </div>
+                </section>
+                <section className="card">
+                  <h2>Indicador compacto</h2>
+                  <p className="hint">
+                    <code>variant="compact"</code>: círculo de 46 px, etiqueta de 14 px, valor de 24
+                    px y la nota en una línea con «…» (el texto completo queda en <code>title</code>
+                    ).
+                  </p>
+                  <div className="compact-kpis">
+                    {KPIS.slice(0, 3).map((k) => (
+                      <KpiCard
+                        key={k.label}
+                        variant="compact"
+                        label={k.label}
+                        value={k.value}
+                        subtext={k.subtext}
+                        trend={k.trend}
+                        valueFormat={k.valueFormat}
+                        loading={loading}
+                        icon={<KpiIcon name={k.icon} />}
+                      />
+                    ))}
+                  </div>
+                </section>
+              </div>
+            </>
+          )}
 
-        <section className="block">
-          <h2 className="block__title">Barras y líneas</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Trámites por tipo</h2>
-              <p className="hint">
-                Horizontal, una serie, valores visibles. Las etiquetas largas caben mejor así.
-              </p>
-              <BarChart
-                {...common}
-                orientation="horizontal"
-                categories={PROCEDURES_BY_TYPE.categories}
-                series={empty ? NO_DATA : PROCEDURES_BY_TYPE.series}
-                showValues
-                height={320}
-                label="Trámites por tipo"
-                categoryHeader="Tipo de trámite"
-              />
-            </section>
+          {page === 'mapas' && (
+            <>
+              <section className="card">
+                <h2>Ciudadanos atendidos por estado</h2>
+                <p className="hint">
+                  Coropleta que se va llenando a medida que llegan los datos: arranca en gris y cada
+                  estado se pinta cuando recibe su valor (aquí llega uno cada 0,4 s; la opacidad
+                  crece con el valor). Guayana Esequiba es un estado más. Punto = capital del estado
+                  (nombre en el tooltip). Marcadores por lat/lng y resaltado de estados, en el
+                  Playground.
+                </p>
+                <div className="map-actions">
+                  <button
+                    type="button"
+                    onClick={startSimulation}
+                    disabled={simulating || empty || loading}
+                  >
+                    Simular llegada de datos
+                  </button>
+                  <button type="button" className="secondary" onClick={resetMap}>
+                    Reiniciar
+                  </button>
+                </div>
+                <div className="map-layout">
+                  <VenezuelaMap
+                    data={empty ? [] : mapData}
+                    loading={loading}
+                    showTable={showTable}
+                    valueHeader="Ciudadanos"
+                    label="Ciudadanos atendidos por estado"
+                    onRegionClick={onRegionClick}
+                  />
+                  <RankingList
+                    items={empty ? [] : CITIZENS_BY_STATE}
+                    limit={5}
+                    loading={loading}
+                    label="Top 5 de estados por ciudadanos atendidos"
+                    onItemClick={onCitizensClick}
+                  />
+                </div>
+              </section>
+              <section className="card">
+                <h2>Municipios por estado</h2>
+                <p className="hint">
+                  Mismo mapa un nivel más abajo: cada estado se llena por municipios. Punto =
+                  capital del estado; la capital de cada municipio y la cantidad de municipios van
+                  en el tooltip. Guayana Esequiba y Dependencias Federales no tienen división
+                  municipal oficial, así que se dibujan como una sola región.
+                </p>
+                <div className="map-actions">
+                  <label className="state-picker">
+                    Estado
+                    <select
+                      value={stateId}
+                      onChange={(event) => setStateId(event.target.value)}
+                      aria-label="Estado"
+                    >
+                      {STATE_MAPS.map((state) => (
+                        <option key={state.id} value={state.id}>
+                          {state.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={stateMap.start}
+                    disabled={stateMap.simulating || !stateMap.geometry || empty || loading}
+                  >
+                    Simular llegada de datos
+                  </button>
+                  <button type="button" className="secondary" onClick={stateMap.reset}>
+                    Reiniciar
+                  </button>
+                </div>
+                <div className="map-layout map-layout--single">
+                  <StateMap
+                    className="state-map"
+                    state={stateId}
+                    geometry={stateMap.geometry ?? undefined}
+                    data={empty ? [] : stateMap.data}
+                    loading={loading}
+                    showTable={showTable}
+                    valueHeader="Ciudadanos"
+                    label="Ciudadanos atendidos por municipio"
+                    onRegionClick={onMunicipalityClick}
+                  />
+                </div>
+              </section>
+              <div className="grid">
+                <section className="card">
+                  <h2>Clic con tu propio dato</h2>
+                  <p className="hint">
+                    Los estados llegan con los nombres de un catálogo («EDO. ZULIA»): el clic
+                    devuelve ese mismo objeto en <code>datum</code> y la leyenda cuenta los estados
+                    grises. Último clic: <strong>{catalogClick}</strong>.
+                  </p>
+                  <VenezuelaMap
+                    data={empty ? [] : CATALOG_STATES}
+                    loading={loading}
+                    showTable={showTable}
+                    label="Trámites por estado (catálogo)"
+                    onRegionClick={onCatalogClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Mapa con escala por tramos</h2>
+                  <p className="hint">
+                    Cinco azules reales en vez de una opacidad (<code>colorScale</code>), leyenda
+                    por clases, bordes de 1,5 px y realce por contorno al pasar el ratón (
+                    <code>hoverStyle</code>).
+                  </p>
+                  <VenezuelaMap
+                    data={empty ? [] : ARRIVAL_SEQUENCE}
+                    loading={loading}
+                    colorScale={MAP_SCALE_STEPS}
+                    borderWidth={1.5}
+                    hoverStyle="outline"
+                    tooltipTheme="light"
+                    label="Ciudadanos atendidos por estado"
+                  />
+                </section>
+              </div>
+            </>
+          )}
 
-            <section className="card">
-              <h2>Trámites por día</h2>
-              <p className="hint">
-                Vertical, dos series agrupadas. Clic en la leyenda para ocultar una serie.
-              </p>
-              <BarChart
-                {...common}
-                categories={PROCEDURES_BY_DAY.categories}
-                series={empty ? NO_DATA : PROCEDURES_BY_DAY.series}
-                label="Trámites por día de jornada"
-                categoryHeader="Día"
-              />
-            </section>
-
-            <section className="card">
-              <h2>Estado de sincronización</h2>
-              <p className="hint">
-                Apilado horizontal con colores propios por serie y total al final. Solo el extremo
-                lejano al eje se redondea (<code>barRadius</code>): las uniones entre segmentos y la
-                base quedan rectas, así cada pila se lee como una sola barra. También configurables:{' '}
-                <code>barWidth</code>, <code>showValueAxis</code> y <code>showCategoryAxis</code>.
-              </p>
-              <BarChart
-                {...common}
-                orientation="horizontal"
-                stacked
-                showValues
-                barRadius={6}
-                categories={SYNC_STATE.categories}
-                series={empty ? NO_DATA : SYNC_STATE.series}
-                height={220}
-                label="Estado de sincronización por entidad"
-                categoryHeader="Entidad"
-              />
-            </section>
-
-            <section className="card">
-              <h2>Rango de edad</h2>
-              <p className="hint">
-                Vertical, una serie, sin leyenda (automático) y con valores sobre las barras.
-              </p>
-              <BarChart
-                {...common}
-                showValues
-                categories={AGE_RANGE.categories}
-                series={empty ? NO_DATA : AGE_RANGE.series}
-                label="Ciudadanos por rango de edad"
-                categoryHeader="Rango"
-              />
-            </section>
-
-            <section className="card">
-              <h2>Variación mensual</h2>
-              <p className="hint">
-                Valores negativos (eje con cero intermedio), formato Intl porcentual y color por
-                signo (<code>colorBySign</code>): verde sube, rojo baja.
-              </p>
-              <BarChart
-                {...common}
-                showValues
-                colorBySign
-                valueFormat={PERCENT}
-                categories={MONTHLY_VARIATION.categories}
-                series={empty ? NO_DATA : MONTHLY_VARIATION.series}
-                height={240}
-                label="Variación mensual de trámites"
-                categoryHeader="Mes"
-              />
-            </section>
-
-            <section className="card">
-              <h2>Jornada sin trámites aún</h2>
-              <p className="hint">
-                Todo en cero no es “sin datos”: se dibuja el eje real con el catálogo. Pasa{' '}
-                <code>emptyText</code> para el estado vacío.
-              </p>
-              <BarChart
-                loading={loading}
-                showTable={showTable}
-                orientation="horizontal"
-                categories={PROCEDURES_BY_TYPE_PHASE_1.categories}
-                series={empty ? NO_DATA : PROCEDURES_BY_TYPE_PHASE_1.series}
-                height={320}
-                label="Trámites por tipo (jornada sin actas)"
-                categoryHeader="Tipo de trámite"
-                emptyText="Aún no hay trámites registrados"
-              />
-            </section>
-
-            <section className="card">
-              <h2>Ciudadanos atendidos por jornada</h2>
-              <p className="hint">
-                Curva monótona (sin rebotes), área suave y valor final de cada serie.
-              </p>
-              <LineChart
-                loading={loading}
-                showTable={showTable}
-                curve="smooth"
-                area
-                showEndValues
-                categories={LINE_SAMPLE.categories}
-                series={empty ? NO_DATA : LINE_SAMPLE.series}
-                label="Ciudadanos atendidos por jornada"
-                categoryHeader="Mes"
-                onPointClick={onBarClick}
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Listas y anillos</h2>
-          <section className="card">
-            <h2>Ranking de eficiencia por unidad móvil</h2>
-            <p className="hint">
-              Producción y tiempo medio de atención por trámite · clic en una cabecera numérica para
-              ordenar
-            </p>
-            <RankingTable
-              rows={empty ? [] : RANKING_TABLE_ROWS}
-              columns={RANKING_TABLE_COLUMNS}
-              sortBy={tableSort.key}
-              sortDirection={tableSort.direction}
-              loading={loading}
-              label="Ranking de eficiencia por unidad móvil"
-              onSortChange={setTableSort}
-              onRowClick={onUnitClick}
-            />
-          </section>
-          <div className="grid">
-            <section className="card">
-              <h2>Densidad de atención por región</h2>
-              <p className="hint">
-                Atenciones por 1.000 habitantes · semáforo decidido por el presenter
-              </p>
-              <ProgressList
-                items={empty ? [] : DENSITY}
-                loading={loading}
-                label="Densidad de atención por región"
-                onItemClick={onDensityClick}
-              />
-            </section>
-
-            <section className="card">
-              <h2>Ciudadanos atendidos por estado</h2>
-              <p className="hint">Top 5 · últimos 6 meses</p>
-              <RankingList
-                items={empty ? [] : CITIZENS_BY_STATE}
-                limit={5}
-                loading={loading}
-                label="Ciudadanos atendidos por estado"
-                onItemClick={onCitizensClick}
-              />
-            </section>
-
-            <section className="card">
-              <h2>Atención nacional</h2>
-              <p className="hint">
-                Anillos concéntricos con valor central y leyenda con cifras (más legible que anillos
-                sin etiqueta)
-              </p>
-              <RingChart
-                items={empty ? [] : RINGS}
-                loading={loading}
-                centerLabel="Saldo"
-                centerValue={0.917}
-                centerTrend={0.038}
-                label="Atención nacional"
-                onRingClick={onRingClick}
-              />
-            </section>
-
-            <section className="card">
-              <h2>Calendario de jornadas</h2>
-              <p className="hint">
-                Puntos por tipo de evento, mes navegable; el host controla el mes y recibe el día
-                clicado
-              </p>
-              <MonthCalendar
-                year={calendarMonth.year}
-                month={calendarMonth.month}
-                events={empty ? [] : CALENDAR_EVENTS}
-                kinds={CALENDAR_KINDS}
-                selected={CALENDAR_DAY}
-                today={CALENDAR_DAY}
-                footer="Cumplimiento: 89,3 %"
-                loading={loading}
-                label="Calendario de jornadas"
-                onMonthChange={setCalendarMonth}
-                onDayClick={onDayClick}
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Procesos</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Actas por etapa</h2>
-              <p className="hint">
-                Embudo: cuántas llegan a cada etapa y cuánto se pierde entre una y otra. Los valores
-                no siempre bajan: un acta puede saltarse pasos, así que «Finalizadas» sube
-                (+12.000).
-              </p>
-              <FunnelChart
-                steps={empty ? [] : PROCESS_STEPS}
-                loading={loading}
-                showTable={showTable}
-                label="Actas por etapa"
-                onStepClick={onFunnelClick}
-              />
-            </section>
-            <section className="card">
-              <h2>Ejes en pantallas pequeñas</h2>
-              <p className="hint">
-                Los mismos gráficos a 340 px, el ancho de un teléfono: los meses giran −35° y los
-                nombres largos se parten en dos líneas, en vez de cortarse con «…».
-              </p>
-              <div className="phone-frame">
+          {page === 'barras' && (
+            <div className="grid">
+              <section className="card">
+                <h2>Trámites por tipo</h2>
+                <p className="hint">
+                  Horizontal, una serie, valores visibles. Las etiquetas largas caben mejor así.
+                </p>
                 <BarChart
-                  loading={loading}
-                  onBarClick={onBarClick}
-                  categories={RECORDS_BY_MONTH.categories}
-                  series={empty ? NO_DATA : RECORDS_BY_MONTH.series}
-                  showLegend={false}
+                  {...common}
+                  orientation="horizontal"
+                  categories={PROCEDURES_BY_TYPE.categories}
+                  series={empty ? NO_DATA : PROCEDURES_BY_TYPE.series}
+                  showValues
+                  height={320}
+                  label="Trámites por tipo"
+                  categoryHeader="Tipo de trámite"
+                />
+              </section>
+              <section className="card">
+                <h2>Trámites por día</h2>
+                <p className="hint">
+                  Vertical, dos series agrupadas. Clic en la leyenda para ocultar una serie.
+                </p>
+                <BarChart
+                  {...common}
+                  categories={PROCEDURES_BY_DAY.categories}
+                  series={empty ? NO_DATA : PROCEDURES_BY_DAY.series}
+                  label="Trámites por día de jornada"
+                  categoryHeader="Día"
+                />
+              </section>
+              <section className="card">
+                <h2>Estado de sincronización</h2>
+                <p className="hint">
+                  Apilado horizontal con colores propios por serie y total al final. Solo el extremo
+                  lejano al eje se redondea (<code>barRadius</code>): las uniones entre segmentos y
+                  la base quedan rectas, así cada pila se lee como una sola barra. También
+                  configurables: <code>barWidth</code>, <code>showValueAxis</code> y{' '}
+                  <code>showCategoryAxis</code>.
+                </p>
+                <BarChart
+                  {...common}
+                  orientation="horizontal"
+                  stacked
+                  showValues
+                  barRadius={6}
+                  categories={SYNC_STATE.categories}
+                  series={empty ? NO_DATA : SYNC_STATE.series}
                   height={220}
-                  label="Actas por mes"
+                  label="Estado de sincronización por entidad"
+                  categoryHeader="Entidad"
+                />
+              </section>
+              <section className="card">
+                <h2>Rango de edad</h2>
+                <p className="hint">
+                  Vertical, una serie, sin leyenda (automático) y con valores sobre las barras.
+                </p>
+                <BarChart
+                  {...common}
+                  showValues
+                  categories={AGE_RANGE.categories}
+                  series={empty ? NO_DATA : AGE_RANGE.series}
+                  label="Ciudadanos por rango de edad"
+                  categoryHeader="Rango"
+                />
+              </section>
+              <section className="card">
+                <h2>Variación mensual</h2>
+                <p className="hint">
+                  Valores negativos (eje con cero intermedio), formato Intl porcentual y color por
+                  signo (<code>colorBySign</code>): verde sube, rojo baja.
+                </p>
+                <BarChart
+                  {...common}
+                  showValues
+                  colorBySign
+                  valueFormat={PERCENT}
+                  categories={MONTHLY_VARIATION.categories}
+                  series={empty ? NO_DATA : MONTHLY_VARIATION.series}
+                  height={240}
+                  label="Variación mensual de trámites"
                   categoryHeader="Mes"
                 />
+              </section>
+              <section className="card">
+                <h2>Jornada sin trámites aún</h2>
+                <p className="hint">
+                  Todo en cero no es “sin datos”: se dibuja el eje real con el catálogo. Pasa{' '}
+                  <code>emptyText</code> para el estado vacío.
+                </p>
                 <BarChart
                   loading={loading}
-                  onBarClick={onBarClick}
+                  showTable={showTable}
+                  orientation="horizontal"
+                  categories={PROCEDURES_BY_TYPE_PHASE_1.categories}
+                  series={empty ? NO_DATA : PROCEDURES_BY_TYPE_PHASE_1.series}
+                  height={320}
+                  label="Trámites por tipo (jornada sin actas)"
+                  categoryHeader="Tipo de trámite"
+                  emptyText="Aún no hay trámites registrados"
+                />
+              </section>
+              <section className="card">
+                <h2>Ejes en pantallas pequeñas</h2>
+                <p className="hint">
+                  Los mismos gráficos a 340 px, el ancho de un teléfono: los meses giran −35° y los
+                  nombres largos se parten en dos líneas, en vez de cortarse con «…».
+                </p>
+                <div className="phone-frame">
+                  <BarChart
+                    loading={loading}
+                    onBarClick={onBarClick}
+                    categories={RECORDS_BY_MONTH.categories}
+                    series={empty ? NO_DATA : RECORDS_BY_MONTH.series}
+                    showLegend={false}
+                    height={220}
+                    label="Actas por mes"
+                    categoryHeader="Mes"
+                  />
+                  <BarChart
+                    loading={loading}
+                    onBarClick={onBarClick}
+                    orientation="horizontal"
+                    categories={MINUTES_BY_STEP.categories}
+                    series={empty ? NO_DATA : MINUTES_BY_STEP.series}
+                    showLegend={false}
+                    valueFormat={MINUTES}
+                    showValues
+                    height={260}
+                    label="Minutos por etapa (mediana)"
+                    categoryHeader="Etapa"
+                  />
+                </div>
+              </section>
+              <section className="card">
+                <h2>Minutos por etapa: mediana y p90</h2>
+                <p className="hint">
+                  La barra llega a la mediana y el rombo marca el p90 (<code>markers</code>) en la
+                  misma escala; la leyenda, el tooltip y la tabla incluyen el p90.
+                </p>
+                <BarChart
+                  {...common}
                   orientation="horizontal"
                   categories={MINUTES_BY_STEP.categories}
                   series={empty ? NO_DATA : MINUTES_BY_STEP.series}
-                  showLegend={false}
-                  valueFormat={MINUTES}
-                  showValues
-                  height={260}
-                  label="Minutos por etapa (mediana)"
+                  markers={MINUTES_P90}
+                  valueFormat={minutesFormat}
+                  height={300}
+                  label="Minutos de trabajo por etapa"
                   categoryHeader="Etapa"
                 />
-              </div>
-            </section>
-            <section className="card">
-              <h2>Meta por jornada</h2>
-              <p className="hint">
-                Línea de meta (<code>referenceLines</code>) en barras y en líneas: punteada, con su
-                etiqueta, y el eje la incluye aunque los datos queden por debajo.
-              </p>
-              <BarChart
-                {...common}
-                categories={RECORDS_PER_PERSON.categories}
-                series={empty ? NO_DATA : RECORDS_PER_PERSON.series}
-                referenceLines={GOAL_LINES}
-                showLegend={false}
-                height={220}
-                label="Actas por persona y jornada"
-                categoryHeader="Día"
-              />
-              <LineChart
-                loading={loading}
-                onPointClick={onBarClick}
-                categories={RECORDS_PER_PERSON.categories}
-                series={empty ? NO_DATA : RECORDS_PER_PERSON.series}
-                referenceLines={GOAL_LINES}
-                showLegend={false}
-                height={200}
-                label="Actas por persona y jornada (línea)"
-                categoryHeader="Día"
-              />
-            </section>
-            <section className="card">
-              <h2>Minutos por etapa: mediana y p90</h2>
-              <p className="hint">
-                La barra llega a la mediana y el rombo marca el p90 (<code>markers</code>) en la
-                misma escala; la leyenda, el tooltip y la tabla incluyen el p90.
-              </p>
-              <BarChart
-                {...common}
-                orientation="horizontal"
-                categories={MINUTES_BY_STEP.categories}
-                series={empty ? NO_DATA : MINUTES_BY_STEP.series}
-                markers={MINUTES_P90}
-                valueFormat={minutesFormat}
-                height={300}
-                label="Minutos de trabajo por etapa"
-                categoryHeader="Etapa"
-              />
-            </section>
-            <section className="card">
-              <h2>Actas por día (90 días)</h2>
-              <p className="hint">
-                Con muchas categorías el eje escribe solo las etiquetas que caben, una de cada N,
-                sin solaparse; el tooltip conserva la fecha de cada punto.
-              </p>
-              <LineChart
-                loading={loading}
-                showTable={showTable}
-                onPointClick={onBarClick}
-                categories={RECORDS_90_DAYS.categories}
-                series={empty ? NO_DATA : RECORDS_90_DAYS.series}
-                showLegend={false}
-                height={240}
-                label="Actas por día"
-                categoryHeader="Día"
-              />
-            </section>
-            <section className="card">
-              <h2>Tiempos de respuesta</h2>
-              <p className="hint">
-                Dos nubes muy distintas: las solicitudes masivas tardan cientos de horas y las
-                ciudadanas menos de dos. Con <code>yScale="log"</code> se leen a la vez; la línea
-                discontinua es la mediana de cada serie (<code>showMedian</code>) y el tamaño del
-                punto, las actas de la solicitud (<code>showSizeLegend</code>).
-              </p>
-              <ScatterChart
-                series={empty ? [] : SCATTER_SERIES}
-                yScale="log"
-                yFormat={HOURS_FORMAT}
-                showMedian
-                showSizeLegend
-                showTable={showTable}
-                loading={loading}
-                xHeader="Día"
-                valueHeader="Horas"
-                sizeHeader="Actas"
-                label="Tiempos de respuesta por solicitud"
-                onPointClick={onScatterClick}
-              />
-            </section>
-          </div>
-        </section>
+              </section>
+              <section className="card">
+                <h2>Qué pasó ese día</h2>
+                <p className="hint">
+                  Banderas numeradas sobre la categoría (<code>annotations</code>): una por día,
+                  compartida cuando coinciden dos notas; pasa el ratón o enfoca para leerlas y
+                  <code>showAnnotationList</code> las imprime debajo.
+                </p>
+                <BarChart
+                  categories={TODAY_PARTIAL.categories}
+                  series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                  loading={loading}
+                  partialFrom={TODAY_PARTIAL_FROM}
+                  partialLabel={TODAY_PARTIAL_LABEL}
+                  annotations={WEEK_NOTES}
+                  showAnnotationList
+                  stacked
+                  height={240}
+                  label="Trámites por día con notas"
+                  onAnnotationClick={({ item, index }) =>
+                    setLastEvent({ label: item.label, source: `Nota ${index + 1}`, value: index })
+                  }
+                />
+              </section>
+              <section className="card">
+                <h2>Columnas de 28 px con degradado</h2>
+                <p className="hint">
+                  El grosor va en píxeles (<code>barThicknessPx</code>) y no cambia con el ancho ni
+                  con la cantidad de días. El degradado (<code>fill="gradient"</code>) va de claro
+                  en la base a intenso en la punta, con un <code>linearGradient</code> propio por
+                  gráfico.
+                </p>
+                <BarChart
+                  {...common}
+                  categories={TODAY_PARTIAL.categories}
+                  series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                  barThicknessPx={28}
+                  fill="gradient"
+                  barRadius={6}
+                  showGrid={false}
+                  showValueAxis={false}
+                  height={220}
+                  label="Trámites por día, columnas de 28 px"
+                  categoryHeader="Día"
+                />
+              </section>
+              <section className="card">
+                <h2>Leyenda arriba, con círculos</h2>
+                <p className="hint">
+                  <code>legendPosition="top"</code>, <code>legendAlign="start"</code> y
+                  <code>legendMarker="circle"</code>. Los ejes van en 13 px con{' '}
+                  <code>tickFontSize</code>, y el gráfico deja el espacio justo para esa letra.
+                </p>
+                <BarChart
+                  {...common}
+                  categories={PROCEDURES_BY_DAY.categories}
+                  series={empty ? NO_DATA : PROCEDURES_BY_DAY.series}
+                  legendPosition="top"
+                  legendAlign="start"
+                  legendMarker="circle"
+                  tickFontSize={13}
+                  label="Trámites por día de jornada, leyenda arriba"
+                  categoryHeader="Día"
+                />
+              </section>
+            </div>
+          )}
 
-        <section className="block">
-          <h2 className="block__title">Reportes</h2>
-          <section className="card">
-            <h2>Reporte de operaciones</h2>
-            <p className="hint">
-              Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los
-              ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—». Con
-              «Últimos 30/90 días», eje compacto en la cascada y «Bs» para el bolívar
-            </p>
-            <div className="report">
-              <PeriodPicker
-                value={reportPeriod}
-                today={DEMO_TODAY}
-                presets={REPORT_PRESETS}
-                onValueChange={onPeriodChange}
-              />
-              <div>
-                <h3 className="report__title">Resultado del período (USD)</h3>
-                <WaterfallChart
-                  categories={WATERFALL_STEPS}
-                  data={empty ? [] : report.waterfall}
+          {page === 'lineas' && (
+            <>
+              <div className="grid">
+                <section className="card">
+                  <h2>Ciudadanos atendidos por jornada</h2>
+                  <p className="hint">
+                    Curva monótona (sin rebotes), área suave y valor final de cada serie.
+                  </p>
+                  <LineChart
+                    loading={loading}
+                    showTable={showTable}
+                    curve="smooth"
+                    area
+                    showEndValues
+                    categories={LINE_SAMPLE.categories}
+                    series={empty ? NO_DATA : LINE_SAMPLE.series}
+                    label="Ciudadanos atendidos por jornada"
+                    categoryHeader="Mes"
+                    onPointClick={onBarClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Meta por jornada</h2>
+                  <p className="hint">
+                    Línea de meta (<code>referenceLines</code>) en barras y en líneas: punteada, con
+                    su etiqueta, y el eje la incluye aunque los datos queden por debajo.
+                  </p>
+                  <BarChart
+                    {...common}
+                    categories={RECORDS_PER_PERSON.categories}
+                    series={empty ? NO_DATA : RECORDS_PER_PERSON.series}
+                    referenceLines={GOAL_LINES}
+                    showLegend={false}
+                    height={220}
+                    label="Actas por persona y jornada"
+                    categoryHeader="Día"
+                  />
+                  <LineChart
+                    loading={loading}
+                    onPointClick={onBarClick}
+                    categories={RECORDS_PER_PERSON.categories}
+                    series={empty ? NO_DATA : RECORDS_PER_PERSON.series}
+                    referenceLines={GOAL_LINES}
+                    showLegend={false}
+                    height={200}
+                    label="Actas por persona y jornada (línea)"
+                    categoryHeader="Día"
+                  />
+                </section>
+                <section className="card">
+                  <h2>Hoy, al corte</h2>
+                  <p className="hint">
+                    Los datos se cortan el 14 dic a las 14:00: ese día va con trama en las barras y
+                    punteado, con el punto hueco, en la línea (<code>partialFrom</code>). La
+                    leyenda, el tooltip y la tabla dicen «Parcial · corte 14:00», así medio día no
+                    parece una caída.
+                  </p>
+                  <BarChart
+                    {...common}
+                    categories={TODAY_PARTIAL.categories}
+                    series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                    partialFrom={TODAY_PARTIAL_FROM}
+                    partialLabel={TODAY_PARTIAL_LABEL}
+                    height={220}
+                    label="Trámites por día"
+                    categoryHeader="Día"
+                  />
+                  <LineChart
+                    loading={loading}
+                    onPointClick={onBarClick}
+                    categories={TODAY_PARTIAL.categories}
+                    series={empty ? NO_DATA : TODAY_PARTIAL.series}
+                    partialFrom={TODAY_PARTIAL_FROM}
+                    partialLabel={TODAY_PARTIAL_LABEL}
+                    height={200}
+                    label="Trámites por día (línea)"
+                    categoryHeader="Día"
+                  />
+                </section>
+                <section className="card">
+                  <h2>Acumulado contra la meta</h2>
+                  <p className="hint">
+                    La línea real hasta el día 4, la proyección punteada hasta el cierre (
+                    <code>forecastFrom</code>) y la meta del día como serie discontinua (
+                    <code>dash</code>); la meta total como línea de referencia. Los puntos
+                    proyectados dicen «Proyectado».
+                  </p>
+                  <LineChart
+                    categories={CUMULATIVE_DAYS}
+                    series={empty ? NO_DATA : CUMULATIVE_SERIES}
+                    loading={loading}
+                    referenceLines={CUMULATIVE_GOAL}
+                    area
+                    height={240}
+                    label="Acumulado de la jornada contra la meta"
+                  />
+                </section>
+                <section className="card">
+                  <h2>Actas por día (90 días)</h2>
+                  <p className="hint">
+                    Con muchas categorías el eje escribe solo las etiquetas que caben, una de cada
+                    N, sin solaparse; el tooltip conserva la fecha de cada punto.
+                  </p>
+                  <LineChart
+                    loading={loading}
+                    showTable={showTable}
+                    onPointClick={onBarClick}
+                    categories={RECORDS_90_DAYS.categories}
+                    series={empty ? NO_DATA : RECORDS_90_DAYS.series}
+                    showLegend={false}
+                    height={240}
+                    label="Actas por día"
+                    categoryHeader="Día"
+                  />
+                </section>
+              </div>
+              <section className="card">
+                <h2>Distancia GPS frente a la tabulada</h2>
+                <p className="hint">
+                  Banda de ±10 % alrededor de la distancia tabulada (<code>reference</code>); los
+                  viajes fuera se resaltan (<code>highlightOutside</code>) y tres seguidos forman
+                  una alerta (<code>consecutiveAlert</code>). Fuera de banda:{' '}
+                  {outsideTrips.join(', ') || 'ninguno'}.
+                </p>
+                <LineChart
                   loading={loading}
                   showTable={showTable}
-                  currency="USD"
-                  axisFormat={COMPACT_USD}
+                  onPointClick={onBarClick}
+                  categories={DISTANCE_CHECK.categories}
+                  series={empty ? NO_DATA : DISTANCE_CHECK.series}
+                  reference={DISTANCE_BAND}
+                  highlightOutside
+                  consecutiveAlert={3}
                   height={260}
-                  label="Resultado del período"
-                  onStepClick={onStepClick}
+                  label="Distancia por viaje"
+                  categoryHeader="Viaje"
+                  onOutsideChange={onOutsideChange}
                 />
+              </section>
+              <div className="grid">
+                <section className="card">
+                  <h2>Valores finales que no se pisan</h2>
+                  <p className="hint">
+                    Tres series que cierran cerca (963, 926 y 811): las etiquetas finales se separan
+                    sin cambiar de orden, con una guía si se alejan más de 4 px de su punto, y{' '}
+                    <code>endLabel="both"</code> escribe la serie y el valor, así la tarjeta no
+                    necesita leyenda.
+                  </p>
+                  <LineChart
+                    loading={loading}
+                    showTable={showTable}
+                    onPointClick={onBarClick}
+                    categories={END_VALUES.categories}
+                    series={empty ? NO_DATA : END_VALUES.series}
+                    showEndValues
+                    endLabel="both"
+                    showLegend={false}
+                    height={300}
+                    label="Trámites por día"
+                    categoryHeader="Día"
+                  />
+                </section>
+                <section className="card">
+                  <h2>Valores finales según el ancho</h2>
+                  <p className="hint">
+                    Con <code>endLabel="auto"</code>, el gráfico escribe la serie y el valor cuando
+                    caben en el 30 % del ancho. Si no caben, como en el teléfono de abajo, solo el
+                    valor; el nombre sigue en la leyenda y en el tooltip.
+                  </p>
+                  <LineChart
+                    loading={loading}
+                    onPointClick={onBarClick}
+                    categories={END_VALUES.categories}
+                    series={empty ? NO_DATA : END_VALUES.series}
+                    showEndValues
+                    endLabel="auto"
+                    showLegend={false}
+                    height={300}
+                    label="Trámites por día, etiquetas automáticas"
+                    categoryHeader="Día"
+                  />
+                  <div className="phone-frame">
+                    <LineChart
+                      loading={loading}
+                      onPointClick={onBarClick}
+                      categories={END_VALUES.categories}
+                      series={empty ? NO_DATA : END_VALUES.series}
+                      showEndValues
+                      endLabel="auto"
+                      height={260}
+                      label="Trámites por día (teléfono)"
+                      categoryHeader="Día"
+                    />
+                  </div>
+                </section>
+                <section className="card">
+                  <h2>Letra de 13 px sin encimarse</h2>
+                  <p className="hint">
+                    El tema sube la letra a 13 px (<code>--kc-font-size</code>). El gráfico mide la
+                    letra con la que dibuja y separa los valores finales por la altura real de su
+                    caja: ninguno se cruza con otro.
+                  </p>
+                  <div style={{ '--kc-font-size': '13px' } as CSSProperties}>
+                    <LineChart
+                      loading={loading}
+                      showTable={showTable}
+                      onPointClick={onBarClick}
+                      categories={END_VALUES.categories}
+                      series={empty ? NO_DATA : END_VALUES.series}
+                      showEndValues
+                      endLabel="both"
+                      showLegend={false}
+                      height={300}
+                      label="Trámites por día, letra de 13 px"
+                      categoryHeader="Día"
+                    />
+                  </div>
+                </section>
+                <section className="card">
+                  <h2>Dos lunes en la misma línea</h2>
+                  <p className="hint">
+                    <code>tooltipRows</code> recibe <code>index</code>: la fila “Fecha” sale de la
+                    posición del punto, así los dos “lun” no se confunden
+                  </p>
+                  <LineChart
+                    categories={WEEKDAYS_2W}
+                    series={empty ? NO_DATA : CREATED_2W}
+                    height={240}
+                    tooltipRows={WEEKDAY_DATE_ROW}
+                    loading={loading}
+                    showTable={showTable}
+                    label="Trámites creados por día"
+                    categoryHeader="Día"
+                    onPointClick={onBarClick}
+                  />
+                </section>
               </div>
-              <DataTable
-                columns={REPORT_COLUMNS}
-                rows={empty ? [] : report.rows}
-                loading={loading}
-                pageSize={10}
-                exportFileName="viajes"
-                currencyLabels={CURRENCY_LABELS}
-                caption="Viajes del período"
-                onRowClick={onTripClick}
-              />
-            </div>
-          </section>
-          <section className="card">
-            <h2>Distancia GPS frente a la tabulada</h2>
-            <p className="hint">
-              Banda de ±10 % alrededor de la distancia tabulada (<code>reference</code>); los viajes
-              fuera se resaltan (<code>highlightOutside</code>) y tres seguidos forman una alerta (
-              <code>consecutiveAlert</code>). Fuera de banda: {outsideTrips.join(', ') || 'ninguno'}
-              .
-            </p>
-            <LineChart
-              loading={loading}
-              showTable={showTable}
-              onPointClick={onBarClick}
-              categories={DISTANCE_CHECK.categories}
-              series={empty ? NO_DATA : DISTANCE_CHECK.series}
-              reference={DISTANCE_BAND}
-              highlightOutside
-              consecutiveAlert={3}
-              height={260}
-              label="Distancia por viaje"
-              categoryHeader="Viaje"
-              onOutsideChange={onOutsideChange}
-            />
-          </section>
-        </section>
+            </>
+          )}
 
-        <section className="block">
-          <h2 className="block__title">Lectura confiable</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Valores finales que no se pisan</h2>
-              <p className="hint">
-                Tres series que cierran cerca (963, 926 y 811): las etiquetas finales se separan sin
-                cambiar de orden, con una guía si se alejan más de 4 px de su punto, y{' '}
-                <code>endLabel="both"</code> escribe la serie y el valor, así la tarjeta no necesita
-                leyenda.
-              </p>
-              <LineChart
-                loading={loading}
-                showTable={showTable}
-                onPointClick={onBarClick}
-                categories={END_VALUES.categories}
-                series={empty ? NO_DATA : END_VALUES.series}
-                showEndValues
-                endLabel="both"
-                showLegend={false}
-                height={300}
-                label="Trámites por día"
-                categoryHeader="Día"
-              />
-            </section>
-            <section className="card">
-              <h2>Cuadre: de lo registrado a lo que cuenta</h2>
-              <p className="hint">
-                Un paso que resta 0 (llega como <code>-0</code>) se dibuja neutro y dice «0», nunca
-                «-0». Los nombres largos se parten en dos líneas y, en un teléfono, giran sin cortar
-                palabras.
-              </p>
-              <WaterfallChart
-                categories={BALANCE_STEPS}
-                data={empty ? [] : BALANCE_DATA}
-                totalIndexes={BALANCE_TOTALS}
-                loading={loading}
-                showTable={showTable}
-                height={280}
-                label="Cuadre de trámites"
-                onStepClick={onStepClick}
-              />
-              <div className="phone-frame">
+          {page === 'listas' && (
+            <>
+              <section className="card">
+                <h2>Ranking de eficiencia por unidad móvil</h2>
+                <p className="hint">
+                  Producción y tiempo medio de atención por trámite · clic en una cabecera numérica
+                  para ordenar
+                </p>
+                <RankingTable
+                  rows={empty ? [] : RANKING_TABLE_ROWS}
+                  columns={RANKING_TABLE_COLUMNS}
+                  sortBy={tableSort.key}
+                  sortDirection={tableSort.direction}
+                  loading={loading}
+                  label="Ranking de eficiencia por unidad móvil"
+                  onSortChange={setTableSort}
+                  onRowClick={onUnitClick}
+                />
+              </section>
+              <div className="grid">
+                <section className="card">
+                  <h2>Tabla con cebra y cifras en negrita</h2>
+                  <p className="hint">
+                    Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas (
+                    <code>zebra</code>), números en negrita (<code>boldValues</code>) y letra de 13
+                    px.
+                  </p>
+                  <RankingTable
+                    columns={RANKING_TABLE_COLUMNS}
+                    rows={empty ? [] : RANKING_TABLE_ROWS}
+                    loading={loading}
+                    headerCase="normal"
+                    zebra
+                    boldValues
+                    cellSize={13}
+                    label="Trámites por estado"
+                  />
+                </section>
+                <section className="card">
+                  <h2>Densidad de atención por región</h2>
+                  <p className="hint">
+                    Atenciones por 1.000 habitantes · semáforo decidido por el presenter
+                  </p>
+                  <ProgressList
+                    items={empty ? [] : DENSITY}
+                    loading={loading}
+                    label="Densidad de atención por región"
+                    onItemClick={onDensityClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Ciudadanos atendidos por estado</h2>
+                  <p className="hint">Top 5 · últimos 6 meses</p>
+                  <RankingList
+                    items={empty ? [] : CITIZENS_BY_STATE}
+                    limit={5}
+                    loading={loading}
+                    label="Ciudadanos atendidos por estado"
+                    onItemClick={onCitizensClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Rendimiento por jornada contra la meta</h2>
+                  <p className="hint">
+                    Trámites por estación y día con su meta de 38 (<code>target</code>): la marca
+                    deja ver de un vistazo quién la pasa y quién queda lejos, sin leer fila por
+                    fila.
+                  </p>
+                  <RankingList
+                    items={empty ? [] : JOURNEY_PERFORMANCE}
+                    valueFormat={ONE_DECIMAL}
+                    sort="none"
+                    loading={loading}
+                    label="Trámites por estación y día"
+                    onItemClick={onCitizensClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Avance de las jornadas en curso</h2>
+                  <p className="hint">
+                    Lo hecho (barra), la proyección al cierre (tramo claro, <code>projected</code>)
+                    y la meta (marca, <code>target</code>): «¿llegamos?» se responde sin leer el
+                    texto.
+                  </p>
+                  <ProgressList
+                    items={empty ? [] : JOURNEY_PROGRESS}
+                    loading={loading}
+                    label="Avance de las jornadas"
+                    onItemClick={onDensityClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Barras de lista de claro a intenso</h2>
+                  <p className="hint">
+                    <code>barFill="gradient"</code> en el ranking y en el progreso: cada barra va de
+                    claro a su color pleno. Las opacidades se cambian con <code>gradient</code>.
+                  </p>
+                  <RankingList
+                    items={empty ? [] : CITIZENS_BY_STATE.slice(0, 5)}
+                    limit={5}
+                    barFill="gradient"
+                    loading={loading}
+                    label="Ciudadanos atendidos, con degradado"
+                    onItemClick={onCitizensClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Listas a tu medida</h2>
+                  <p className="hint">
+                    Puesto sin círculo, pista de 8 px, valor del color de su fila y sin líneas entre
+                    filas: todo con props (<code>rankStyle</code>, <code>trackHeight</code>,{' '}
+                    <code>valueColor</code>, <code>dividers</code>), sin CSS propio.
+                  </p>
+                  <RankingList
+                    items={empty ? [] : CITIZENS_BY_STATE.slice(0, 5)}
+                    loading={loading}
+                    limit={4}
+                    rankStyle="plain"
+                    valueColor="row"
+                    trackHeight={8}
+                    dividers={false}
+                    rowGapPx={12}
+                    label="Ciudadanos atendidos por estado"
+                  />
+                  <ProgressList
+                    items={empty ? [] : DENSITY.slice(0, 3)}
+                    loading={loading}
+                    valueColor="text"
+                    trackHeight={8}
+                    trackRadius={2}
+                    labelSize={13}
+                    label="Densidad de atención por región"
+                  />
+                </section>
+              </div>
+            </>
+          )}
+
+          {page === 'anillos' && (
+            <div className="grid">
+              <section className="card">
+                <h2>Atención nacional</h2>
+                <p className="hint">
+                  Anillos concéntricos con valor central y leyenda con cifras (más legible que
+                  anillos sin etiqueta)
+                </p>
+                <RingChart
+                  items={empty ? [] : RINGS}
+                  loading={loading}
+                  centerLabel="Saldo"
+                  centerValue={0.917}
+                  centerTrend={0.038}
+                  label="Atención nacional"
+                  onRingClick={onRingClick}
+                />
+              </section>
+              <section className="card">
+                <h2>Anillo: pista, extremos y medio anillo</h2>
+                <p className="hint">
+                  <code>trackColor</code> gris tenue, <code>lineCap="butt"</code>, leyenda a la
+                  derecha y tamaños del centro; con <code>startAngle</code> y <code>endAngle</code>,
+                  medio anillo.
+                </p>
+                <RingChart
+                  items={empty ? [] : RINGS}
+                  loading={loading}
+                  trackColor="rgb(152 162 179 / 0.2)"
+                  lineCap="butt"
+                  legendPosition="right"
+                  centerLabel="Saldo"
+                  centerValue={0.917}
+                  centerValueSize={20}
+                  centerValueColor="#4f46e5"
+                  size={150}
+                  label="Atención nacional"
+                />
+                <RingChart
+                  items={empty ? [] : RINGS}
+                  loading={loading}
+                  startAngle={-90}
+                  endAngle={90}
+                  trackColor="rgb(152 162 179 / 0.2)"
+                  centerLabel="Avance"
+                  centerValue="72%"
+                  size={180}
+                  label="Avance nacional"
+                />
+              </section>
+              <section className="card">
+                <h2>Precisión de la carga</h2>
+                <p className="hint">
+                  Semáforo con su rótulo bajo el número (no se comunica solo con color), marca de
+                  meta y <code>role="meter"</code> con el valor real en <code>aria-valuetext</code>.
+                </p>
+                <GaugeChart
+                  value={empty ? null : 72.5}
+                  bands={GAUGE_BANDS}
+                  target={GAUGE_TARGET}
+                  caption="terminan sin ir a la Sala"
+                  label="Precisión de la carga"
+                  showTable={showTable}
+                  loading={loading}
+                  onGaugeClick={onGaugeClick}
+                />
+              </section>
+              <section className="card">
+                <h2>Dos en una fila del teléfono</h2>
+                <p className="hint">
+                  Arco de 240°. Fuera de rango el arco llega al borde y el número dice el valor
+                  real; sin dato, solo la pista.
+                </p>
+                <div className="gauge-pair">
+                  <GaugeChart
+                    value={empty ? null : 112}
+                    bands={GAUGE_BANDS}
+                    sweep={240}
+                    caption="sobre el plazo"
+                    label="Cumplimiento del plazo"
+                    loading={loading}
+                    onGaugeClick={onGaugeClick}
+                  />
+                  <GaugeChart
+                    value={null}
+                    bands={GAUGE_BANDS}
+                    sweep={240}
+                    caption="sin plazo definido"
+                    label="Tiempo legal resolutorio"
+                    loading={loading}
+                  />
+                </div>
+              </section>
+            </div>
+          )}
+
+          {page === 'procesos' && (
+            <div className="grid">
+              <section className="card">
+                <h2>Actas por etapa</h2>
+                <p className="hint">
+                  Embudo: cuántas llegan a cada etapa y cuánto se pierde entre una y otra. Los
+                  valores no siempre bajan: un acta puede saltarse pasos, así que «Finalizadas» sube
+                  (+12.000).
+                </p>
+                <FunnelChart
+                  steps={empty ? [] : PROCESS_STEPS}
+                  loading={loading}
+                  showTable={showTable}
+                  label="Actas por etapa"
+                  onStepClick={onFunnelClick}
+                />
+              </section>
+              <section className="card">
+                <h2>Cuadre: de lo registrado a lo que cuenta</h2>
+                <p className="hint">
+                  Un paso que resta 0 (llega como <code>-0</code>) se dibuja neutro y dice «0»,
+                  nunca «-0». Los nombres largos se parten en dos líneas y, en un teléfono, giran
+                  sin cortar palabras.
+                </p>
                 <WaterfallChart
                   categories={BALANCE_STEPS}
                   data={empty ? [] : BALANCE_DATA}
                   totalIndexes={BALANCE_TOTALS}
                   loading={loading}
-                  height={300}
-                  label="Cuadre de trámites (teléfono)"
+                  showTable={showTable}
+                  height={280}
+                  label="Cuadre de trámites"
                   onStepClick={onStepClick}
                 />
-              </div>
-            </section>
-            <section className="card">
-              <h2>Clic con tu propio dato</h2>
-              <p className="hint">
-                Los estados llegan con los nombres de un catálogo («EDO. ZULIA»): el clic devuelve
-                ese mismo objeto en <code>datum</code> y la leyenda cuenta los estados grises.
-                Último clic: <strong>{catalogClick}</strong>.
-              </p>
-              <VenezuelaMap
-                data={empty ? [] : CATALOG_STATES}
-                loading={loading}
-                showTable={showTable}
-                label="Trámites por estado (catálogo)"
-                onRegionClick={onCatalogClick}
-              />
-            </section>
-          </div>
-          <section className="card">
-            <h2>Diccionario de indicadores</h2>
-            <p className="hint">
-              La columna «Qué cuenta» lleva <code>wrap</code>: el texto ocupa varias líneas y la
-              tabla no se sale de la tarjeta; las demás columnas siguen en una línea.
-            </p>
-            <DataTable
-              columns={DICTIONARY_COLUMNS}
-              rows={empty ? [] : DICTIONARY_ROWS}
-              loading={loading}
-              caption="Diccionario de indicadores"
-            />
-          </section>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Al corte y contra la meta</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Hoy, al corte</h2>
-              <p className="hint">
-                Los datos se cortan el 14 dic a las 14:00: ese día va con trama en las barras y
-                punteado, con el punto hueco, en la línea (<code>partialFrom</code>). La leyenda, el
-                tooltip y la tabla dicen «Parcial · corte 14:00», así medio día no parece una caída.
-              </p>
-              <BarChart
-                {...common}
-                categories={TODAY_PARTIAL.categories}
-                series={empty ? NO_DATA : TODAY_PARTIAL.series}
-                partialFrom={TODAY_PARTIAL_FROM}
-                partialLabel={TODAY_PARTIAL_LABEL}
-                height={220}
-                label="Trámites por día"
-                categoryHeader="Día"
-              />
-              <LineChart
-                loading={loading}
-                onPointClick={onBarClick}
-                categories={TODAY_PARTIAL.categories}
-                series={empty ? NO_DATA : TODAY_PARTIAL.series}
-                partialFrom={TODAY_PARTIAL_FROM}
-                partialLabel={TODAY_PARTIAL_LABEL}
-                height={200}
-                label="Trámites por día (línea)"
-                categoryHeader="Día"
-              />
-            </section>
-            <section className="card">
-              <h2>Rendimiento por jornada contra la meta</h2>
-              <p className="hint">
-                Trámites por estación y día con su meta de 38 (<code>target</code>): la marca deja
-                ver de un vistazo quién la pasa y quién queda lejos, sin leer fila por fila.
-              </p>
-              <RankingList
-                items={empty ? [] : JOURNEY_PERFORMANCE}
-                valueFormat={ONE_DECIMAL}
-                sort="none"
-                loading={loading}
-                label="Trámites por estación y día"
-                onItemClick={onCitizensClick}
-              />
-            </section>
-            <section className="card">
-              <h2>Avance de las jornadas en curso</h2>
-              <p className="hint">
-                Lo hecho (barra), la proyección al cierre (tramo claro, <code>projected</code>) y la
-                meta (marca, <code>target</code>): «¿llegamos?» se responde sin leer el texto.
-              </p>
-              <ProgressList
-                items={empty ? [] : JOURNEY_PROGRESS}
-                loading={loading}
-                label="Avance de las jornadas"
-                onItemClick={onDensityClick}
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Explicar el número</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Acumulado contra la meta</h2>
-              <p className="hint">
-                La línea real hasta el día 4, la proyección punteada hasta el cierre (
-                <code>forecastFrom</code>) y la meta del día como serie discontinua (
-                <code>dash</code>); la meta total como línea de referencia. Los puntos proyectados
-                dicen «Proyectado».
-              </p>
-              <LineChart
-                categories={CUMULATIVE_DAYS}
-                series={empty ? NO_DATA : CUMULATIVE_SERIES}
-                loading={loading}
-                referenceLines={CUMULATIVE_GOAL}
-                area
-                height={240}
-                label="Acumulado de la jornada contra la meta"
-              />
-            </section>
-            <section className="card">
-              <h2>Qué pasó ese día</h2>
-              <p className="hint">
-                Banderas numeradas sobre la categoría (<code>annotations</code>): una por día,
-                compartida cuando coinciden dos notas; pasa el ratón o enfoca para leerlas y
-                <code>showAnnotationList</code> las imprime debajo.
-              </p>
-              <BarChart
-                categories={TODAY_PARTIAL.categories}
-                series={empty ? NO_DATA : TODAY_PARTIAL.series}
-                loading={loading}
-                partialFrom={TODAY_PARTIAL_FROM}
-                partialLabel={TODAY_PARTIAL_LABEL}
-                annotations={WEEK_NOTES}
-                showAnnotationList
-                stacked
-                height={240}
-                label="Trámites por día con notas"
-                onAnnotationClick={({ item, index }) =>
-                  setLastEvent({ label: item.label, source: `Nota ${index + 1}`, value: index })
-                }
-              />
-            </section>
-            <section className="card">
-              <h2>Indicador con tendencia y meta</h2>
-              <p className="hint">
-                <code>spark</code> dibuja los últimos siete días (el hueco es un día sin dato y el
-                último punto, parcial, va hueco); <code>target</code> pone la barra de avance y «90%
-                de la meta».
-              </p>
-              <div className="kpi-row">
-                <KpiCard
-                  label="Trámites registrados"
-                  value={empty ? '—' : 4672}
-                  loading={loading}
-                  spark={KPI_SPARK}
-                  sparkPartialLast
-                  target={KPI_TARGET}
-                  trend={0.04}
-                  subtext="al corte"
-                  variant="card"
-                />
-                <KpiCard
-                  label="Actas cerradas"
-                  value={empty ? '—' : 108}
-                  loading={loading}
-                  spark={[70, 82, 90, 95, 101, 108]}
-                  target={100}
-                  trend={0.07}
-                  subtext="meta superada"
-                  variant="card"
-                />
-              </div>
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Tu estilo, sin CSS propio</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Columnas de 28 px con degradado</h2>
-              <p className="hint">
-                El grosor va en píxeles (<code>barThicknessPx</code>) y no cambia con el ancho ni
-                con la cantidad de días. El degradado (<code>fill="gradient"</code>) va de claro en
-                la base a intenso en la punta, con un <code>linearGradient</code> propio por
-                gráfico.
-              </p>
-              <BarChart
-                {...common}
-                categories={TODAY_PARTIAL.categories}
-                series={empty ? NO_DATA : TODAY_PARTIAL.series}
-                barThicknessPx={28}
-                fill="gradient"
-                barRadius={6}
-                showGrid={false}
-                showValueAxis={false}
-                height={220}
-                label="Trámites por día, columnas de 28 px"
-                categoryHeader="Día"
-              />
-            </section>
-            <section className="card">
-              <h2>Barras de lista de claro a intenso</h2>
-              <p className="hint">
-                <code>barFill="gradient"</code> en el ranking y en el progreso: cada barra va de
-                claro a su color pleno. Las opacidades se cambian con <code>gradient</code>.
-              </p>
-              <RankingList
-                items={empty ? [] : CITIZENS_BY_STATE.slice(0, 5)}
-                limit={5}
-                barFill="gradient"
-                loading={loading}
-                label="Ciudadanos atendidos, con degradado"
-                onItemClick={onCitizensClick}
-              />
-            </section>
-            <section className="card">
-              <h2>Letra de 13 px sin encimarse</h2>
-              <p className="hint">
-                El tema sube la letra a 13 px (<code>--kc-font-size</code>). El gráfico mide la
-                letra con la que dibuja y separa los valores finales por la altura real de su caja:
-                ninguno se cruza con otro.
-              </p>
-              <div style={{ '--kc-font-size': '13px' } as CSSProperties}>
-                <LineChart
-                  loading={loading}
-                  showTable={showTable}
-                  onPointClick={onBarClick}
-                  categories={END_VALUES.categories}
-                  series={empty ? NO_DATA : END_VALUES.series}
-                  showEndValues
-                  endLabel="both"
-                  showLegend={false}
-                  height={300}
-                  label="Trámites por día, letra de 13 px"
-                  categoryHeader="Día"
-                />
-              </div>
-            </section>
-            <section className="card">
-              <h2>Valores finales según el ancho</h2>
-              <p className="hint">
-                Con <code>endLabel="auto"</code>, el gráfico escribe la serie y el valor cuando
-                caben en el 30 % del ancho. Si no caben, como en el teléfono de abajo, solo el
-                valor; el nombre sigue en la leyenda y en el tooltip.
-              </p>
-              <LineChart
-                loading={loading}
-                onPointClick={onBarClick}
-                categories={END_VALUES.categories}
-                series={empty ? NO_DATA : END_VALUES.series}
-                showEndValues
-                endLabel="auto"
-                showLegend={false}
-                height={300}
-                label="Trámites por día, etiquetas automáticas"
-                categoryHeader="Día"
-              />
-              <div className="phone-frame">
-                <LineChart
-                  loading={loading}
-                  onPointClick={onBarClick}
-                  categories={END_VALUES.categories}
-                  series={empty ? NO_DATA : END_VALUES.series}
-                  showEndValues
-                  endLabel="auto"
-                  height={260}
-                  label="Trámites por día (teléfono)"
-                  categoryHeader="Día"
-                />
-              </div>
-            </section>
-            <section className="card">
-              <h2>Leyenda arriba, con círculos</h2>
-              <p className="hint">
-                <code>legendPosition="top"</code>, <code>legendAlign="start"</code> y
-                <code>legendMarker="circle"</code>. Los ejes van en 13 px con{' '}
-                <code>tickFontSize</code>, y el gráfico deja el espacio justo para esa letra.
-              </p>
-              <BarChart
-                {...common}
-                categories={PROCEDURES_BY_DAY.categories}
-                series={empty ? NO_DATA : PROCEDURES_BY_DAY.series}
-                legendPosition="top"
-                legendAlign="start"
-                legendMarker="circle"
-                tickFontSize={13}
-                label="Trámites por día de jornada, leyenda arriba"
-                categoryHeader="Día"
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Tablas en el teléfono y en Excel</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Nombre fijo al deslizar</h2>
-              <p className="hint">
-                Veinte oficinas y siete columnas. En el teléfono la tabla se desliza de lado y la
-                primera columna se queda quieta (<code>stickyColumns={'{1}'}</code>), con fondo
-                opaco y una línea en el corte. El botón descarga un CSV que Excel en español abre en
-                columnas (<code>exportPreset="excel-es"</code>).
-              </p>
-              <div className="phone-frame">
-                <DataTable
-                  columns={OFFICE_COLUMNS}
-                  rows={empty ? [] : OFFICE_ROWS}
-                  stickyColumns={1}
-                  pageSize={null}
-                  exportFileName="oficinas"
-                  exportPreset="excel-es"
-                  exportLabel="Descargar para Excel"
-                  loading={loading}
-                  caption="Oficinas"
-                  style={{ '--kc-data-table-max-height': '360px' } as CSSProperties}
-                />
-              </div>
-            </section>
-            <section className="card">
-              <h2>El botón de la tabla, tu propio archivo</h2>
-              <p className="hint">
-                Con <code>exportMode="event"</code> el botón no descarga nada: entrega a la app las
-                columnas y todas las filas en el orden en que se ven, y la app arma su archivo (por
-                ejemplo, un .xlsx desde su API). Última solicitud: <strong>{exportSummary}</strong>.
-              </p>
-              <DataTable
-                columns={OFFICE_COLUMNS}
-                rows={empty ? [] : OFFICE_ROWS}
-                stickyColumns={1}
-                pageSize={5}
-                exportMode="event"
-                exportLabel="Descargar Excel"
-                loading={loading}
-                caption="Oficinas (exportación propia)"
-                onExportRequest={({ rows, sort }) =>
-                  setExportSummary(
-                    `${rows.length} filas, ${
-                      sort
-                        ? `ordenadas por ${sort.key} (${sort.direction})`
-                        : 'en el orden de entrada'
-                    }`,
-                  )
-                }
-              />
-            </section>
-            <section className="card">
-              <h2>Buscar una oficina y ver su avance</h2>
-              <p className="hint">
-                Escribe «parroquia san» o «hosp ejemplo»: quedan las oficinas con palabras que
-                empiezan así, sin importar mayúsculas ni tildes, y lo encontrado se marca (
-                <code>searchable</code>, <code>highlightMatches</code>). La barra bajo «Avance» dice
-                de un vistazo cuáles van atrasadas; el color lo decide la app (<code>toneFor</code>
-                ).
-              </p>
-              <DataTable
-                columns={OFFICE_SEARCH_COLUMNS}
-                rows={empty ? [] : OFFICE_ROWS}
-                searchable
-                highlightMatches
-                pageSize={5}
-                loading={loading}
-                caption="Oficinas"
-              />
-            </section>
-            <section className="card">
-              <h2>Los textos de tu app, en un solo lugar</h2>
-              <p className="hint">
-                Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips
-                del período) sale de un diccionario, <code>KcTexts</code>. Este bloque lo pasa al
-                inglés con <code>{'<KaiChartsProvider config={{ texts }}>'}</code>; el resto de la
-                página sigue en español.
-              </p>
-              <KaiChartsProvider config={{ locale: 'en-US', texts: EN_TEXTS }}>
-                <div className="stack">
-                  <PeriodPicker
-                    value={enPeriod}
-                    today={DEMO_TODAY}
-                    onValueChange={({ from, to }) => setEnPeriod({ from, to })}
-                  />
-                  <DataTable
-                    columns={EN_OFFICE_COLUMNS}
-                    rows={OFFICE_ROWS}
-                    pageSize={5}
-                    exportFileName="offices"
-                    stickyColumns={1}
-                    caption="Offices"
+                <div className="phone-frame">
+                  <WaterfallChart
+                    categories={BALANCE_STEPS}
+                    data={empty ? [] : BALANCE_DATA}
+                    totalIndexes={BALANCE_TOTALS}
+                    loading={loading}
+                    height={300}
+                    label="Cuadre de trámites (teléfono)"
+                    onStepClick={onStepClick}
                   />
                 </div>
-              </KaiChartsProvider>
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Personalizada</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Tabla con tus propias celdas</h2>
-              <p className="hint">
-                <code>renderCell</code> pone un botón en la columna «Oficina» (su clic no dispara{' '}
-                <code>onRowClick</code>; el resto de la fila sí), <code>renderHeader</code> añade
-                una ayuda a la cabecera, <code>toolbar</code> suma el botón de la app junto al de
-                exportar y <code>renderEmpty</code> escribe el vacío con un enlace (activa «Sin
-                datos»).
-              </p>
-              <DataTable
-                columns={CUSTOM_TABLE_COLUMNS}
-                rows={empty ? [] : CUSTOM_TABLE_ROWS}
-                loading={loading}
-                caption="Oficinas"
-                exportFileName="oficinas"
-                onRowClick={onOfficeRow}
-                renderCell={{
-                  office: (_value, row) => (
-                    <button
-                      type="button"
-                      className="cell-button"
-                      onClick={() => onOfficeDetail(row)}
-                    >
-                      Ver detalle
-                    </button>
-                  ),
-                }}
-                renderHeader={{
-                  records: (text) => <span title="Actas emitidas en el período">{text} ⓘ</span>,
-                }}
-                toolbar={
-                  <button type="button" className="cell-button" onClick={onExcelClick}>
-                    Descargar Excel
-                  </button>
-                }
-                renderEmpty={(text) => (
-                  <>
-                    {text} · <a href="#/playground/custom">Ver todas las oficinas</a>
-                  </>
-                )}
-              />
-            </section>
-            <section className="card">
-              <h2>Tooltip y leyenda con tu texto</h2>
-              <p className="hint">
-                <code>renderTooltip</code> arma el cuerpo del tooltip (la caja, la posición y el
-                acceso siguen siendo de la librería) y <code>renderLegendItem</code> escribe cada
-                ítem con su parte del total; el interruptor de la serie sigue funcionando.
-              </p>
-              <BarChart
-                {...common}
-                categories={RECORDS_BY_REQUEST.categories}
-                series={empty ? NO_DATA : RECORDS_BY_REQUEST.series}
-                height={220}
-                label="Actas por día y tipo de solicitud"
-                categoryHeader="Día"
-                renderTooltip={(state) => (
-                  <div>
-                    <strong>{state.title}</strong>
-                    <div>Parte del total = {dayShare(state.title)}</div>
-                  </div>
-                )}
-                renderLegendItem={(item) => `${item.name} · ${seriesShare.get(item.name) ?? '—'}`}
-              />
-            </section>
-            <section className="card">
-              <h2>Anillo con centro de dos líneas</h2>
-              <p className="hint">
-                <code>renderCenter</code> recibe el texto ya formateado y escribe el centro a su
-                manera: el valor arriba y una nota debajo.
-              </p>
-              <RingChart
-                items={empty ? [] : RINGS}
-                loading={loading}
-                centerLabel="Avance"
-                centerValue={0.91}
-                size={170}
-                label="Atención nacional"
-                onRingClick={onRingClick}
-                renderCenter={(text) => (
-                  <>
-                    <strong>{text}</strong>
-                    <br />
-                    <small>actas cerradas</small>
-                  </>
-                )}
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Temas</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Tema por defecto</h2>
-              <p className="hint">Los mismos datos sin configurar nada.</p>
-              <ThemeSample />
-            </section>
-            <section className="card">
-              <h2>Preset «soft» en una línea</h2>
-              <p className="hint">
-                <code>{"<KaiChartsProvider config={{ theme: 'soft' }}>"}</code>: sin cuadrícula ni
-                eje de valores, ejes grises de 12 px, barras redondeadas con degradado, línea de 4
-                px con sombra, leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico
-                puede cambiar cualquier cosa con sus props.
-              </p>
-              <SoftThemeSample />
-            </section>
-            <section className="card">
-              <h2>Tu marca solo con tokens y partes</h2>
-              <p className="hint">
-                Una tabla, unas barras y un anillo cambian de aspecto con tokens <code>--kc-*</code>{' '}
-                y selectores <code>{'[data-kc-part~="…"]'}</code>, sin ninguna clase{' '}
-                <code>.kc-*</code> en el CSS de la app. Tokens y partes son API pública estable.
-              </p>
-              <div className="brand-parts">
-                <DataTable
-                  columns={OFFICE_SEARCH_COLUMNS}
-                  rows={OFFICE_ROWS}
-                  pageSize={4}
-                  caption="Oficinas"
-                />
-                <BarChart
-                  categories={PROCEDURES_BY_DAY.categories}
-                  series={PROCEDURES_BY_DAY.series}
-                  height={180}
-                  label="Trámites por día"
-                />
-                <RingChart items={RINGS} centerLabel="Avance" centerValue="72%" size={150} />
-              </div>
-            </section>
-            <section className="card">
-              <h2>Indicador compacto</h2>
-              <p className="hint">
-                <code>variant="compact"</code>: círculo de 46 px, etiqueta de 14 px, valor de 24 px
-                y la nota en una línea con «…» (el texto completo queda en <code>title</code>).
-              </p>
-              <div className="compact-kpis">
-                {KPIS.slice(0, 3).map((k) => (
-                  <KpiCard
-                    key={k.label}
-                    variant="compact"
-                    label={k.label}
-                    value={k.value}
-                    subtext={k.subtext}
-                    trend={k.trend}
-                    valueFormat={k.valueFormat}
-                    loading={loading}
-                    icon={<KpiIcon name={k.icon} />}
-                  />
-                ))}
-              </div>
-            </section>
-            <section className="card">
-              <h2>Listas a tu medida</h2>
-              <p className="hint">
-                Puesto sin círculo, pista de 8 px, valor del color de su fila y sin líneas entre
-                filas: todo con props (<code>rankStyle</code>, <code>trackHeight</code>,{' '}
-                <code>valueColor</code>, <code>dividers</code>), sin CSS propio.
-              </p>
-              <RankingList
-                items={empty ? [] : CITIZENS_BY_STATE.slice(0, 5)}
-                loading={loading}
-                limit={4}
-                rankStyle="plain"
-                valueColor="row"
-                trackHeight={8}
-                dividers={false}
-                rowGapPx={12}
-                label="Ciudadanos atendidos por estado"
-              />
-              <ProgressList
-                items={empty ? [] : DENSITY.slice(0, 3)}
-                loading={loading}
-                valueColor="text"
-                trackHeight={8}
-                trackRadius={2}
-                labelSize={13}
-                label="Densidad de atención por región"
-              />
-            </section>
-            <section className="card">
-              <h2>Calendario a tu medida</h2>
-              <p className="hint">
-                Días de 36 px con radio 8, «hoy» relleno, flechas sin fondo y la leyenda arriba sin
-                totales: <code>cellSize</code>, <code>dayRadius</code>, <code>todayStyle</code>,
-                <code>navStyle</code>, <code>legendPosition</code>, <code>showTotals</code>.
-              </p>
-              <MonthCalendar
-                year={2026}
-                month={10}
-                events={empty ? [] : CALENDAR_EVENTS}
-                kinds={CALENDAR_KINDS}
-                loading={loading}
-                today="2026-10-09"
-                todayStyle="filled"
-                navStyle="ghost"
-                legendPosition="top"
-                showTotals={false}
-                cellSize={36}
-                dayRadius={8}
-                label="Calendario de jornadas"
-              />
-            </section>
-            <section className="card">
-              <h2>Mapa con escala por tramos</h2>
-              <p className="hint">
-                Cinco azules reales en vez de una opacidad (<code>colorScale</code>), leyenda por
-                clases, bordes de 1,5 px y realce por contorno al pasar el ratón (
-                <code>hoverStyle</code>).
-              </p>
-              <VenezuelaMap
-                data={empty ? [] : ARRIVAL_SEQUENCE}
-                loading={loading}
-                colorScale={MAP_SCALE_STEPS}
-                borderWidth={1.5}
-                hoverStyle="outline"
-                tooltipTheme="light"
-                label="Ciudadanos atendidos por estado"
-              />
-            </section>
-            <section className="card">
-              <h2>Tabla con cebra y cifras en negrita</h2>
-              <p className="hint">
-                Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas (
-                <code>zebra</code>), números en negrita (<code>boldValues</code>) y letra de 13 px.
-              </p>
-              <RankingTable
-                columns={RANKING_TABLE_COLUMNS}
-                rows={empty ? [] : RANKING_TABLE_ROWS}
-                loading={loading}
-                headerCase="normal"
-                zebra
-                boldValues
-                cellSize={13}
-                label="Trámites por estado"
-              />
-            </section>
-            <section className="card">
-              <h2>Anillo: pista, extremos y medio anillo</h2>
-              <p className="hint">
-                <code>trackColor</code> gris tenue, <code>lineCap="butt"</code>, leyenda a la
-                derecha y tamaños del centro; con <code>startAngle</code> y <code>endAngle</code>,
-                medio anillo.
-              </p>
-              <RingChart
-                items={empty ? [] : RINGS}
-                loading={loading}
-                trackColor="rgb(152 162 179 / 0.2)"
-                lineCap="butt"
-                legendPosition="right"
-                centerLabel="Saldo"
-                centerValue={0.917}
-                centerValueSize={20}
-                centerValueColor="#4f46e5"
-                size={150}
-                label="Atención nacional"
-              />
-              <RingChart
-                items={empty ? [] : RINGS}
-                loading={loading}
-                startAngle={-90}
-                endAngle={90}
-                trackColor="rgb(152 162 179 / 0.2)"
-                centerLabel="Avance"
-                centerValue="72%"
-                size={180}
-                label="Avance nacional"
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Medidor</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Precisión de la carga</h2>
-              <p className="hint">
-                Semáforo con su rótulo bajo el número (no se comunica solo con color), marca de meta
-                y <code>role="meter"</code> con el valor real en <code>aria-valuetext</code>.
-              </p>
-              <GaugeChart
-                value={empty ? null : 72.5}
-                bands={GAUGE_BANDS}
-                target={GAUGE_TARGET}
-                caption="terminan sin ir a la Sala"
-                label="Precisión de la carga"
-                showTable={showTable}
-                loading={loading}
-                onGaugeClick={onGaugeClick}
-              />
-            </section>
-            <section className="card">
-              <h2>Dos en una fila del teléfono</h2>
-              <p className="hint">
-                Arco de 240°. Fuera de rango el arco llega al borde y el número dice el valor real;
-                sin dato, solo la pista.
-              </p>
-              <div className="gauge-pair">
-                <GaugeChart
-                  value={empty ? null : 112}
-                  bands={GAUGE_BANDS}
-                  sweep={240}
-                  caption="sobre el plazo"
-                  label="Cumplimiento del plazo"
+              </section>
+              <section className="card">
+                <h2>Cómo se suma el tiempo</h2>
+                <p className="hint">
+                  <code>orientation="horizontal"</code>: 12 pasos de nombre largo en media tarjeta;
+                  los nombres van completos, en una o dos líneas, y el total en la última fila
+                </p>
+                <WaterfallChart
+                  orientation="horizontal"
+                  categories={TIME_STEPS}
+                  data={empty ? [] : TIME_MINUTES}
+                  totalIndexes={TIME_TOTALS}
+                  valueFormat={MINUTES_FORMAT}
+                  height={456}
                   loading={loading}
-                  onGaugeClick={onGaugeClick}
+                  showTable={showTable}
+                  label="Cómo se suma el tiempo"
+                  onStepClick={onTimeStepClick}
                 />
-                <GaugeChart
-                  value={null}
-                  bands={GAUGE_BANDS}
-                  sweep={240}
-                  caption="sin plazo definido"
-                  label="Tiempo legal resolutorio"
+              </section>
+              <section className="card">
+                <h2>Tiempos de respuesta</h2>
+                <p className="hint">
+                  Dos nubes muy distintas: las solicitudes masivas tardan cientos de horas y las
+                  ciudadanas menos de dos. Con <code>yScale="log"</code> se leen a la vez; la línea
+                  discontinua es la mediana de cada serie (<code>showMedian</code>) y el tamaño del
+                  punto, las actas de la solicitud (<code>showSizeLegend</code>).
+                </p>
+                <ScatterChart
+                  series={empty ? [] : SCATTER_SERIES}
+                  yScale="log"
+                  yFormat={HOURS_FORMAT}
+                  showMedian
+                  showSizeLegend
+                  showTable={showTable}
                   loading={loading}
+                  xHeader="Día"
+                  valueHeader="Horas"
+                  sizeHeader="Actas"
+                  label="Tiempos de respuesta por solicitud"
+                  onPointClick={onScatterClick}
                 />
-              </div>
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Matriz</h2>
-          <div className="grid">
-            <section className="card">
-              <h2>Cuadre diario</h2>
-              <p className="hint">
-                Un color y un símbolo por estado (<code>categories</code>), las estaciones agrupadas
-                por jornada (<code>rowGroups</code>), el detalle de cada celda en el tooltip (
-                <code>details</code>), hoy resaltado y el último día parcial. Los totales cuentan
-                los descuadres por fila y por día; clic en una celda para ver{' '}
-                <code>onCellClick</code>.
-              </p>
-              <Heatmap
-                rows={empty ? [] : HEATMAP_STATUS.rows}
-                columns={empty ? [] : HEATMAP_STATUS.columns}
-                data={empty ? [] : HEATMAP_STATUS.data}
-                categories={HEATMAP_STATUS.categories}
-                rowGroups={HEATMAP_STATUS.rowGroups}
-                details={HEATMAP_STATUS.details}
-                today={HEATMAP_STATUS.today}
-                partialFrom={HEATMAP_STATUS.partialFrom}
-                rowTotals
-                columnTotals
-                showTable={showTable}
-                loading={loading}
-                label="Cuadre diario por estación"
-                rowHeader="Estación"
-                onCellClick={onHeatmapClick}
-              />
-            </section>
-            <section className="card">
-              <h2>Trámites por hora</h2>
-              <p className="hint">
-                Siete días por veinticuatro horas en celdas de 22 px (<code>cellSize</code>): el
-                pico de 9 a 12 salta a la vista y el domingo queda vacío. En el teléfono la matriz
-                se desliza de lado y la columna del día se queda quieta; el pie suma cada hora (
-                <code>columnTotals</code>).
-              </p>
-              <Heatmap
-                rows={empty ? [] : HEATMAP_HOURS.rows}
-                columns={empty ? [] : HEATMAP_HOURS.columns}
-                data={empty ? [] : HEATMAP_HOURS.data}
-                scale="sequential"
-                columnTotals
-                cellSize={22}
-                showTable={showTable}
-                loading={loading}
-                label="Trámites por hora y día de la semana"
-                rowHeader="Día"
-                onCellClick={onHeatmapClick}
-              />
-            </section>
-            <section className="card">
-              <h2>Actas devueltas por oficina</h2>
-              <p className="hint">
-                Porcentaje por oficina y semana, ordenadas de más a menos devoluciones (
-                <code>rowSort="total-desc"</code>). Con menos de 30 actas (<code>counts</code>,{' '}
-                <code>minCount</code>) la celda va rayada y el tooltip avisa «poca muestra»; los
-                nombres largos se parten en dos líneas (<code>wrap</code>).
-              </p>
-              <Heatmap
-                rows={empty ? [] : HEATMAP_RETURNS.rows}
-                columns={empty ? [] : HEATMAP_RETURNS.columns}
-                data={empty ? [] : HEATMAP_RETURNS.data}
-                counts={HEATMAP_RETURNS.counts}
-                minCount={HEATMAP_RETURNS.minCount}
-                scale="sequential"
-                valueFormat={RETURN_PERCENT}
-                rowSort="total-desc"
-                totals="mean"
-                rowTotals
-                wrap
-                showTable={showTable}
-                loading={loading}
-                label="Actas devueltas por oficina y semana"
-                rowHeader="Oficina"
-                onCellClick={onHeatmapClick}
-              />
-            </section>
-          </div>
-        </section>
-
-        <section className="block">
-          <h2 className="block__title">Fechas, pasos y detalle</h2>
-          <section className="card">
-            <h2>Hoy, ayer y un atajo propio</h2>
-            <p className="hint">
-              “Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde <code>today</code>; “Toda la
-              jornada” es un atajo propio (<code>customPresets</code>); con <code>min</code> y{' '}
-              <code>max</code> no se sale de los datos: en “Hoy” la flecha › queda bloqueada y los
-              días después de hoy no se pueden elegir
-            </p>
-            <PeriodPicker
-              value={datesPeriod}
-              today={DEMO_TODAY}
-              presets={DATES_PRESETS}
-              customPresets={DATES_SHORTCUTS}
-              min={DATES_MIN}
-              max={DEMO_TODAY}
-              onValueChange={onDatesChange}
-            />
-            <div className="period-preview">
-              <p className="period-preview__title">
-                Lo que filtra el período: <strong>{datesPreview.trips} viajes</strong> ·{' '}
-                <strong>{DATES_KM.format(datesPreview.km)} km</strong>{' '}
-                {`(km por ${datesPreview.bucket})`}
-              </p>
-              <BarChart
-                categories={datesPreview.categories}
-                series={datesPreview.series}
-                height={220}
-                showValues={datesPreview.categories.length <= 12}
-                label="Km recorridos en el período"
-              />
+              </section>
             </div>
-          </section>
-          <div className="grid">
+          )}
+
+          {page === 'matriz' && (
+            <div className="grid">
+              <section className="card">
+                <h2>Cuadre diario</h2>
+                <p className="hint">
+                  Un color y un símbolo por estado (<code>categories</code>), las estaciones
+                  agrupadas por jornada (<code>rowGroups</code>), el detalle de cada celda en el
+                  tooltip (<code>details</code>), hoy resaltado y el último día parcial. Los totales
+                  cuentan los descuadres por fila y por día; clic en una celda para ver{' '}
+                  <code>onCellClick</code>.
+                </p>
+                <Heatmap
+                  rows={empty ? [] : HEATMAP_STATUS.rows}
+                  columns={empty ? [] : HEATMAP_STATUS.columns}
+                  data={empty ? [] : HEATMAP_STATUS.data}
+                  categories={HEATMAP_STATUS.categories}
+                  rowGroups={HEATMAP_STATUS.rowGroups}
+                  details={HEATMAP_STATUS.details}
+                  today={HEATMAP_STATUS.today}
+                  partialFrom={HEATMAP_STATUS.partialFrom}
+                  rowTotals
+                  columnTotals
+                  showTable={showTable}
+                  loading={loading}
+                  label="Cuadre diario por estación"
+                  rowHeader="Estación"
+                  onCellClick={onHeatmapClick}
+                />
+              </section>
+              <section className="card">
+                <h2>Trámites por hora</h2>
+                <p className="hint">
+                  Siete días por veinticuatro horas en celdas de 22 px (<code>cellSize</code>): el
+                  pico de 9 a 12 salta a la vista y el domingo queda vacío. En el teléfono la matriz
+                  se desliza de lado y la columna del día se queda quieta; el pie suma cada hora (
+                  <code>columnTotals</code>).
+                </p>
+                <Heatmap
+                  rows={empty ? [] : HEATMAP_HOURS.rows}
+                  columns={empty ? [] : HEATMAP_HOURS.columns}
+                  data={empty ? [] : HEATMAP_HOURS.data}
+                  scale="sequential"
+                  columnTotals
+                  cellSize={22}
+                  showTable={showTable}
+                  loading={loading}
+                  label="Trámites por hora y día de la semana"
+                  rowHeader="Día"
+                  onCellClick={onHeatmapClick}
+                />
+              </section>
+              <section className="card">
+                <h2>Actas devueltas por oficina</h2>
+                <p className="hint">
+                  Porcentaje por oficina y semana, ordenadas de más a menos devoluciones (
+                  <code>rowSort="total-desc"</code>). Con menos de 30 actas (<code>counts</code>,{' '}
+                  <code>minCount</code>) la celda va rayada y el tooltip avisa «poca muestra»; los
+                  nombres largos se parten en dos líneas (<code>wrap</code>).
+                </p>
+                <Heatmap
+                  rows={empty ? [] : HEATMAP_RETURNS.rows}
+                  columns={empty ? [] : HEATMAP_RETURNS.columns}
+                  data={empty ? [] : HEATMAP_RETURNS.data}
+                  counts={HEATMAP_RETURNS.counts}
+                  minCount={HEATMAP_RETURNS.minCount}
+                  scale="sequential"
+                  valueFormat={RETURN_PERCENT}
+                  rowSort="total-desc"
+                  totals="mean"
+                  rowTotals
+                  wrap
+                  showTable={showTable}
+                  loading={loading}
+                  label="Actas devueltas por oficina y semana"
+                  rowHeader="Oficina"
+                  onCellClick={onHeatmapClick}
+                />
+              </section>
+            </div>
+          )}
+
+          {page === 'fechas' && (
+            <>
+              <section className="card">
+                <h2>Hoy, ayer y un atajo propio</h2>
+                <p className="hint">
+                  “Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde <code>today</code>; “Toda la
+                  jornada” es un atajo propio (<code>customPresets</code>); con <code>min</code> y{' '}
+                  <code>max</code> no se sale de los datos: en “Hoy” la flecha › queda bloqueada y
+                  los días después de hoy no se pueden elegir
+                </p>
+                <PeriodPicker
+                  value={datesPeriod}
+                  today={DEMO_TODAY}
+                  presets={DATES_PRESETS}
+                  customPresets={DATES_SHORTCUTS}
+                  min={DATES_MIN}
+                  max={DEMO_TODAY}
+                  onValueChange={onDatesChange}
+                />
+                <div className="period-preview">
+                  <p className="period-preview__title">
+                    Lo que filtra el período:{' '}
+                    <strong>
+                      {datesPreview.trips} {datesPreview.trips === 1 ? 'viaje' : 'viajes'}
+                    </strong>{' '}
+                    · <strong>{DATES_KM.format(datesPreview.km)} km</strong>
+                  </p>
+                  <BarChart
+                    categories={datesPreview.categories}
+                    series={datesPreview.series}
+                    height={220}
+                    showValues={datesPreview.categories.length <= 12}
+                    label="Km recorridos en el período"
+                  />
+                </div>
+              </section>
+              <div className="grid">
+                <section className="card">
+                  <h2>Calendario de jornadas</h2>
+                  <p className="hint">
+                    Puntos por tipo de evento, mes navegable; el host controla el mes y recibe el
+                    día clicado
+                  </p>
+                  <MonthCalendar
+                    year={calendarMonth.year}
+                    month={calendarMonth.month}
+                    events={empty ? [] : CALENDAR_EVENTS}
+                    kinds={CALENDAR_KINDS}
+                    selected={CALENDAR_DAY}
+                    today={CALENDAR_DAY}
+                    footer="Cumplimiento: 89,3 %"
+                    loading={loading}
+                    label="Calendario de jornadas"
+                    onMonthChange={setCalendarMonth}
+                    onDayClick={onDayClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Calendario a tu medida</h2>
+                  <p className="hint">
+                    Días de 36 px con radio 8, «hoy» relleno, flechas sin fondo y la leyenda arriba
+                    sin totales: <code>cellSize</code>, <code>dayRadius</code>,{' '}
+                    <code>todayStyle</code>,<code>navStyle</code>, <code>legendPosition</code>,{' '}
+                    <code>showTotals</code>.
+                  </p>
+                  <MonthCalendar
+                    year={2026}
+                    month={10}
+                    events={empty ? [] : CALENDAR_EVENTS}
+                    kinds={CALENDAR_KINDS}
+                    loading={loading}
+                    today="2026-10-09"
+                    todayStyle="filled"
+                    navStyle="ghost"
+                    legendPosition="top"
+                    showTotals={false}
+                    cellSize={36}
+                    dayRadius={8}
+                    label="Calendario de jornadas"
+                  />
+                </section>
+              </div>
+            </>
+          )}
+
+          {page === 'tablas' && (
+            <>
+              <section className="card">
+                <h2>Diccionario de indicadores</h2>
+                <p className="hint">
+                  La columna «Qué cuenta» lleva <code>wrap</code>: el texto ocupa varias líneas y la
+                  tabla no se sale de la tarjeta; las demás columnas siguen en una línea.
+                </p>
+                <DataTable
+                  columns={DICTIONARY_COLUMNS}
+                  rows={empty ? [] : DICTIONARY_ROWS}
+                  loading={loading}
+                  caption="Diccionario de indicadores"
+                />
+              </section>
+              <div className="grid">
+                <section className="card">
+                  <h2>Nombre fijo al deslizar</h2>
+                  <p className="hint">
+                    Veinte oficinas y siete columnas. En el teléfono la tabla se desliza de lado y
+                    la primera columna se queda quieta (<code>stickyColumns={'{1}'}</code>), con
+                    fondo opaco y una línea en el corte. El botón descarga un CSV que Excel en
+                    español abre en columnas (<code>exportPreset="excel-es"</code>).
+                  </p>
+                  <div className="phone-frame">
+                    <DataTable
+                      columns={OFFICE_COLUMNS}
+                      rows={empty ? [] : OFFICE_ROWS}
+                      stickyColumns={1}
+                      pageSize={null}
+                      exportFileName="oficinas"
+                      exportPreset="excel-es"
+                      exportLabel="Descargar para Excel"
+                      loading={loading}
+                      caption="Oficinas"
+                      style={{ '--kc-data-table-max-height': '360px' } as CSSProperties}
+                    />
+                  </div>
+                </section>
+                <section className="card">
+                  <h2>El botón de la tabla, tu propio archivo</h2>
+                  <p className="hint">
+                    Con <code>exportMode="event"</code> el botón no descarga nada: entrega a la app
+                    las columnas y todas las filas en el orden en que se ven, y la app arma su
+                    archivo (por ejemplo, un .xlsx desde su API). Última solicitud:{' '}
+                    <strong>{exportSummary}</strong>.
+                  </p>
+                  <DataTable
+                    columns={OFFICE_COLUMNS}
+                    rows={empty ? [] : OFFICE_ROWS}
+                    stickyColumns={1}
+                    pageSize={5}
+                    exportMode="event"
+                    exportLabel="Descargar Excel"
+                    loading={loading}
+                    caption="Oficinas (exportación propia)"
+                    onExportRequest={({ rows, sort }) =>
+                      setExportSummary(
+                        `${rows.length} filas, ${
+                          sort
+                            ? `ordenadas por ${sort.key} (${sort.direction})`
+                            : 'en el orden de entrada'
+                        }`,
+                      )
+                    }
+                  />
+                </section>
+                <section className="card">
+                  <h2>Buscar una oficina y ver su avance</h2>
+                  <p className="hint">
+                    Escribe «parroquia san» o «hosp ejemplo»: quedan las oficinas con palabras que
+                    empiezan así, sin importar mayúsculas ni tildes, y lo encontrado se marca (
+                    <code>searchable</code>, <code>highlightMatches</code>). La barra bajo «Avance»
+                    dice de un vistazo cuáles van atrasadas; el color lo decide la app (
+                    <code>toneFor</code>
+                    ).
+                  </p>
+                  <DataTable
+                    columns={OFFICE_SEARCH_COLUMNS}
+                    rows={empty ? [] : OFFICE_ROWS}
+                    searchable
+                    highlightMatches
+                    pageSize={5}
+                    loading={loading}
+                    caption="Oficinas"
+                  />
+                </section>
+              </div>
+            </>
+          )}
+
+          {page === 'reporte' && (
             <section className="card">
-              <h2>Cómo se suma el tiempo</h2>
+              <h2>Reporte de operaciones</h2>
               <p className="hint">
-                <code>orientation="horizontal"</code>: 12 pasos de nombre largo en media tarjeta;
-                los nombres van completos, en una o dos líneas, y el total en la última fila
+                Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los
+                ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—». Con
+                «Últimos 30/90 días», eje compacto en la cascada y «Bs» para el bolívar
               </p>
-              <WaterfallChart
-                orientation="horizontal"
-                categories={TIME_STEPS}
-                data={empty ? [] : TIME_MINUTES}
-                totalIndexes={TIME_TOTALS}
-                valueFormat={MINUTES_FORMAT}
-                height={456}
-                loading={loading}
-                showTable={showTable}
-                label="Cómo se suma el tiempo"
-                onStepClick={onStepClick}
-              />
+              <div className="report">
+                <PeriodPicker
+                  value={reportPeriod}
+                  today={DEMO_TODAY}
+                  presets={REPORT_PRESETS}
+                  onValueChange={onPeriodChange}
+                />
+                <div>
+                  <h3 className="report__title">Resultado del período (USD)</h3>
+                  <WaterfallChart
+                    categories={WATERFALL_STEPS}
+                    data={empty ? [] : report.waterfall}
+                    loading={loading}
+                    showTable={showTable}
+                    currency="USD"
+                    axisFormat={COMPACT_USD}
+                    height={260}
+                    label="Resultado del período"
+                    onStepClick={onStepClick}
+                  />
+                </div>
+                <DataTable
+                  columns={REPORT_COLUMNS}
+                  rows={empty ? [] : report.rows}
+                  loading={loading}
+                  pageSize={10}
+                  exportFileName="viajes"
+                  currencyLabels={CURRENCY_LABELS}
+                  caption="Viajes del período"
+                  onRowClick={onTripClick}
+                />
+              </div>
             </section>
-            <section className="card">
-              <h2>Dos lunes en la misma línea</h2>
-              <p className="hint">
-                <code>tooltipRows</code> recibe <code>index</code>: la fila “Fecha” sale de la
-                posición del punto, así los dos “lun” no se confunden
-              </p>
-              <LineChart
-                categories={WEEKDAYS_2W}
-                series={empty ? NO_DATA : CREATED_2W}
-                height={240}
-                tooltipRows={WEEKDAY_DATE_ROW}
-                loading={loading}
-                showTable={showTable}
-                label="Trámites creados en dos semanas"
-                onPointClick={onBarClick}
-              />
-            </section>
-          </div>
+          )}
+
+          {page === 'estilo' && (
+            <div className="grid">
+              <section className="card">
+                <h2>Tema por defecto</h2>
+                <p className="hint">Los mismos datos sin configurar nada.</p>
+                <ThemeSample />
+              </section>
+              <section className="card">
+                <h2>Preset «soft» en una línea</h2>
+                <p className="hint">
+                  <code>{"<KaiChartsProvider config={{ theme: 'soft' }}>"}</code>: sin cuadrícula ni
+                  eje de valores, ejes grises de 12 px, barras redondeadas con degradado, línea de 4
+                  px con sombra, leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico
+                  puede cambiar cualquier cosa con sus props.
+                </p>
+                <SoftThemeSample />
+              </section>
+              <section className="card">
+                <h2>Tu marca solo con tokens y partes</h2>
+                <p className="hint">
+                  Una tabla, unas barras y un anillo cambian de aspecto con tokens{' '}
+                  <code>--kc-*</code> y selectores <code>{'[data-kc-part~="…"]'}</code>, sin ninguna
+                  clase <code>.kc-*</code> en el CSS de la app. Tokens y partes son API pública
+                  estable.
+                </p>
+                <div className="brand-parts">
+                  <DataTable
+                    columns={OFFICE_SEARCH_COLUMNS}
+                    rows={OFFICE_ROWS}
+                    pageSize={4}
+                    caption="Oficinas"
+                  />
+                  <BarChart
+                    categories={PROCEDURES_BY_DAY.categories}
+                    series={PROCEDURES_BY_DAY.series}
+                    height={180}
+                    label="Trámites por día"
+                  />
+                  <RingChart items={RINGS} centerLabel="Avance" centerValue="72%" size={150} />
+                </div>
+              </section>
+              <section className="card">
+                <h2>Personalizada</h2>
+                <p className="hint">
+                  Tu propio contenido dentro del componente, con funciones que reciben el texto o el
+                  dato: la librería conserva posición, foco, teclado, roles y tabla espejo.
+                </p>
+                <div className="custom-parts">
+                  <div>
+                    <h3 className="card__subtitle">Tabla con tus propias celdas</h3>
+                    <p className="hint">
+                      <code>renderCell</code> pone un botón en la columna «Oficina» (su clic no
+                      dispara <code>onRowClick</code>; el resto de la fila sí),{' '}
+                      <code>renderHeader</code> añade una ayuda a la cabecera, <code>toolbar</code>{' '}
+                      suma el botón de la app junto al de exportar y <code>renderEmpty</code>{' '}
+                      escribe el vacío con un enlace (activa «Sin datos»).
+                    </p>
+                    <DataTable
+                      columns={CUSTOM_TABLE_COLUMNS}
+                      rows={empty ? [] : CUSTOM_TABLE_ROWS}
+                      loading={loading}
+                      caption="Oficinas"
+                      exportFileName="oficinas"
+                      onRowClick={onOfficeRow}
+                      renderCell={{
+                        office: (_value, row) => (
+                          <button
+                            type="button"
+                            className="cell-button"
+                            onClick={() => onOfficeDetail(row)}
+                          >
+                            Ver detalle
+                          </button>
+                        ),
+                      }}
+                      renderHeader={{
+                        records: (text) => (
+                          <span title="Actas emitidas en el período">{text} ⓘ</span>
+                        ),
+                      }}
+                      toolbar={
+                        <button type="button" className="cell-button" onClick={onExcelClick}>
+                          Descargar Excel
+                        </button>
+                      }
+                      renderEmpty={(text) => (
+                        <>
+                          {text} · <a href="#/playground/custom">Ver todas las oficinas</a>
+                        </>
+                      )}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="card__subtitle">Tooltip y leyenda con tu texto</h3>
+                    <p className="hint">
+                      <code>renderTooltip</code> arma el cuerpo del tooltip (la caja, la posición y
+                      el acceso siguen siendo de la librería) y <code>renderLegendItem</code>{' '}
+                      escribe cada ítem con su parte del total; el interruptor de la serie sigue
+                      funcionando.
+                    </p>
+                    <BarChart
+                      {...common}
+                      categories={RECORDS_BY_REQUEST.categories}
+                      series={empty ? NO_DATA : RECORDS_BY_REQUEST.series}
+                      height={220}
+                      label="Actas por día y tipo de solicitud"
+                      categoryHeader="Día"
+                      renderTooltip={(state) => (
+                        <div>
+                          <strong>{state.title}</strong>
+                          <div>Parte del total = {dayShare(state.title)}</div>
+                        </div>
+                      )}
+                      renderLegendItem={(item) =>
+                        `${item.name} · ${seriesShare.get(item.name) ?? '—'}`
+                      }
+                    />
+                  </div>
+                  <div>
+                    <h3 className="card__subtitle">Anillo con centro de dos líneas</h3>
+                    <p className="hint">
+                      <code>renderCenter</code> recibe el texto ya formateado y escribe el centro a
+                      su manera: el valor arriba y una nota debajo.
+                    </p>
+                    <RingChart
+                      items={empty ? [] : RINGS}
+                      loading={loading}
+                      centerLabel="Avance"
+                      centerValue={0.91}
+                      size={170}
+                      label="Atención nacional"
+                      onRingClick={onRingClick}
+                      renderCenter={(text) => (
+                        <>
+                          <strong>{text}</strong>
+                          <br />
+                          <small>actas cerradas</small>
+                        </>
+                      )}
+                    />
+                  </div>
+                </div>
+              </section>
+              <section className="card">
+                <h2>Los textos de tu app, en un solo lugar</h2>
+                <p className="hint">
+                  Todo lo que la librería escribe sola (botones, paginador, nombres accesibles,
+                  chips del período) sale de un diccionario, <code>KcTexts</code>. Este bloque lo
+                  pasa al inglés con <code>{'<KaiChartsProvider config={{ texts }}>'}</code>; el
+                  resto de la página sigue en español.
+                </p>
+                <KaiChartsProvider config={{ locale: 'en-US', texts: EN_TEXTS }}>
+                  <div className="stack">
+                    <PeriodPicker
+                      value={enPeriod}
+                      today={DEMO_TODAY}
+                      onValueChange={({ from, to }) => setEnPeriod({ from, to })}
+                    />
+                    <DataTable
+                      columns={EN_OFFICE_COLUMNS}
+                      rows={OFFICE_ROWS}
+                      pageSize={5}
+                      exportFileName="offices"
+                      stickyColumns={1}
+                      caption="Offices"
+                    />
+                  </div>
+                </KaiChartsProvider>
+              </section>
+            </div>
+          )}
         </section>
+
+        <nav className="pager" aria-label="Anterior y siguiente">
+          {prevPage ? (
+            <a className="pager__prev" href={`#/vitrina/${prevPage.id}`} rel="prev">
+              ‹ {prevPage.title}
+            </a>
+          ) : (
+            <span className="pager__spacer" />
+          )}
+          <span className="pager__position">
+            {pageIndex + 1} de {SHOWCASE_PAGES.length}
+          </span>
+          {nextPage ? (
+            <a className="pager__next" href={`#/vitrina/${nextPage.id}`} rel="next">
+              {nextPage.title} ›
+            </a>
+          ) : (
+            <span className="pager__spacer" />
+          )}
+        </nav>
       </main>
 
       <footer className="status" aria-live="polite">

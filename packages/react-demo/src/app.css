@@ -59,6 +59,13 @@ h1 {
   color: #fff;
 }
 
+/* The demo on screen (Demo React): bold and underlined, not the filled active pill. */
+.nav a.current {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

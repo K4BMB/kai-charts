@@ -12,1421 +12,1449 @@
   </label>
 </div>
 
+<nav class="pages" aria-label="Páginas de la vitrina">
+  @for (p of pages; track p.id) {
+    <a
+      class="pages__link"
+      [class.pages__link--active]="p.id === current().id"
+      [attr.aria-current]="p.id === current().id ? 'page' : null"
+      [routerLink]="['/vitrina', p.id]"
+    >
+      {{ p.title }} <span class="pages__count">{{ p.cards.length }}</span>
+    </a>
+  }
+</nav>
+
 <main>
   <section class="block">
-    <h2 class="block__title">Indicadores</h2>
-    <div class="kpis">
-      @for (k of kpis; track k.label) {
-        <div class="card">
-          <kc-kpi-card
-            [label]="k.label"
-            [value]="k.value"
-            [subtext]="k.subtext"
-            [trend]="k.trend"
-            [invertTrend]="k.invertTrend"
-            [valueFormat]="k.valueFormat"
-            [loading]="loading()"
-          >
-            <app-kpi-icon kcIcon [name]="k.icon" />
-          </kc-kpi-card>
-        </div>
+    <h2 class="block__title">{{ current().title }}</h2>
+    <p class="block__lead">
+      Componentes:
+      @for (name of current().components; track $index) {
+        @if (!$first) {
+          ·
+        }
+        <code>{{ name }}</code>
+      }
+    </p>
+    <div class="block__cards">
+      @switch (current().id) {
+        @case ('indicadores') {
+          <div class="kpis">
+            @for (k of kpis; track k.label) {
+              <div class="card">
+                <kc-kpi-card
+                  [label]="k.label"
+                  [value]="k.value"
+                  [subtext]="k.subtext"
+                  [trend]="k.trend"
+                  [invertTrend]="k.invertTrend"
+                  [valueFormat]="k.valueFormat"
+                  [loading]="loading()"
+                >
+                  <app-kpi-icon kcIcon [name]="k.icon" />
+                </kc-kpi-card>
+              </div>
+            }
+          </div>
+          <div class="grid">
+            <section class="card">
+              <h2>Indicador con tendencia y meta</h2>
+              <p class="hint">
+                <code>spark</code> dibuja los últimos siete días (el hueco es un día sin dato y el
+                último punto, parcial, va hueco); <code>target</code> pone la barra de avance y «90%
+                de la meta».
+              </p>
+              <div class="kpi-row">
+                <kc-kpi-card
+                  label="Trámites registrados"
+                  [value]="empty() ? undefined : 4672"
+                  [loading]="loading()"
+                  [spark]="kpiSpark"
+                  sparkPartialLast
+                  [target]="kpiTarget"
+                  [trend]="0.04"
+                  subtext="al corte"
+                  variant="card"
+                />
+                <kc-kpi-card
+                  label="Actas cerradas"
+                  [value]="empty() ? undefined : 108"
+                  [loading]="loading()"
+                  [spark]="[70, 82, 90, 95, 101, 108]"
+                  [target]="100"
+                  [trend]="0.07"
+                  subtext="meta superada"
+                  variant="card"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Indicador compacto</h2>
+              <p class="hint">
+                <code>variant="compact"</code>: círculo de 46 px, etiqueta de 14 px, valor de 24 px
+                y la nota en una línea con «…» (el texto completo queda en <code>title</code>).
+              </p>
+              <div class="compact-kpis">
+                @for (k of compactKpis; track k.label) {
+                  <kc-kpi-card
+                    variant="compact"
+                    [label]="k.label"
+                    [value]="k.value"
+                    [subtext]="k.subtext"
+                    [trend]="k.trend"
+                    [valueFormat]="k.valueFormat"
+                    [loading]="loading()"
+                  >
+                    <app-kpi-icon kcIcon [name]="k.icon" />
+                  </kc-kpi-card>
+                }
+              </div>
+            </section>
+          </div>
+        }
+        @case ('mapas') {
+          <section class="card">
+            <h2>Ciudadanos atendidos por estado</h2>
+            <p class="hint">
+              Coropleta que se va llenando a medida que llegan los datos: arranca en gris y cada
+              estado se pinta cuando recibe su valor (aquí llega uno cada 0,4 s; la opacidad crece
+              con el valor). Guayana Esequiba es un estado más. Punto = capital del estado (nombre
+              en el tooltip). Marcadores por lat/lng y resaltado de estados, en el Playground.
+            </p>
+            <div class="map-actions">
+              <button type="button" (click)="simulateArrival()" [disabled]="simulating()">
+                Simular llegada de datos
+              </button>
+              <button type="button" (click)="resetMap()">Reiniciar</button>
+            </div>
+            <div class="map-body">
+              <kc-venezuela-map
+                [data]="empty() ? [] : mapData()"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                valueHeader="Ciudadanos"
+                label="Ciudadanos atendidos por estado"
+                (regionClick)="onRegionClick($event)"
+              />
+              <kc-ranking-list
+                [items]="empty() ? [] : citizensByState"
+                [loading]="loading()"
+                limit="5"
+                label="Top 5 de estados por ciudadanos atendidos"
+                (itemClick)="onRankingClick($event)"
+              />
+            </div>
+          </section>
+          <section class="card">
+            <h2>Municipios por estado</h2>
+            <p class="hint">
+              Mismo mapa un nivel más abajo: cada estado se llena por municipios. Punto = capital
+              del estado; la capital de cada municipio y la cantidad de municipios van en el
+              tooltip. Guayana Esequiba y Dependencias Federales no tienen división municipal
+              oficial, así que se dibujan como una sola región.
+            </p>
+            <div class="map-actions">
+              <label class="state-picker">
+                Estado
+                <select
+                  [value]="stateId()"
+                  (change)="selectState($any($event.target).value)"
+                  aria-label="Estado"
+                >
+                  @for (state of stateOptions; track state.id) {
+                    <option [value]="state.id">{{ state.name }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                type="button"
+                (click)="simulateStateArrival()"
+                [disabled]="stateSimulating() || !stateGeometry()"
+              >
+                Simular llegada de datos
+              </button>
+              <button type="button" (click)="resetStateMap()">Reiniciar</button>
+            </div>
+            <div class="map-body map-body--single">
+              <kc-state-map
+                [state]="stateId()"
+                [geometry]="stateGeometry() ?? undefined"
+                [data]="empty() ? [] : stateData()"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                valueHeader="Ciudadanos"
+                label="Ciudadanos atendidos por municipio"
+                (regionClick)="onMunicipalityClick($event)"
+              />
+            </div>
+          </section>
+          <div class="grid">
+            <section class="card">
+              <h2>Clic con tu propio dato</h2>
+              <p class="hint">
+                Los estados llegan con los nombres de un catálogo («EDO. ZULIA»): el clic devuelve
+                ese mismo objeto en <code>datum</code> y la leyenda cuenta los estados grises.
+                Último clic: <strong>{{ catalogClick() }}</strong
+                >.
+              </p>
+              <kc-venezuela-map
+                [data]="empty() ? [] : catalogStates"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Trámites por estado (catálogo)"
+                (regionClick)="onCatalogClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Mapa con escala por tramos</h2>
+              <p class="hint">
+                Cinco azules reales en vez de una opacidad (<code>colorScale</code>), leyenda por
+                clases, bordes de 1,5 px y realce por contorno al pasar el ratón
+                (<code>hoverStyle</code>).
+              </p>
+              <kc-venezuela-map
+                [data]="empty() ? [] : citizensMap"
+                [loading]="loading()"
+                [colorScale]="mapScaleSteps"
+                [borderWidth]="1.5"
+                hoverStyle="outline"
+                tooltipTheme="light"
+                label="Ciudadanos atendidos por estado"
+              />
+            </section>
+          </div>
+        }
+        @case ('barras') {
+          <div class="grid">
+            <section class="card">
+              <h2>Trámites por tipo</h2>
+              <p class="hint">
+                Horizontal, una serie, valores visibles. Las etiquetas largas caben mejor así.
+              </p>
+              <kc-bar-chart
+                orientation="horizontal"
+                [categories]="byType.categories"
+                [series]="empty() ? noData : byType.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                showValues
+                height="320"
+                label="Trámites por tipo"
+                categoryHeader="Tipo de trámite"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Trámites por día</h2>
+              <p class="hint">
+                Vertical, dos series agrupadas. Clic en la leyenda para ocultar una serie.
+              </p>
+              <kc-bar-chart
+                [categories]="byDay.categories"
+                [series]="empty() ? noData : byDay.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Trámites por día de jornada"
+                categoryHeader="Día"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Estado de sincronización</h2>
+              <p class="hint">
+                Apilado horizontal con colores propios por serie y total al final. Solo el extremo
+                lejano al eje se redondea (<code>barRadius</code>): las uniones entre segmentos y la
+                base quedan rectas, así cada pila se lee como una sola barra. También existen
+                <code>barWidth</code>, <code>showValueAxis</code> y
+                <code>showCategoryAxis</code> para barras finas sin ejes, al estilo del mockup.
+              </p>
+              <kc-bar-chart
+                orientation="horizontal"
+                stacked
+                showValues
+                barRadius="6"
+                [categories]="syncState.categories"
+                [series]="empty() ? noData : syncState.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="220"
+                label="Estado de sincronización por entidad"
+                categoryHeader="Entidad"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Rango de edad</h2>
+              <p class="hint">
+                Vertical, una serie, sin leyenda (automático) y con valores sobre las barras.
+              </p>
+              <kc-bar-chart
+                showValues
+                [categories]="ageRange.categories"
+                [series]="empty() ? noData : ageRange.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Ciudadanos por rango de edad"
+                categoryHeader="Rango"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Variación mensual</h2>
+              <p class="hint">
+                Valores negativos (eje con cero intermedio), formato Intl porcentual y color por
+                signo (<code>colorBySign</code>): verde sube, rojo baja.
+              </p>
+              <kc-bar-chart
+                showValues
+                colorBySign
+                [valueFormat]="percent"
+                [categories]="monthlyVariation.categories"
+                [series]="empty() ? noData : monthlyVariation.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="240"
+                label="Variación mensual de trámites"
+                categoryHeader="Mes"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Jornada sin trámites aún</h2>
+              <p class="hint">
+                Todo en cero no es “sin datos”: se dibuja el eje real con el catálogo. Pasa
+                <code>emptyText</code> para el estado vacío.
+              </p>
+              <kc-bar-chart
+                orientation="horizontal"
+                [categories]="byTypePhase1.categories"
+                [series]="empty() ? noData : byTypePhase1.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="320"
+                label="Trámites por tipo (jornada sin actas)"
+                categoryHeader="Tipo de trámite"
+                emptyText="Aún no hay trámites registrados"
+              />
+            </section>
+            <section class="card">
+              <h2>Ejes en pantallas pequeñas</h2>
+              <p class="hint">
+                Los mismos gráficos a 340 px, el ancho de un teléfono: los meses giran −35° y los
+                nombres largos se parten en dos líneas, en vez de cortarse con «…».
+              </p>
+              <div class="phone-frame">
+                <kc-bar-chart
+                  [categories]="recordsByMonth.categories"
+                  [series]="empty() ? noData : recordsByMonth.series"
+                  [loading]="loading()"
+                  [showLegend]="false"
+                  height="220"
+                  label="Actas por mes"
+                  categoryHeader="Mes"
+                  (barClick)="onPointClick($event)"
+                />
+                <kc-bar-chart
+                  orientation="horizontal"
+                  [categories]="minutesByStep.categories"
+                  [series]="empty() ? noData : minutesByStep.series"
+                  [loading]="loading()"
+                  [showLegend]="false"
+                  [valueFormat]="minutes"
+                  showValues
+                  height="260"
+                  label="Minutos por etapa (mediana)"
+                  categoryHeader="Etapa"
+                  (barClick)="onPointClick($event)"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Minutos por etapa: mediana y p90</h2>
+              <p class="hint">
+                La barra llega a la mediana y el rombo marca el p90 (<code>markers</code>) en la
+                misma escala; la leyenda, el tooltip y la tabla incluyen el p90.
+              </p>
+              <kc-bar-chart
+                orientation="horizontal"
+                [categories]="minutesByStep.categories"
+                [series]="empty() ? noData : minutesByStep.series"
+                [markers]="minutesP90"
+                [valueFormat]="minutesFormat"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="300"
+                label="Minutos de trabajo por etapa"
+                categoryHeader="Etapa"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Qué pasó ese día</h2>
+              <p class="hint">
+                Banderas numeradas sobre la categoría (<code>annotations</code>): una por día,
+                compartida cuando coinciden dos notas; pasa el ratón o enfoca para leerlas y
+                <code>showAnnotationList</code> las imprime debajo.
+              </p>
+              <kc-bar-chart
+                [categories]="todayPartial.categories"
+                [series]="empty() ? noData : todayPartial.series"
+                [loading]="loading()"
+                [partialFrom]="todayPartialFrom"
+                [partialLabel]="todayPartialLabel"
+                [annotations]="weekNotes"
+                showAnnotationList
+                stacked
+                [height]="240"
+                label="Trámites por día con notas"
+                (annotationClick)="onAnnotation($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Columnas de 28 px con degradado</h2>
+              <p class="hint">
+                El grosor va en píxeles (<code>barThicknessPx</code>) y no cambia con el ancho ni
+                con la cantidad de días. El degradado (<code>fill="gradient"</code>) va de claro en
+                la base a intenso en la punta, con un <code>linearGradient</code> propio por
+                gráfico.
+              </p>
+              <kc-bar-chart
+                [categories]="todayPartial.categories"
+                [series]="empty() ? noData : todayPartial.series"
+                [barThicknessPx]="28"
+                fill="gradient"
+                [barRadius]="6"
+                [showGrid]="false"
+                [showValueAxis]="false"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="220"
+                label="Trámites por día, columnas de 28 px"
+                categoryHeader="Día"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Leyenda arriba, con círculos</h2>
+              <p class="hint">
+                <code>legendPosition="top"</code>, <code>legendAlign="start"</code> y
+                <code>legendMarker="circle"</code>. Los ejes van en 13 px con
+                <code>tickFontSize</code>, y el gráfico deja el espacio justo para esa letra.
+              </p>
+              <kc-bar-chart
+                [categories]="byDay.categories"
+                [series]="empty() ? noData : byDay.series"
+                legendPosition="top"
+                legendAlign="start"
+                legendMarker="circle"
+                [tickFontSize]="13"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Trámites por día de jornada, leyenda arriba"
+                categoryHeader="Día"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+          </div>
+        }
+        @case ('lineas') {
+          <div class="grid">
+            <section class="card">
+              <h2>Ciudadanos atendidos por jornada</h2>
+              <p class="hint">
+                Curva monótona (sin rebotes), área suave y valor final de cada serie
+              </p>
+              <kc-line-chart
+                curve="smooth"
+                area
+                showEndValues
+                [categories]="lineSample.categories"
+                [series]="empty() ? noData : lineSample.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Ciudadanos atendidos por jornada"
+                categoryHeader="Mes"
+                (pointClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Meta por jornada</h2>
+              <p class="hint">
+                Línea de meta (<code>referenceLines</code>) en barras y en líneas: punteada, con su
+                etiqueta, y el eje la incluye aunque los datos queden por debajo.
+              </p>
+              <kc-bar-chart
+                [categories]="recordsPerPerson.categories"
+                [series]="empty() ? noData : recordsPerPerson.series"
+                [referenceLines]="goalLines"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                [showLegend]="false"
+                height="220"
+                label="Actas por persona y jornada"
+                categoryHeader="Día"
+                (barClick)="onPointClick($event)"
+              />
+              <kc-line-chart
+                [categories]="recordsPerPerson.categories"
+                [series]="empty() ? noData : recordsPerPerson.series"
+                [referenceLines]="goalLines"
+                [loading]="loading()"
+                [showLegend]="false"
+                height="200"
+                label="Actas por persona y jornada (línea)"
+                categoryHeader="Día"
+                (pointClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Hoy, al corte</h2>
+              <p class="hint">
+                Los datos se cortan el 14 dic a las 14:00: ese día va con trama en las barras y
+                punteado, con el punto hueco, en la línea (<code>partialFrom</code>). La leyenda, el
+                tooltip y la tabla dicen «Parcial · corte 14:00», así medio día no parece una caída.
+              </p>
+              <kc-bar-chart
+                [categories]="todayPartial.categories"
+                [series]="empty() ? noData : todayPartial.series"
+                [partialFrom]="todayPartialFrom"
+                [partialLabel]="todayPartialLabel"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="220"
+                label="Trámites por día"
+                categoryHeader="Día"
+                (barClick)="onPointClick($event)"
+              />
+              <kc-line-chart
+                [categories]="todayPartial.categories"
+                [series]="empty() ? noData : todayPartial.series"
+                [partialFrom]="todayPartialFrom"
+                [partialLabel]="todayPartialLabel"
+                [loading]="loading()"
+                height="200"
+                label="Trámites por día (línea)"
+                categoryHeader="Día"
+                (pointClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Acumulado contra la meta</h2>
+              <p class="hint">
+                La línea real hasta el día 4, la proyección punteada hasta el cierre
+                (<code>forecastFrom</code>) y la meta del día como serie discontinua
+                (<code>dash</code>); la meta total como línea de referencia. Los puntos proyectados
+                dicen «Proyectado».
+              </p>
+              <kc-line-chart
+                [categories]="cumulativeDays"
+                [series]="empty() ? noData : cumulativeSeries"
+                [loading]="loading()"
+                [referenceLines]="cumulativeGoal"
+                area
+                [height]="240"
+                label="Acumulado de la jornada contra la meta"
+              />
+            </section>
+            <section class="card">
+              <h2>Actas por día (90 días)</h2>
+              <p class="hint">
+                Con muchas categorías el eje escribe solo las etiquetas que caben, una de cada N,
+                sin solaparse; el tooltip conserva la fecha de cada punto.
+              </p>
+              <kc-line-chart
+                [categories]="records90.categories"
+                [series]="empty() ? noData : records90.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                [showLegend]="false"
+                height="240"
+                label="Actas por día"
+                categoryHeader="Día"
+                (pointClick)="onPointClick($event)"
+              />
+            </section>
+          </div>
+          <section class="card">
+            <h2>Distancia GPS frente a la tabulada</h2>
+            <p class="hint">
+              Banda de ±10 % alrededor de la distancia tabulada (<code>reference</code>); los viajes
+              fuera se resaltan (<code>highlightOutside</code>) y tres seguidos forman una alerta
+              (<code>consecutiveAlert</code>). Fuera de banda:
+              {{ outsideTrips().join(', ') || 'ninguno' }}.
+            </p>
+            <kc-line-chart
+              [categories]="distance.categories"
+              [series]="empty() ? noData : distance.series"
+              [reference]="distanceBand"
+              highlightOutside
+              [consecutiveAlert]="3"
+              [loading]="loading()"
+              [showTable]="showTable()"
+              height="260"
+              label="Distancia por viaje"
+              categoryHeader="Viaje"
+              (pointClick)="onPointClick($event)"
+              (outsideChange)="onOutsideChange($event)"
+            />
+          </section>
+          <div class="grid">
+            <section class="card">
+              <h2>Valores finales que no se pisan</h2>
+              <p class="hint">
+                Tres series que cierran cerca (963, 926 y 811): las etiquetas finales se separan sin
+                cambiar de orden, con una guía si se alejan más de 4 px de su punto, y
+                <code>endLabel="both"</code> escribe la serie y el valor, así la tarjeta no necesita
+                leyenda.
+              </p>
+              <kc-line-chart
+                [categories]="endValues.categories"
+                [series]="empty() ? noData : endValues.series"
+                showEndValues
+                endLabel="both"
+                [showLegend]="false"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="300"
+                label="Trámites por día"
+                categoryHeader="Día"
+                (pointClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Valores finales según el ancho</h2>
+              <p class="hint">
+                Con <code>endLabel="auto"</code>, el gráfico escribe la serie y el valor cuando
+                caben en el 30 % del ancho. Si no caben, como en el teléfono de abajo, solo el
+                valor; el nombre sigue en la leyenda y en el tooltip.
+              </p>
+              <kc-line-chart
+                [categories]="endValues.categories"
+                [series]="empty() ? noData : endValues.series"
+                showEndValues
+                endLabel="auto"
+                [showLegend]="false"
+                [loading]="loading()"
+                height="300"
+                label="Trámites por día, etiquetas automáticas"
+                categoryHeader="Día"
+                (pointClick)="onPointClick($event)"
+              />
+              <div class="phone-frame">
+                <kc-line-chart
+                  [categories]="endValues.categories"
+                  [series]="empty() ? noData : endValues.series"
+                  showEndValues
+                  endLabel="auto"
+                  [loading]="loading()"
+                  height="260"
+                  label="Trámites por día (teléfono)"
+                  categoryHeader="Día"
+                  (pointClick)="onPointClick($event)"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Letra de 13 px sin encimarse</h2>
+              <p class="hint">
+                El tema sube la letra a 13 px (<code>--kc-font-size</code>). El gráfico mide la
+                letra con la que dibuja y separa los valores finales por la altura real de su caja:
+                ninguno se cruza con otro.
+              </p>
+              <div style="--kc-font-size: 13px">
+                <kc-line-chart
+                  [categories]="endValues.categories"
+                  [series]="empty() ? noData : endValues.series"
+                  showEndValues
+                  endLabel="both"
+                  [showLegend]="false"
+                  [loading]="loading()"
+                  [showTable]="showTable()"
+                  height="300"
+                  label="Trámites por día, letra de 13 px"
+                  categoryHeader="Día"
+                  (pointClick)="onPointClick($event)"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Dos lunes en la misma línea</h2>
+              <p class="hint">
+                <code>tooltipRows</code> recibe <code>index</code>: la fila “Fecha” sale de la
+                posición del punto, así los dos “lun” no se confunden
+              </p>
+              <kc-line-chart
+                [categories]="weekdays"
+                [series]="empty() ? noData : weekdaySeries"
+                [tooltipRows]="weekdayRows"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="240"
+                label="Trámites creados por día"
+                categoryHeader="Día"
+                (pointClick)="onPointClick($event)"
+              />
+            </section>
+          </div>
+        }
+        @case ('listas') {
+          <section class="card">
+            <h2>Ranking de eficiencia por unidad móvil</h2>
+            <p class="hint">
+              Producción y tiempo medio de atención por trámite · clic en una cabecera numérica para
+              ordenar
+            </p>
+            <kc-ranking-table
+              [rows]="empty() ? [] : tableRows"
+              [columns]="tableColumns"
+              [sortBy]="sortBy()"
+              [sortDirection]="sortDirection()"
+              [loading]="loading()"
+              entityHeader="Estado / Unidad"
+              label="Ranking de eficiencia por unidad móvil"
+              (sortChange)="onSortChange($event)"
+              (rowClick)="onRowClick($event)"
+            />
+          </section>
+          <div class="grid">
+            <section class="card">
+              <h2>Tabla con cebra y cifras en negrita</h2>
+              <p class="hint">
+                Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas
+                (<code>zebra</code>), números en negrita (<code>boldValues</code>) y letra de 13 px.
+              </p>
+              <kc-ranking-table
+                [columns]="rankingTableColumns"
+                [rows]="empty() ? [] : rankingTableRows"
+                [loading]="loading()"
+                headerCase="normal"
+                zebra
+                boldValues
+                [cellSize]="13"
+                label="Trámites por estado"
+              />
+            </section>
+            <section class="card">
+              <h2>Densidad de atención por región</h2>
+              <p class="hint">
+                Atenciones por 1.000 habitantes · semáforo decidido por el presenter
+              </p>
+              <kc-progress-list
+                [items]="empty() ? [] : density"
+                [loading]="loading()"
+                label="Densidad de atención por región"
+                (itemClick)="onDensityClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Ciudadanos atendidos por estado</h2>
+              <p class="hint">Top 5 · últimos 6 meses</p>
+              <kc-ranking-list
+                [items]="empty() ? [] : citizensByState"
+                [loading]="loading()"
+                limit="5"
+                label="Ciudadanos atendidos por estado"
+                (itemClick)="onRankingClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Rendimiento por jornada contra la meta</h2>
+              <p class="hint">
+                Trámites por estación y día con su meta de 38 (<code>target</code>): la marca deja
+                ver de un vistazo quién la pasa y quién queda lejos, sin leer fila por fila.
+              </p>
+              <kc-ranking-list
+                [items]="empty() ? [] : journeyPerformance"
+                [valueFormat]="oneDecimal"
+                sort="none"
+                [loading]="loading()"
+                label="Trámites por estación y día"
+                (itemClick)="onRankingClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Avance de las jornadas en curso</h2>
+              <p class="hint">
+                Lo hecho (barra), la proyección al cierre (tramo claro, <code>projected</code>) y la
+                meta (marca, <code>target</code>): «¿llegamos?» se responde sin leer el texto.
+              </p>
+              <kc-progress-list
+                [items]="empty() ? [] : journeyProgress"
+                [loading]="loading()"
+                label="Avance de las jornadas"
+                (itemClick)="onDensityClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Barras de lista de claro a intenso</h2>
+              <p class="hint">
+                <code>barFill="gradient"</code> en el ranking y en el progreso: cada barra va de
+                claro a su color pleno. Las opacidades se cambian con <code>gradient</code>.
+              </p>
+              <kc-ranking-list
+                [items]="empty() ? [] : citizensTop"
+                [limit]="5"
+                barFill="gradient"
+                [loading]="loading()"
+                label="Ciudadanos atendidos, con degradado"
+                (itemClick)="onRankingClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Listas a tu medida</h2>
+              <p class="hint">
+                Puesto sin círculo, pista de 8 px, valor del color de su fila y sin líneas entre
+                filas: todo con entradas (<code>rankStyle</code>, <code>trackHeight</code>,
+                <code>valueColor</code>, <code>dividers</code>), sin CSS propio.
+              </p>
+              <kc-ranking-list
+                [items]="empty() ? [] : citizensTop"
+                [loading]="loading()"
+                [limit]="4"
+                rankStyle="plain"
+                valueColor="row"
+                [trackHeight]="8"
+                [dividers]="false"
+                [rowGapPx]="12"
+                label="Ciudadanos atendidos por estado"
+              />
+              <kc-progress-list
+                [items]="empty() ? [] : densityTop"
+                [loading]="loading()"
+                valueColor="text"
+                [trackHeight]="8"
+                [trackRadius]="2"
+                [labelSize]="13"
+                label="Densidad de atención por región"
+              />
+            </section>
+          </div>
+        }
+        @case ('anillos') {
+          <div class="grid">
+            <section class="card">
+              <h2>Atención nacional</h2>
+              <p class="hint">
+                Anillos concéntricos con valor central y leyenda con cifras (más legible que anillos
+                sin etiqueta)
+              </p>
+              <kc-ring-chart
+                [items]="empty() ? [] : rings"
+                [loading]="loading()"
+                centerLabel="Saldo"
+                [centerValue]="0.917"
+                [centerTrend]="0.038"
+                label="Atención nacional"
+                (ringClick)="onRingClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Anillo: pista, extremos y medio anillo</h2>
+              <p class="hint">
+                <code>trackColor</code> gris tenue, <code>lineCap="butt"</code>, leyenda a la
+                derecha y tamaños del centro; con <code>startAngle</code> y <code>endAngle</code>,
+                medio anillo.
+              </p>
+              <kc-ring-chart
+                [items]="empty() ? [] : rings"
+                [loading]="loading()"
+                trackColor="rgb(152 162 179 / 0.2)"
+                lineCap="butt"
+                legendPosition="right"
+                centerLabel="Saldo"
+                [centerValue]="0.917"
+                [centerValueSize]="20"
+                centerValueColor="#4f46e5"
+                [size]="150"
+                label="Atención nacional"
+              />
+              <kc-ring-chart
+                [items]="empty() ? [] : rings"
+                [loading]="loading()"
+                [startAngle]="-90"
+                [endAngle]="90"
+                trackColor="rgb(152 162 179 / 0.2)"
+                centerLabel="Avance"
+                centerValue="72%"
+                [size]="180"
+                label="Avance nacional"
+              />
+            </section>
+            <section class="card">
+              <h2>Precisión de la carga</h2>
+              <p class="hint">
+                Semáforo con su rótulo bajo el número (no se comunica solo con color), marca de meta
+                y
+                <code>role="meter"</code> con el valor real en <code>aria-valuetext</code>.
+              </p>
+              <kc-gauge-chart
+                [value]="empty() ? null : 72.5"
+                [bands]="gaugeBands"
+                [target]="gaugeTarget"
+                caption="terminan sin ir a la Sala"
+                label="Precisión de la carga"
+                [showTable]="showTable()"
+                [loading]="loading()"
+                (gaugeClick)="onGaugeClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Dos en una fila del teléfono</h2>
+              <p class="hint">
+                Arco de 240°. Fuera de rango el arco llega al borde y el número dice el valor real;
+                sin dato, solo la pista.
+              </p>
+              <div class="gauge-pair">
+                <kc-gauge-chart
+                  [value]="empty() ? null : 112"
+                  [bands]="gaugeBands"
+                  [sweep]="240"
+                  caption="sobre el plazo"
+                  label="Cumplimiento del plazo"
+                  [loading]="loading()"
+                  (gaugeClick)="onGaugeClick($event)"
+                />
+                <kc-gauge-chart
+                  [value]="null"
+                  [bands]="gaugeBands"
+                  [sweep]="240"
+                  caption="sin plazo definido"
+                  label="Tiempo legal resolutorio"
+                  [loading]="loading()"
+                />
+              </div>
+            </section>
+          </div>
+        }
+        @case ('procesos') {
+          <div class="grid">
+            <section class="card">
+              <h2>Actas por etapa</h2>
+              <p class="hint">
+                Embudo: cuántas llegan a cada etapa y cuánto se pierde entre una y otra. Los valores
+                no siempre bajan: un acta puede saltarse pasos, así que «Finalizadas» sube
+                (+12.000).
+              </p>
+              <kc-funnel-chart
+                [steps]="empty() ? noSteps : processSteps"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Actas por etapa"
+                (stepClick)="onFunnelClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Cuadre: de lo registrado a lo que cuenta</h2>
+              <p class="hint">
+                Un paso que resta 0 (llega como <code>-0</code>) se dibuja neutro y dice «0», nunca
+                «-0». Los nombres largos se parten en dos líneas y, en un teléfono, giran sin cortar
+                palabras.
+              </p>
+              <kc-waterfall-chart
+                [categories]="balanceSteps"
+                [data]="empty() ? [] : balanceData"
+                [totalIndexes]="balanceTotals"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="280"
+                label="Cuadre de trámites"
+                (stepClick)="onStepClick($event)"
+              />
+              <div class="phone-frame">
+                <kc-waterfall-chart
+                  [categories]="balanceSteps"
+                  [data]="empty() ? [] : balanceData"
+                  [totalIndexes]="balanceTotals"
+                  [loading]="loading()"
+                  height="300"
+                  label="Cuadre de trámites (teléfono)"
+                  (stepClick)="onStepClick($event)"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Cómo se suma el tiempo</h2>
+              <p class="hint">
+                <code>orientation="horizontal"</code>: 12 pasos de nombre largo en media tarjeta;
+                los nombres van completos, en una o dos líneas, y el total en la última fila
+              </p>
+              <kc-waterfall-chart
+                orientation="horizontal"
+                [categories]="timeSteps"
+                [data]="empty() ? [] : timeMinutes"
+                [totalIndexes]="timeTotals"
+                [valueFormat]="timeFormat"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                height="456"
+                label="Cómo se suma el tiempo"
+                (stepClick)="onTimeStepClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Tiempos de respuesta</h2>
+              <p class="hint">
+                Dos nubes muy distintas en un solo eje: el canal masivo tarda cientos de horas y el
+                ciudadano, una fracción de día. La escala logarítmica (<code>yScale="log"</code>)
+                las deja ver juntas, la mediana de cada serie es una línea punteada y el tamaño del
+                punto son las actas del proceso (<code>showSizeLegend</code>).
+              </p>
+              <kc-scatter-chart
+                [series]="empty() ? [] : scatterSeries"
+                yScale="log"
+                [yTicks]="scatterTicks"
+                showMedian
+                showSizeLegend
+                [showTable]="showTable()"
+                [loading]="loading()"
+                xHeader="Día"
+                valueHeader="Horas"
+                sizeHeader="Actas"
+                label="Tiempos de respuesta por canal"
+                (pointClick)="onScatterClick($event)"
+              />
+            </section>
+          </div>
+        }
+        @case ('matriz') {
+          <section class="card">
+            <h2>Cuadre diario</h2>
+            <p class="hint">
+              Semáforo por estación y día: cada categoría lleva su símbolo (se lee sin color), las
+              jornadas agrupan las filas, el descuadre trae su detalle en el tooltip, hoy va
+              resaltado y parcial (rayado), y los totales cuentan por categoría. Tab entra a la
+              matriz y las flechas recorren las celdas.
+            </p>
+            <kc-heatmap
+              [rows]="empty() ? [] : heatmapStatus.rows"
+              [columns]="heatmapStatus.columns"
+              [data]="heatmapStatus.data"
+              [categories]="heatmapCategories"
+              [rowGroups]="heatmapStatus.rowGroups"
+              [details]="heatmapStatus.details"
+              [today]="heatmapStatus.today"
+              [partialFrom]="heatmapStatus.partialFrom"
+              rowTotals
+              columnTotals
+              [showTable]="showTable()"
+              [loading]="loading()"
+              rowHeader="Estación"
+              label="Cuadre diario"
+              (cellClick)="onHeatmapClick($event)"
+            />
+          </section>
+          <div class="grid">
+            <section class="card">
+              <h2>Trámites por hora</h2>
+              <p class="hint">
+                Hora × día de la semana en un teléfono: celdas de 22 px (<code>cellSize</code>), la
+                matriz se desplaza de lado y la columna del día queda fija; los totales por columna
+                muestran la hora pico.
+              </p>
+              <div class="phone-frame">
+                <kc-heatmap
+                  [rows]="empty() ? [] : heatmapHours.rows"
+                  [columns]="heatmapHours.columns"
+                  [data]="heatmapHours.data"
+                  columnTotals
+                  [cellSize]="22"
+                  [showTable]="showTable()"
+                  [loading]="loading()"
+                  rowHeader="Día"
+                  label="Trámites por hora y día"
+                  (cellClick)="onHeatmapClick($event)"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Actas devueltas por oficina</h2>
+              <p class="hint">
+                Porcentaje de devolución por oficina y semana, ordenadas por total
+                (<code>rowSort="total-desc"</code>). Las celdas con menos de 30 actas
+                (<code>minCount</code>) salen rayadas y el tooltip avisa de la muestra; los nombres
+                largos se parten (<code>wrap</code>).
+              </p>
+              <kc-heatmap
+                [rows]="empty() ? [] : heatmapReturns.rows"
+                [columns]="heatmapReturns.columns"
+                [data]="heatmapReturns.data"
+                [counts]="heatmapReturns.counts"
+                [minCount]="heatmapReturns.minCount"
+                [valueFormat]="percentPoints"
+                rowSort="total-desc"
+                totals="mean"
+                rowTotals
+                wrap
+                [showTable]="showTable()"
+                [loading]="loading()"
+                rowHeader="Oficina"
+                label="Actas devueltas por oficina"
+                (cellClick)="onHeatmapClick($event)"
+              />
+            </section>
+          </div>
+        }
+        @case ('fechas') {
+          <section class="card">
+            <h2>Hoy, ayer y un atajo propio</h2>
+            <p class="hint">
+              “Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde <code>today</code>; “Toda la
+              jornada” es un atajo propio (<code>customPresets</code>); con <code>min</code> y
+              <code>max</code> no se sale de los datos: en “Hoy” la flecha › queda bloqueada y los
+              días después de hoy no se pueden elegir
+            </p>
+            <kc-period-picker
+              [value]="recentPeriod()"
+              [today]="demoToday"
+              [presets]="recentPresets"
+              [customPresets]="jornada"
+              [min]="recentMin"
+              [max]="demoToday"
+              (valueChange)="onRecentChange($event)"
+            />
+            <div class="period-preview">
+              <p class="period-preview__title">
+                Lo que filtra el período:
+                <strong
+                  >{{ recentPreview().trips }}
+                  {{ recentPreview().trips === 1 ? 'viaje' : 'viajes' }}</strong
+                >
+                ·
+                <strong>{{ recentKm() }} km</strong>
+              </p>
+              <kc-bar-chart
+                [categories]="recentPreview().categories"
+                [series]="recentPreview().series"
+                [height]="220"
+                [showValues]="recentPreview().categories.length <= 12"
+                label="Km recorridos en el período"
+              />
+            </div>
+          </section>
+          <div class="grid">
+            <section class="card">
+              <h2>Calendario de jornadas</h2>
+              <p class="hint">
+                Puntos por tipo de evento, mes navegable; el host controla el mes y recibe el día
+                clicado
+              </p>
+              <kc-month-calendar
+                [year]="year()"
+                [month]="month()"
+                [events]="empty() ? [] : calendarEvents"
+                [kinds]="calendarKinds"
+                [loading]="loading()"
+                selected="2026-10-09"
+                today="2026-10-09"
+                footer="Cumplimiento: 89,3 %"
+                label="Calendario de jornadas"
+                (monthChange)="onMonthChange($event)"
+                (dayClick)="onDayClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Calendario a tu medida</h2>
+              <p class="hint">
+                Días de 36 px con radio 8, «hoy» relleno, flechas sin fondo y la leyenda arriba sin
+                totales: <code>cellSize</code>, <code>dayRadius</code>, <code>todayStyle</code>,
+                <code>navStyle</code>, <code>legendPosition</code>, <code>showTotals</code>.
+              </p>
+              <kc-month-calendar
+                [year]="2026"
+                [month]="10"
+                [events]="empty() ? [] : calendarEvents"
+                [kinds]="calendarKinds"
+                [loading]="loading()"
+                today="2026-10-09"
+                todayStyle="filled"
+                navStyle="ghost"
+                legendPosition="top"
+                [showTotals]="false"
+                [cellSize]="36"
+                [dayRadius]="8"
+                label="Calendario de jornadas"
+              />
+            </section>
+          </div>
+        }
+        @case ('tablas') {
+          <section class="card">
+            <h2>Diccionario de indicadores</h2>
+            <p class="hint">
+              La columna «Qué cuenta» lleva <code>wrap</code>: el texto ocupa varias líneas y la
+              tabla no se sale de la tarjeta; las demás columnas siguen en una línea.
+            </p>
+            <kc-data-table
+              [columns]="dictionaryColumns"
+              [rows]="empty() ? [] : dictionaryRows"
+              [loading]="loading()"
+              caption="Diccionario de indicadores"
+            />
+          </section>
+          <div class="grid">
+            <section class="card">
+              <h2>Nombre fijo al deslizar</h2>
+              <p class="hint">
+                Veinte oficinas y siete columnas. En el teléfono la tabla se desliza de lado y la
+                primera columna se queda quieta (<code>stickyColumns="1"</code>), con fondo opaco y
+                una línea en el corte. El botón descarga un CSV que Excel en español abre en
+                columnas (<code>exportPreset="excel-es"</code>).
+              </p>
+              <div class="phone-frame">
+                <kc-data-table
+                  [columns]="officeColumns"
+                  [rows]="empty() ? [] : officeRows"
+                  stickyColumns="1"
+                  [pageSize]="null"
+                  exportFileName="oficinas"
+                  exportPreset="excel-es"
+                  exportLabel="Descargar para Excel"
+                  [loading]="loading()"
+                  caption="Oficinas"
+                  style="--kc-data-table-max-height: 360px"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>El botón de la tabla, tu propio archivo</h2>
+              <p class="hint">
+                Con <code>exportMode="event"</code> el botón no descarga nada: entrega a la app las
+                columnas y todas las filas en el orden en que se ven, y la app arma su archivo (por
+                ejemplo, un .xlsx desde su API). Última solicitud:
+                <strong>{{ exportSummary() }}</strong
+                >.
+              </p>
+              <kc-data-table
+                [columns]="officeColumns"
+                [rows]="empty() ? [] : officeRows"
+                stickyColumns="1"
+                [pageSize]="5"
+                exportMode="event"
+                exportLabel="Descargar Excel"
+                [loading]="loading()"
+                caption="Oficinas (exportación propia)"
+                (exportRequest)="onExportRequest($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Buscar una oficina y ver su avance</h2>
+              <p class="hint">
+                Escribe «parroquia san» o «hosp ejemplo»: quedan las oficinas con palabras que
+                empiezan así, sin importar mayúsculas ni tildes, y lo encontrado se marca
+                (<code>searchable</code>,
+                <code>highlightMatches</code>). La barra bajo «Avance» dice de un vistazo cuáles van
+                atrasadas; el color lo decide la app (<code>toneFor</code>).
+              </p>
+              <kc-data-table
+                [columns]="officeSearchColumns"
+                [rows]="empty() ? [] : officeRows"
+                searchable
+                highlightMatches
+                [pageSize]="5"
+                [loading]="loading()"
+                caption="Oficinas"
+              />
+            </section>
+          </div>
+        }
+        @case ('reporte') {
+          <section class="card">
+            <h2>Reporte de operaciones</h2>
+            <p class="hint">
+              Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los
+              ingresos pendientes salen «sin dato» y el total de una moneda mezclada sale «—». Con
+              «Últimos 30/90 días», eje compacto en la cascada y «Bs» para el bolívar
+            </p>
+            <div class="report">
+              <kc-period-picker
+                [value]="reportPeriod()"
+                [today]="demoToday"
+                [presets]="reportPresets"
+                (valueChange)="onPeriodChange($event)"
+              />
+              <div>
+                <h3 class="report__title">Resultado del período (USD)</h3>
+                <kc-waterfall-chart
+                  [categories]="waterfallSteps"
+                  [data]="empty() ? [] : report().waterfall"
+                  [loading]="loading()"
+                  [showTable]="showTable()"
+                  currency="USD"
+                  [axisFormat]="compactUsd"
+                  height="260"
+                  label="Resultado del período"
+                  (stepClick)="onStepClick($event)"
+                />
+              </div>
+              <kc-data-table
+                [columns]="reportColumns"
+                [rows]="empty() ? [] : report().rows"
+                [loading]="loading()"
+                pageSize="10"
+                exportFileName="viajes"
+                [currencyLabels]="currencyLabels"
+                caption="Viajes del período"
+                (rowClick)="onTripClick($event)"
+              />
+            </div>
+          </section>
+        }
+        @case ('estilo') {
+          <div class="grid">
+            <section class="card">
+              <h2>Tema por defecto</h2>
+              <p class="hint">Los mismos datos sin configurar nada.</p>
+              <app-theme-sample />
+            </section>
+            <section class="card">
+              <h2>Preset «soft» en una línea</h2>
+              <p class="hint">
+                <code>provideKaiCharts(&#123; theme: 'soft' &#125;)</code>: sin cuadrícula ni eje de
+                valores, ejes grises de 12 px, barras redondeadas con degradado, línea de 4 px con
+                sombra, leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico puede
+                cambiar cualquier cosa con sus entradas.
+              </p>
+              <app-soft-theme-sample />
+            </section>
+            <section class="card">
+              <h2>Tu marca solo con tokens y partes</h2>
+              <p class="hint">
+                Una tabla, unas barras y un anillo cambian de aspecto con tokens
+                <code>--kc-*</code> y selectores <code>[data-kc-part~="…"]</code>, sin ninguna clase
+                <code>.kc-*</code> en el CSS de la app. Tokens y partes son API pública estable.
+              </p>
+              <div class="brand-parts">
+                <kc-data-table
+                  [columns]="officeSearchColumns"
+                  [rows]="officeRows"
+                  [pageSize]="4"
+                  caption="Oficinas"
+                />
+                <kc-bar-chart
+                  [categories]="byDay.categories"
+                  [series]="byDay.series"
+                  [height]="180"
+                  label="Trámites por día"
+                />
+                <kc-ring-chart
+                  [items]="rings"
+                  centerLabel="Avance"
+                  centerValue="72%"
+                  [size]="150"
+                />
+              </div>
+            </section>
+            <section class="card">
+              <h2>Personalizada</h2>
+              <p class="hint">
+                Tu propio contenido dentro del componente con <code>ng-template</code>: una celda
+                con botón (<code>kcCell</code>), una cabecera con ayuda (<code>kcHeader</code>), un
+                botón en la barra (<code>kcToolbar</code>), el texto de «sin datos»
+                (<code>kcEmpty</code>), el cuerpo del tooltip (<code>kcTooltip</code>), cada ítem de
+                la leyenda (<code>kcLegendItem</code>) y el centro del anillo
+                (<code>kcCenter</code>). La librería conserva posición, foco, teclado, roles y tabla
+                espejo. Último botón propio: <strong>{{ customAction() }}</strong
+                >.
+              </p>
+              <div class="custom-parts">
+                <kc-data-table
+                  [columns]="customColumns"
+                  [rows]="empty() ? [] : customRows"
+                  [pageSize]="null"
+                  [loading]="loading()"
+                  exportFileName="oficinas"
+                  caption="Oficinas"
+                  (rowClick)="onCustomRowClick($event)"
+                >
+                  <ng-template kcCell="office" let-value let-row="row">
+                    <span class="custom-cell">
+                      {{ value }}
+                      <button type="button" class="custom-button" (click)="customDetail(row)">
+                        Ver detalle
+                      </button>
+                    </span>
+                  </ng-template>
+                  <ng-template kcHeader="progress" let-text>
+                    {{ text }}
+                    <abbr class="custom-help" title="Actas finalizadas sobre actas recibidas"
+                      >?</abbr
+                    >
+                  </ng-template>
+                  <ng-template kcToolbar>
+                    <button type="button" class="custom-button" (click)="customExcel()">
+                      Descargar Excel
+                    </button>
+                  </ng-template>
+                  <ng-template kcEmpty let-text>
+                    <em class="custom-empty">{{ text }}</em> · desactiva «Sin datos» arriba
+                  </ng-template>
+                </kc-data-table>
+                <kc-bar-chart
+                  [categories]="channelByDay.categories"
+                  [series]="empty() ? noData : channelByDay.series"
+                  [loading]="loading()"
+                  [showTable]="showTable()"
+                  height="200"
+                  label="Actas por canal y día"
+                  categoryHeader="Día"
+                  (barClick)="onPointClick($event)"
+                >
+                  <ng-template kcTooltip let-state>
+                    <strong class="custom-tip__title">{{ state.title }}</strong>
+                    <div class="custom-tip__row">Parte del total = {{ channelShare(state) }}</div>
+                  </ng-template>
+                  <ng-template kcLegendItem let-item let-index="index">
+                    <span class="custom-legend">{{ channelLegend(item.name, index) }}</span>
+                  </ng-template>
+                </kc-bar-chart>
+                <kc-ring-chart
+                  [items]="empty() ? [] : rings"
+                  [loading]="loading()"
+                  centerLabel="Saldo"
+                  [centerValue]="0.917"
+                  [size]="150"
+                  label="Atención nacional, centro propio"
+                  (ringClick)="onRingClick($event)"
+                >
+                  <ng-template kcCenter let-text let-label="label">
+                    <strong class="custom-center__value">{{ text }}</strong>
+                    <small class="custom-center__label">{{ label }} del mes</small>
+                  </ng-template>
+                </kc-ring-chart>
+              </div>
+            </section>
+            <section class="card">
+              <h2>Los textos de tu app, en un solo lugar</h2>
+              <p class="hint">
+                Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips
+                del período) sale de un diccionario, <code>KcTexts</code>. Este bloque lo pasa al
+                inglés con <code>provideKaiCharts(&#123; texts &#125;)</code> en su componente; el
+                resto de la página sigue en español.
+              </p>
+              <app-english-texts />
+            </section>
+          </div>
+        }
       }
     </div>
   </section>
 
-  <section class="block">
-    <h2 class="block__title">Mapa</h2>
-    <section class="card">
-      <h2>Ciudadanos atendidos por estado</h2>
-      <p class="hint">
-        Coropleta que se va llenando a medida que llegan los datos: arranca en gris y cada estado se
-        pinta cuando recibe su valor (aquí llega uno cada 0,4 s; la opacidad crece con el valor).
-        Guayana Esequiba es un estado más. Punto = capital del estado (nombre en el tooltip).
-        Marcadores por lat/lng y resaltado de estados, en el Playground.
-      </p>
-      <div class="map-actions">
-        <button type="button" (click)="simulateArrival()" [disabled]="simulating()">
-          Simular llegada de datos
-        </button>
-        <button type="button" (click)="resetMap()">Reiniciar</button>
-      </div>
-      <div class="map-body">
-        <kc-venezuela-map
-          [data]="empty() ? [] : mapData()"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          valueHeader="Ciudadanos"
-          label="Ciudadanos atendidos por estado"
-          (regionClick)="onRegionClick($event)"
-        />
-        <kc-ranking-list
-          [items]="empty() ? [] : citizensByState"
-          [loading]="loading()"
-          limit="5"
-          label="Top 5 de estados por ciudadanos atendidos"
-          (itemClick)="onRankingClick($event)"
-        />
-      </div>
-    </section>
-    <section class="card">
-      <h2>Municipios por estado</h2>
-      <p class="hint">
-        Mismo mapa un nivel más abajo: cada estado se llena por municipios. Punto = capital del
-        estado; la capital de cada municipio y la cantidad de municipios van en el tooltip. Guayana
-        Esequiba y Dependencias Federales no tienen división municipal oficial, así que se dibujan
-        como una sola región.
-      </p>
-      <div class="map-actions">
-        <label class="state-picker">
-          Estado
-          <select
-            [value]="stateId()"
-            (change)="selectState($any($event.target).value)"
-            aria-label="Estado"
-          >
-            @for (state of stateOptions; track state.id) {
-              <option [value]="state.id">{{ state.name }}</option>
-            }
-          </select>
-        </label>
-        <button
-          type="button"
-          (click)="simulateStateArrival()"
-          [disabled]="stateSimulating() || !stateGeometry()"
-        >
-          Simular llegada de datos
-        </button>
-        <button type="button" (click)="resetStateMap()">Reiniciar</button>
-      </div>
-      <div class="map-body map-body--single">
-        <kc-state-map
-          [state]="stateId()"
-          [geometry]="stateGeometry() ?? undefined"
-          [data]="empty() ? [] : stateData()"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          valueHeader="Ciudadanos"
-          label="Ciudadanos atendidos por municipio"
-          (regionClick)="onMunicipalityClick($event)"
-        />
-      </div>
-    </section>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Barras y líneas</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Trámites por tipo</h2>
-        <p class="hint">
-          Horizontal, una serie, valores visibles. Las etiquetas largas caben mejor así.
-        </p>
-        <kc-bar-chart
-          orientation="horizontal"
-          [categories]="byType.categories"
-          [series]="empty() ? noData : byType.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          showValues
-          height="320"
-          label="Trámites por tipo"
-          categoryHeader="Tipo de trámite"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Trámites por día</h2>
-        <p class="hint">
-          Vertical, dos series agrupadas. Clic en la leyenda para ocultar una serie.
-        </p>
-        <kc-bar-chart
-          [categories]="byDay.categories"
-          [series]="empty() ? noData : byDay.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          label="Trámites por día de jornada"
-          categoryHeader="Día"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Estado de sincronización</h2>
-        <p class="hint">
-          Apilado horizontal con colores propios por serie y total al final. Solo el extremo lejano
-          al eje se redondea (<code>barRadius</code>): las uniones entre segmentos y la base quedan
-          rectas, así cada pila se lee como una sola barra. También existen
-          <code>barWidth</code>, <code>showValueAxis</code> y <code>showCategoryAxis</code> para
-          barras finas sin ejes, al estilo del mockup.
-        </p>
-        <kc-bar-chart
-          orientation="horizontal"
-          stacked
-          showValues
-          barRadius="6"
-          [categories]="syncState.categories"
-          [series]="empty() ? noData : syncState.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="220"
-          label="Estado de sincronización por entidad"
-          categoryHeader="Entidad"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Rango de edad</h2>
-        <p class="hint">
-          Vertical, una serie, sin leyenda (automático) y con valores sobre las barras.
-        </p>
-        <kc-bar-chart
-          showValues
-          [categories]="ageRange.categories"
-          [series]="empty() ? noData : ageRange.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          label="Ciudadanos por rango de edad"
-          categoryHeader="Rango"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Variación mensual</h2>
-        <p class="hint">
-          Valores negativos (eje con cero intermedio), formato Intl porcentual y color por signo
-          (<code>colorBySign</code>): verde sube, rojo baja.
-        </p>
-        <kc-bar-chart
-          showValues
-          colorBySign
-          [valueFormat]="percent"
-          [categories]="monthlyVariation.categories"
-          [series]="empty() ? noData : monthlyVariation.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="240"
-          label="Variación mensual de trámites"
-          categoryHeader="Mes"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Jornada sin trámites aún</h2>
-        <p class="hint">
-          Todo en cero no es “sin datos”: se dibuja el eje real con el catálogo. Pasa
-          <code>emptyText</code> para el estado vacío.
-        </p>
-        <kc-bar-chart
-          orientation="horizontal"
-          [categories]="byTypePhase1.categories"
-          [series]="empty() ? noData : byTypePhase1.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="320"
-          label="Trámites por tipo (jornada sin actas)"
-          categoryHeader="Tipo de trámite"
-          emptyText="Aún no hay trámites registrados"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Ciudadanos atendidos por jornada</h2>
-        <p class="hint">Curva monótona (sin rebotes), área suave y valor final de cada serie</p>
-        <kc-line-chart
-          curve="smooth"
-          area
-          showEndValues
-          [categories]="lineSample.categories"
-          [series]="empty() ? noData : lineSample.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          label="Ciudadanos atendidos por jornada"
-          categoryHeader="Mes"
-          (pointClick)="onPointClick($event)"
-        />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Listas y anillos</h2>
-    <section class="card">
-      <h2>Ranking de eficiencia por unidad móvil</h2>
-      <p class="hint">
-        Producción y tiempo medio de atención por trámite · clic en una cabecera numérica para
-        ordenar
-      </p>
-      <kc-ranking-table
-        [rows]="empty() ? [] : tableRows"
-        [columns]="tableColumns"
-        [sortBy]="sortBy()"
-        [sortDirection]="sortDirection()"
-        [loading]="loading()"
-        entityHeader="Estado / Unidad"
-        label="Ranking de eficiencia por unidad móvil"
-        (sortChange)="onSortChange($event)"
-        (rowClick)="onRowClick($event)"
-      />
-    </section>
-    <div class="grid">
-      <section class="card">
-        <h2>Densidad de atención por región</h2>
-        <p class="hint">Atenciones por 1.000 habitantes · semáforo decidido por el presenter</p>
-        <kc-progress-list
-          [items]="empty() ? [] : density"
-          [loading]="loading()"
-          label="Densidad de atención por región"
-          (itemClick)="onDensityClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Ciudadanos atendidos por estado</h2>
-        <p class="hint">Top 5 · últimos 6 meses</p>
-        <kc-ranking-list
-          [items]="empty() ? [] : citizensByState"
-          [loading]="loading()"
-          limit="5"
-          label="Ciudadanos atendidos por estado"
-          (itemClick)="onRankingClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Atención nacional</h2>
-        <p class="hint">
-          Anillos concéntricos con valor central y leyenda con cifras (más legible que anillos sin
-          etiqueta)
-        </p>
-        <kc-ring-chart
-          [items]="empty() ? [] : rings"
-          [loading]="loading()"
-          centerLabel="Saldo"
-          [centerValue]="0.917"
-          [centerTrend]="0.038"
-          label="Atención nacional"
-          (ringClick)="onRingClick($event)"
-        />
-      </section>
-
-      <section class="card">
-        <h2>Calendario de jornadas</h2>
-        <p class="hint">
-          Puntos por tipo de evento, mes navegable; el host controla el mes y recibe el día clicado
-        </p>
-        <kc-month-calendar
-          [year]="year()"
-          [month]="month()"
-          [events]="empty() ? [] : calendarEvents"
-          [kinds]="calendarKinds"
-          [loading]="loading()"
-          selected="2026-10-09"
-          today="2026-10-09"
-          footer="Cumplimiento: 89,3 %"
-          label="Calendario de jornadas"
-          (monthChange)="onMonthChange($event)"
-          (dayClick)="onDayClick($event)"
-        />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Procesos</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Actas por etapa</h2>
-        <p class="hint">
-          Embudo: cuántas llegan a cada etapa y cuánto se pierde entre una y otra. Los valores no
-          siempre bajan: un acta puede saltarse pasos, así que «Finalizadas» sube (+12.000).
-        </p>
-        <kc-funnel-chart
-          [steps]="empty() ? noSteps : processSteps"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          label="Actas por etapa"
-          (stepClick)="onFunnelClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Ejes en pantallas pequeñas</h2>
-        <p class="hint">
-          Los mismos gráficos a 340 px, el ancho de un teléfono: los meses giran −35° y los nombres
-          largos se parten en dos líneas, en vez de cortarse con «…».
-        </p>
-        <div class="phone-frame">
-          <kc-bar-chart
-            [categories]="recordsByMonth.categories"
-            [series]="empty() ? noData : recordsByMonth.series"
-            [loading]="loading()"
-            [showLegend]="false"
-            height="220"
-            label="Actas por mes"
-            categoryHeader="Mes"
-            (barClick)="onPointClick($event)"
-          />
-          <kc-bar-chart
-            orientation="horizontal"
-            [categories]="minutesByStep.categories"
-            [series]="empty() ? noData : minutesByStep.series"
-            [loading]="loading()"
-            [showLegend]="false"
-            [valueFormat]="minutes"
-            showValues
-            height="260"
-            label="Minutos por etapa (mediana)"
-            categoryHeader="Etapa"
-            (barClick)="onPointClick($event)"
-          />
-        </div>
-      </section>
-      <section class="card">
-        <h2>Meta por jornada</h2>
-        <p class="hint">
-          Línea de meta (<code>referenceLines</code>) en barras y en líneas: punteada, con su
-          etiqueta, y el eje la incluye aunque los datos queden por debajo.
-        </p>
-        <kc-bar-chart
-          [categories]="recordsPerPerson.categories"
-          [series]="empty() ? noData : recordsPerPerson.series"
-          [referenceLines]="goalLines"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          [showLegend]="false"
-          height="220"
-          label="Actas por persona y jornada"
-          categoryHeader="Día"
-          (barClick)="onPointClick($event)"
-        />
-        <kc-line-chart
-          [categories]="recordsPerPerson.categories"
-          [series]="empty() ? noData : recordsPerPerson.series"
-          [referenceLines]="goalLines"
-          [loading]="loading()"
-          [showLegend]="false"
-          height="200"
-          label="Actas por persona y jornada (línea)"
-          categoryHeader="Día"
-          (pointClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Minutos por etapa: mediana y p90</h2>
-        <p class="hint">
-          La barra llega a la mediana y el rombo marca el p90 (<code>markers</code>) en la misma
-          escala; la leyenda, el tooltip y la tabla incluyen el p90.
-        </p>
-        <kc-bar-chart
-          orientation="horizontal"
-          [categories]="minutesByStep.categories"
-          [series]="empty() ? noData : minutesByStep.series"
-          [markers]="minutesP90"
-          [valueFormat]="minutesFormat"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="300"
-          label="Minutos de trabajo por etapa"
-          categoryHeader="Etapa"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Actas por día (90 días)</h2>
-        <p class="hint">
-          Con muchas categorías el eje escribe solo las etiquetas que caben, una de cada N, sin
-          solaparse; el tooltip conserva la fecha de cada punto.
-        </p>
-        <kc-line-chart
-          [categories]="records90.categories"
-          [series]="empty() ? noData : records90.series"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          [showLegend]="false"
-          height="240"
-          label="Actas por día"
-          categoryHeader="Día"
-          (pointClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Tiempos de respuesta</h2>
-        <p class="hint">
-          Dos nubes muy distintas en un solo eje: el canal masivo tarda cientos de horas y el
-          ciudadano, una fracción de día. La escala logarítmica (<code>yScale="log"</code>) las deja
-          ver juntas, la mediana de cada serie es una línea punteada y el tamaño del punto son las
-          actas del proceso (<code>showSizeLegend</code>).
-        </p>
-        <kc-scatter-chart
-          [series]="empty() ? [] : scatterSeries"
-          yScale="log"
-          [yTicks]="scatterTicks"
-          showMedian
-          showSizeLegend
-          [showTable]="showTable()"
-          [loading]="loading()"
-          xHeader="Día"
-          valueHeader="Horas"
-          sizeHeader="Actas"
-          label="Tiempos de respuesta por canal"
-          (pointClick)="onScatterClick($event)"
-        />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Reportes</h2>
-    <section class="card">
-      <h2>Reporte de operaciones</h2>
-      <p class="hint">
-        Período, resultado y detalle en un solo reporte: el selector filtra los viajes; los ingresos
-        pendientes salen «sin dato» y el total de una moneda mezclada sale «—». Con «Últimos 30/90
-        días», eje compacto en la cascada y «Bs» para el bolívar
-      </p>
-      <div class="report">
-        <kc-period-picker
-          [value]="reportPeriod()"
-          [today]="demoToday"
-          [presets]="reportPresets"
-          (valueChange)="onPeriodChange($event)"
-        />
-        <div>
-          <h3 class="report__title">Resultado del período (USD)</h3>
-          <kc-waterfall-chart
-            [categories]="waterfallSteps"
-            [data]="empty() ? [] : report().waterfall"
-            [loading]="loading()"
-            [showTable]="showTable()"
-            currency="USD"
-            [axisFormat]="compactUsd"
-            height="260"
-            label="Resultado del período"
-            (stepClick)="onStepClick($event)"
-          />
-        </div>
-        <kc-data-table
-          [columns]="reportColumns"
-          [rows]="empty() ? [] : report().rows"
-          [loading]="loading()"
-          pageSize="10"
-          exportFileName="viajes"
-          [currencyLabels]="currencyLabels"
-          caption="Viajes del período"
-          (rowClick)="onTripClick($event)"
-        />
-      </div>
-    </section>
-    <section class="card">
-      <h2>Distancia GPS frente a la tabulada</h2>
-      <p class="hint">
-        Banda de ±10 % alrededor de la distancia tabulada (<code>reference</code>); los viajes fuera
-        se resaltan (<code>highlightOutside</code>) y tres seguidos forman una alerta
-        (<code>consecutiveAlert</code>). Fuera de banda:
-        {{ outsideTrips().join(', ') || 'ninguno' }}.
-      </p>
-      <kc-line-chart
-        [categories]="distance.categories"
-        [series]="empty() ? noData : distance.series"
-        [reference]="distanceBand"
-        highlightOutside
-        [consecutiveAlert]="3"
-        [loading]="loading()"
-        [showTable]="showTable()"
-        height="260"
-        label="Distancia por viaje"
-        categoryHeader="Viaje"
-        (pointClick)="onPointClick($event)"
-        (outsideChange)="onOutsideChange($event)"
-      />
-    </section>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Lectura confiable</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Valores finales que no se pisan</h2>
-        <p class="hint">
-          Tres series que cierran cerca (963, 926 y 811): las etiquetas finales se separan sin
-          cambiar de orden, con una guía si se alejan más de 4 px de su punto, y
-          <code>endLabel="both"</code> escribe la serie y el valor, así la tarjeta no necesita
-          leyenda.
-        </p>
-        <kc-line-chart
-          [categories]="endValues.categories"
-          [series]="empty() ? noData : endValues.series"
-          showEndValues
-          endLabel="both"
-          [showLegend]="false"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="300"
-          label="Trámites por día"
-          categoryHeader="Día"
-          (pointClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Cuadre: de lo registrado a lo que cuenta</h2>
-        <p class="hint">
-          Un paso que resta 0 (llega como <code>-0</code>) se dibuja neutro y dice «0», nunca «-0».
-          Los nombres largos se parten en dos líneas y, en un teléfono, giran sin cortar palabras.
-        </p>
-        <kc-waterfall-chart
-          [categories]="balanceSteps"
-          [data]="empty() ? [] : balanceData"
-          [totalIndexes]="balanceTotals"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="280"
-          label="Cuadre de trámites"
-          (stepClick)="onStepClick($event)"
-        />
-        <div class="phone-frame">
-          <kc-waterfall-chart
-            [categories]="balanceSteps"
-            [data]="empty() ? [] : balanceData"
-            [totalIndexes]="balanceTotals"
-            [loading]="loading()"
-            height="300"
-            label="Cuadre de trámites (teléfono)"
-            (stepClick)="onStepClick($event)"
-          />
-        </div>
-      </section>
-      <section class="card">
-        <h2>Clic con tu propio dato</h2>
-        <p class="hint">
-          Los estados llegan con los nombres de un catálogo («EDO. ZULIA»): el clic devuelve ese
-          mismo objeto en <code>datum</code> y la leyenda cuenta los estados grises. Último clic:
-          <strong>{{ catalogClick() }}</strong
-          >.
-        </p>
-        <kc-venezuela-map
-          [data]="empty() ? [] : catalogStates"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          label="Trámites por estado (catálogo)"
-          (regionClick)="onCatalogClick($event)"
-        />
-      </section>
-    </div>
-    <section class="card">
-      <h2>Diccionario de indicadores</h2>
-      <p class="hint">
-        La columna «Qué cuenta» lleva <code>wrap</code>: el texto ocupa varias líneas y la tabla no
-        se sale de la tarjeta; las demás columnas siguen en una línea.
-      </p>
-      <kc-data-table
-        [columns]="dictionaryColumns"
-        [rows]="empty() ? [] : dictionaryRows"
-        [loading]="loading()"
-        caption="Diccionario de indicadores"
-      />
-    </section>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Al corte y contra la meta</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Hoy, al corte</h2>
-        <p class="hint">
-          Los datos se cortan el 14 dic a las 14:00: ese día va con trama en las barras y punteado,
-          con el punto hueco, en la línea (<code>partialFrom</code>). La leyenda, el tooltip y la
-          tabla dicen «Parcial · corte 14:00», así medio día no parece una caída.
-        </p>
-        <kc-bar-chart
-          [categories]="todayPartial.categories"
-          [series]="empty() ? noData : todayPartial.series"
-          [partialFrom]="todayPartialFrom"
-          [partialLabel]="todayPartialLabel"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="220"
-          label="Trámites por día"
-          categoryHeader="Día"
-          (barClick)="onPointClick($event)"
-        />
-        <kc-line-chart
-          [categories]="todayPartial.categories"
-          [series]="empty() ? noData : todayPartial.series"
-          [partialFrom]="todayPartialFrom"
-          [partialLabel]="todayPartialLabel"
-          [loading]="loading()"
-          height="200"
-          label="Trámites por día (línea)"
-          categoryHeader="Día"
-          (pointClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Rendimiento por jornada contra la meta</h2>
-        <p class="hint">
-          Trámites por estación y día con su meta de 38 (<code>target</code>): la marca deja ver de
-          un vistazo quién la pasa y quién queda lejos, sin leer fila por fila.
-        </p>
-        <kc-ranking-list
-          [items]="empty() ? [] : journeyPerformance"
-          [valueFormat]="oneDecimal"
-          sort="none"
-          [loading]="loading()"
-          label="Trámites por estación y día"
-          (itemClick)="onRankingClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Avance de las jornadas en curso</h2>
-        <p class="hint">
-          Lo hecho (barra), la proyección al cierre (tramo claro, <code>projected</code>) y la meta
-          (marca, <code>target</code>): «¿llegamos?» se responde sin leer el texto.
-        </p>
-        <kc-progress-list
-          [items]="empty() ? [] : journeyProgress"
-          [loading]="loading()"
-          label="Avance de las jornadas"
-          (itemClick)="onDensityClick($event)"
-        />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Explicar el número</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Acumulado contra la meta</h2>
-        <p class="hint">
-          La línea real hasta el día 4, la proyección punteada hasta el cierre
-          (<code>forecastFrom</code>) y la meta del día como serie discontinua (<code>dash</code>);
-          la meta total como línea de referencia. Los puntos proyectados dicen «Proyectado».
-        </p>
-        <kc-line-chart
-          [categories]="cumulativeDays"
-          [series]="empty() ? noData : cumulativeSeries"
-          [loading]="loading()"
-          [referenceLines]="cumulativeGoal"
-          area
-          [height]="240"
-          label="Acumulado de la jornada contra la meta"
-        />
-      </section>
-      <section class="card">
-        <h2>Qué pasó ese día</h2>
-        <p class="hint">
-          Banderas numeradas sobre la categoría (<code>annotations</code>): una por día, compartida
-          cuando coinciden dos notas; pasa el ratón o enfoca para leerlas y
-          <code>showAnnotationList</code> las imprime debajo.
-        </p>
-        <kc-bar-chart
-          [categories]="todayPartial.categories"
-          [series]="empty() ? noData : todayPartial.series"
-          [loading]="loading()"
-          [partialFrom]="todayPartialFrom"
-          [partialLabel]="todayPartialLabel"
-          [annotations]="weekNotes"
-          showAnnotationList
-          stacked
-          [height]="240"
-          label="Trámites por día con notas"
-          (annotationClick)="onAnnotation($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Indicador con tendencia y meta</h2>
-        <p class="hint">
-          <code>spark</code> dibuja los últimos siete días (el hueco es un día sin dato y el último
-          punto, parcial, va hueco); <code>target</code> pone la barra de avance y «90% de la meta».
-        </p>
-        <div class="kpi-row">
-          <kc-kpi-card
-            label="Trámites registrados"
-            [value]="empty() ? undefined : 4672"
-            [loading]="loading()"
-            [spark]="kpiSpark"
-            sparkPartialLast
-            [target]="kpiTarget"
-            [trend]="0.04"
-            subtext="al corte"
-            variant="card"
-          />
-          <kc-kpi-card
-            label="Actas cerradas"
-            [value]="empty() ? undefined : 108"
-            [loading]="loading()"
-            [spark]="[70, 82, 90, 95, 101, 108]"
-            [target]="100"
-            [trend]="0.07"
-            subtext="meta superada"
-            variant="card"
-          />
-        </div>
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Tu estilo, sin CSS propio</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Columnas de 28 px con degradado</h2>
-        <p class="hint">
-          El grosor va en píxeles (<code>barThicknessPx</code>) y no cambia con el ancho ni con la
-          cantidad de días. El degradado (<code>fill="gradient"</code>) va de claro en la base a
-          intenso en la punta, con un <code>linearGradient</code> propio por gráfico.
-        </p>
-        <kc-bar-chart
-          [categories]="todayPartial.categories"
-          [series]="empty() ? noData : todayPartial.series"
-          [barThicknessPx]="28"
-          fill="gradient"
-          [barRadius]="6"
-          [showGrid]="false"
-          [showValueAxis]="false"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="220"
-          label="Trámites por día, columnas de 28 px"
-          categoryHeader="Día"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Barras de lista de claro a intenso</h2>
-        <p class="hint">
-          <code>barFill="gradient"</code> en el ranking y en el progreso: cada barra va de claro a
-          su color pleno. Las opacidades se cambian con <code>gradient</code>.
-        </p>
-        <kc-ranking-list
-          [items]="empty() ? [] : citizensTop"
-          [limit]="5"
-          barFill="gradient"
-          [loading]="loading()"
-          label="Ciudadanos atendidos, con degradado"
-          (itemClick)="onRankingClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Letra de 13 px sin encimarse</h2>
-        <p class="hint">
-          El tema sube la letra a 13 px (<code>--kc-font-size</code>). El gráfico mide la letra con
-          la que dibuja y separa los valores finales por la altura real de su caja: ninguno se cruza
-          con otro.
-        </p>
-        <div style="--kc-font-size: 13px">
-          <kc-line-chart
-            [categories]="endValues.categories"
-            [series]="empty() ? noData : endValues.series"
-            showEndValues
-            endLabel="both"
-            [showLegend]="false"
-            [loading]="loading()"
-            [showTable]="showTable()"
-            height="300"
-            label="Trámites por día, letra de 13 px"
-            categoryHeader="Día"
-            (pointClick)="onPointClick($event)"
-          />
-        </div>
-      </section>
-      <section class="card">
-        <h2>Valores finales según el ancho</h2>
-        <p class="hint">
-          Con <code>endLabel="auto"</code>, el gráfico escribe la serie y el valor cuando caben en
-          el 30 % del ancho. Si no caben, como en el teléfono de abajo, solo el valor; el nombre
-          sigue en la leyenda y en el tooltip.
-        </p>
-        <kc-line-chart
-          [categories]="endValues.categories"
-          [series]="empty() ? noData : endValues.series"
-          showEndValues
-          endLabel="auto"
-          [showLegend]="false"
-          [loading]="loading()"
-          height="300"
-          label="Trámites por día, etiquetas automáticas"
-          categoryHeader="Día"
-          (pointClick)="onPointClick($event)"
-        />
-        <div class="phone-frame">
-          <kc-line-chart
-            [categories]="endValues.categories"
-            [series]="empty() ? noData : endValues.series"
-            showEndValues
-            endLabel="auto"
-            [loading]="loading()"
-            height="260"
-            label="Trámites por día (teléfono)"
-            categoryHeader="Día"
-            (pointClick)="onPointClick($event)"
-          />
-        </div>
-      </section>
-      <section class="card">
-        <h2>Leyenda arriba, con círculos</h2>
-        <p class="hint">
-          <code>legendPosition="top"</code>, <code>legendAlign="start"</code> y
-          <code>legendMarker="circle"</code>. Los ejes van en 13 px con <code>tickFontSize</code>, y
-          el gráfico deja el espacio justo para esa letra.
-        </p>
-        <kc-bar-chart
-          [categories]="byDay.categories"
-          [series]="empty() ? noData : byDay.series"
-          legendPosition="top"
-          legendAlign="start"
-          legendMarker="circle"
-          [tickFontSize]="13"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          label="Trámites por día de jornada, leyenda arriba"
-          categoryHeader="Día"
-          (barClick)="onPointClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Personalizada</h2>
-        <p class="hint">
-          Tu propio contenido dentro del componente con <code>ng-template</code>: una celda con
-          botón (<code>kcCell</code>), una cabecera con ayuda (<code>kcHeader</code>), un botón en
-          la barra (<code>kcToolbar</code>), el texto de «sin datos» (<code>kcEmpty</code>), el
-          cuerpo del tooltip (<code>kcTooltip</code>), cada ítem de la leyenda
-          (<code>kcLegendItem</code>) y el centro del anillo (<code>kcCenter</code>). La librería
-          conserva posición, foco, teclado, roles y tabla espejo. Último botón propio:
-          <strong>{{ customAction() }}</strong
-          >.
-        </p>
-        <div class="custom-parts">
-          <kc-data-table
-            [columns]="customColumns"
-            [rows]="empty() ? [] : customRows"
-            [pageSize]="null"
-            [loading]="loading()"
-            exportFileName="oficinas"
-            caption="Oficinas"
-            (rowClick)="onCustomRowClick($event)"
-          >
-            <ng-template kcCell="office" let-value let-row="row">
-              <span class="custom-cell">
-                {{ value }}
-                <button type="button" class="custom-button" (click)="customDetail(row)">
-                  Ver detalle
-                </button>
-              </span>
-            </ng-template>
-            <ng-template kcHeader="progress" let-text>
-              {{ text }}
-              <abbr class="custom-help" title="Actas finalizadas sobre actas recibidas">?</abbr>
-            </ng-template>
-            <ng-template kcToolbar>
-              <button type="button" class="custom-button" (click)="customExcel()">
-                Descargar Excel
-              </button>
-            </ng-template>
-            <ng-template kcEmpty let-text>
-              <em class="custom-empty">{{ text }}</em> · desactiva «Sin datos» arriba
-            </ng-template>
-          </kc-data-table>
-          <kc-bar-chart
-            [categories]="channelByDay.categories"
-            [series]="empty() ? noData : channelByDay.series"
-            [loading]="loading()"
-            [showTable]="showTable()"
-            height="200"
-            label="Actas por canal y día"
-            categoryHeader="Día"
-            (barClick)="onPointClick($event)"
-          >
-            <ng-template kcTooltip let-state>
-              <strong class="custom-tip__title">{{ state.title }}</strong>
-              <div class="custom-tip__row">Parte del total = {{ channelShare(state) }}</div>
-            </ng-template>
-            <ng-template kcLegendItem let-item let-index="index">
-              <span class="custom-legend">{{ channelLegend(item.name, index) }}</span>
-            </ng-template>
-          </kc-bar-chart>
-          <kc-ring-chart
-            [items]="empty() ? [] : rings"
-            [loading]="loading()"
-            centerLabel="Saldo"
-            [centerValue]="0.917"
-            [size]="150"
-            label="Atención nacional, centro propio"
-            (ringClick)="onRingClick($event)"
-          >
-            <ng-template kcCenter let-text let-label="label">
-              <strong class="custom-center__value">{{ text }}</strong>
-              <small class="custom-center__label">{{ label }} del mes</small>
-            </ng-template>
-          </kc-ring-chart>
-        </div>
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Tablas en el teléfono y en Excel</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Nombre fijo al deslizar</h2>
-        <p class="hint">
-          Veinte oficinas y siete columnas. En el teléfono la tabla se desliza de lado y la primera
-          columna se queda quieta (<code>stickyColumns="1"</code>), con fondo opaco y una línea en
-          el corte. El botón descarga un CSV que Excel en español abre en columnas
-          (<code>exportPreset="excel-es"</code>).
-        </p>
-        <div class="phone-frame">
-          <kc-data-table
-            [columns]="officeColumns"
-            [rows]="empty() ? [] : officeRows"
-            stickyColumns="1"
-            [pageSize]="null"
-            exportFileName="oficinas"
-            exportPreset="excel-es"
-            exportLabel="Descargar para Excel"
-            [loading]="loading()"
-            caption="Oficinas"
-            style="--kc-data-table-max-height: 360px"
-          />
-        </div>
-      </section>
-      <section class="card">
-        <h2>El botón de la tabla, tu propio archivo</h2>
-        <p class="hint">
-          Con <code>exportMode="event"</code> el botón no descarga nada: entrega a la app las
-          columnas y todas las filas en el orden en que se ven, y la app arma su archivo (por
-          ejemplo, un .xlsx desde su API). Última solicitud: <strong>{{ exportSummary() }}</strong
-          >.
-        </p>
-        <kc-data-table
-          [columns]="officeColumns"
-          [rows]="empty() ? [] : officeRows"
-          stickyColumns="1"
-          [pageSize]="5"
-          exportMode="event"
-          exportLabel="Descargar Excel"
-          [loading]="loading()"
-          caption="Oficinas (exportación propia)"
-          (exportRequest)="onExportRequest($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Buscar una oficina y ver su avance</h2>
-        <p class="hint">
-          Escribe «parroquia san» o «hosp ejemplo»: quedan las oficinas con palabras que empiezan
-          así, sin importar mayúsculas ni tildes, y lo encontrado se marca (<code>searchable</code>,
-          <code>highlightMatches</code>). La barra bajo «Avance» dice de un vistazo cuáles van
-          atrasadas; el color lo decide la app (<code>toneFor</code>).
-        </p>
-        <kc-data-table
-          [columns]="officeSearchColumns"
-          [rows]="empty() ? [] : officeRows"
-          searchable
-          highlightMatches
-          [pageSize]="5"
-          [loading]="loading()"
-          caption="Oficinas"
-        />
-      </section>
-      <section class="card">
-        <h2>Los textos de tu app, en un solo lugar</h2>
-        <p class="hint">
-          Todo lo que la librería escribe sola (botones, paginador, nombres accesibles, chips del
-          período) sale de un diccionario, <code>KcTexts</code>. Este bloque lo pasa al inglés con
-          <code>provideKaiCharts(&#123; texts &#125;)</code> en su componente; el resto de la página
-          sigue en español.
-        </p>
-        <app-english-texts />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Temas</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Tema por defecto</h2>
-        <p class="hint">Los mismos datos sin configurar nada.</p>
-        <app-theme-sample />
-      </section>
-      <section class="card">
-        <h2>Preset «soft» en una línea</h2>
-        <p class="hint">
-          <code>provideKaiCharts(&#123; theme: 'soft' &#125;)</code>: sin cuadrícula ni eje de
-          valores, ejes grises de 12 px, barras redondeadas con degradado, línea de 4 px con sombra,
-          leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico puede cambiar cualquier
-          cosa con sus entradas.
-        </p>
-        <app-soft-theme-sample />
-      </section>
-      <section class="card">
-        <h2>Tu marca solo con tokens y partes</h2>
-        <p class="hint">
-          Una tabla, unas barras y un anillo cambian de aspecto con tokens <code>--kc-*</code> y
-          selectores <code>[data-kc-part~="…"]</code>, sin ninguna clase <code>.kc-*</code> en el
-          CSS de la app. Tokens y partes son API pública estable.
-        </p>
-        <div class="brand-parts">
-          <kc-data-table
-            [columns]="officeSearchColumns"
-            [rows]="officeRows"
-            [pageSize]="4"
-            caption="Oficinas"
-          />
-          <kc-bar-chart
-            [categories]="byDay.categories"
-            [series]="byDay.series"
-            [height]="180"
-            label="Trámites por día"
-          />
-          <kc-ring-chart [items]="rings" centerLabel="Avance" centerValue="72%" [size]="150" />
-        </div>
-      </section>
-      <section class="card">
-        <h2>Indicador compacto</h2>
-        <p class="hint">
-          <code>variant="compact"</code>: círculo de 46 px, etiqueta de 14 px, valor de 24 px y la
-          nota en una línea con «…» (el texto completo queda en <code>title</code>).
-        </p>
-        <div class="compact-kpis">
-          @for (k of compactKpis; track k.label) {
-            <kc-kpi-card
-              variant="compact"
-              [label]="k.label"
-              [value]="k.value"
-              [subtext]="k.subtext"
-              [trend]="k.trend"
-              [valueFormat]="k.valueFormat"
-              [loading]="loading()"
-            >
-              <app-kpi-icon kcIcon [name]="k.icon" />
-            </kc-kpi-card>
-          }
-        </div>
-      </section>
-      <section class="card">
-        <h2>Listas a tu medida</h2>
-        <p class="hint">
-          Puesto sin círculo, pista de 8 px, valor del color de su fila y sin líneas entre filas:
-          todo con entradas (<code>rankStyle</code>, <code>trackHeight</code>,
-          <code>valueColor</code>, <code>dividers</code>), sin CSS propio.
-        </p>
-        <kc-ranking-list
-          [items]="empty() ? [] : citizensTop"
-          [loading]="loading()"
-          [limit]="4"
-          rankStyle="plain"
-          valueColor="row"
-          [trackHeight]="8"
-          [dividers]="false"
-          [rowGapPx]="12"
-          label="Ciudadanos atendidos por estado"
-        />
-        <kc-progress-list
-          [items]="empty() ? [] : densityTop"
-          [loading]="loading()"
-          valueColor="text"
-          [trackHeight]="8"
-          [trackRadius]="2"
-          [labelSize]="13"
-          label="Densidad de atención por región"
-        />
-      </section>
-      <section class="card">
-        <h2>Calendario a tu medida</h2>
-        <p class="hint">
-          Días de 36 px con radio 8, «hoy» relleno, flechas sin fondo y la leyenda arriba sin
-          totales: <code>cellSize</code>, <code>dayRadius</code>, <code>todayStyle</code>,
-          <code>navStyle</code>, <code>legendPosition</code>, <code>showTotals</code>.
-        </p>
-        <kc-month-calendar
-          [year]="2026"
-          [month]="10"
-          [events]="empty() ? [] : calendarEvents"
-          [kinds]="calendarKinds"
-          [loading]="loading()"
-          today="2026-10-09"
-          todayStyle="filled"
-          navStyle="ghost"
-          legendPosition="top"
-          [showTotals]="false"
-          [cellSize]="36"
-          [dayRadius]="8"
-          label="Calendario de jornadas"
-        />
-      </section>
-      <section class="card">
-        <h2>Mapa con escala por tramos</h2>
-        <p class="hint">
-          Cinco azules reales en vez de una opacidad (<code>colorScale</code>), leyenda por clases,
-          bordes de 1,5 px y realce por contorno al pasar el ratón (<code>hoverStyle</code>).
-        </p>
-        <kc-venezuela-map
-          [data]="empty() ? [] : citizensMap"
-          [loading]="loading()"
-          [colorScale]="mapScaleSteps"
-          [borderWidth]="1.5"
-          hoverStyle="outline"
-          tooltipTheme="light"
-          label="Ciudadanos atendidos por estado"
-        />
-      </section>
-      <section class="card">
-        <h2>Tabla con cebra y cifras en negrita</h2>
-        <p class="hint">
-          Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas
-          (<code>zebra</code>), números en negrita (<code>boldValues</code>) y letra de 13 px.
-        </p>
-        <kc-ranking-table
-          [columns]="rankingTableColumns"
-          [rows]="empty() ? [] : rankingTableRows"
-          [loading]="loading()"
-          headerCase="normal"
-          zebra
-          boldValues
-          [cellSize]="13"
-          label="Trámites por estado"
-        />
-      </section>
-      <section class="card">
-        <h2>Anillo: pista, extremos y medio anillo</h2>
-        <p class="hint">
-          <code>trackColor</code> gris tenue, <code>lineCap="butt"</code>, leyenda a la derecha y
-          tamaños del centro; con <code>startAngle</code> y <code>endAngle</code>, medio anillo.
-        </p>
-        <kc-ring-chart
-          [items]="empty() ? [] : rings"
-          [loading]="loading()"
-          trackColor="rgb(152 162 179 / 0.2)"
-          lineCap="butt"
-          legendPosition="right"
-          centerLabel="Saldo"
-          [centerValue]="0.917"
-          [centerValueSize]="20"
-          centerValueColor="#4f46e5"
-          [size]="150"
-          label="Atención nacional"
-        />
-        <kc-ring-chart
-          [items]="empty() ? [] : rings"
-          [loading]="loading()"
-          [startAngle]="-90"
-          [endAngle]="90"
-          trackColor="rgb(152 162 179 / 0.2)"
-          centerLabel="Avance"
-          centerValue="72%"
-          [size]="180"
-          label="Avance nacional"
-        />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Medidor</h2>
-    <div class="grid">
-      <section class="card">
-        <h2>Precisión de la carga</h2>
-        <p class="hint">
-          Semáforo con su rótulo bajo el número (no se comunica solo con color), marca de meta y
-          <code>role="meter"</code> con el valor real en <code>aria-valuetext</code>.
-        </p>
-        <kc-gauge-chart
-          [value]="empty() ? null : 72.5"
-          [bands]="gaugeBands"
-          [target]="gaugeTarget"
-          caption="terminan sin ir a la Sala"
-          label="Precisión de la carga"
-          [showTable]="showTable()"
-          [loading]="loading()"
-          (gaugeClick)="onGaugeClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Dos en una fila del teléfono</h2>
-        <p class="hint">
-          Arco de 240°. Fuera de rango el arco llega al borde y el número dice el valor real; sin
-          dato, solo la pista.
-        </p>
-        <div class="gauge-pair">
-          <kc-gauge-chart
-            [value]="empty() ? null : 112"
-            [bands]="gaugeBands"
-            [sweep]="240"
-            caption="sobre el plazo"
-            label="Cumplimiento del plazo"
-            [loading]="loading()"
-            (gaugeClick)="onGaugeClick($event)"
-          />
-          <kc-gauge-chart
-            [value]="null"
-            [bands]="gaugeBands"
-            [sweep]="240"
-            caption="sin plazo definido"
-            label="Tiempo legal resolutorio"
-            [loading]="loading()"
-          />
-        </div>
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Matriz</h2>
-    <section class="card">
-      <h2>Cuadre diario</h2>
-      <p class="hint">
-        Semáforo por estación y día: cada categoría lleva su símbolo (se lee sin color), las
-        jornadas agrupan las filas, el descuadre trae su detalle en el tooltip, hoy va resaltado y
-        parcial (rayado), y los totales cuentan por categoría. Tab entra a la matriz y las flechas
-        recorren las celdas.
-      </p>
-      <kc-heatmap
-        [rows]="empty() ? [] : heatmapStatus.rows"
-        [columns]="heatmapStatus.columns"
-        [data]="heatmapStatus.data"
-        [categories]="heatmapCategories"
-        [rowGroups]="heatmapStatus.rowGroups"
-        [details]="heatmapStatus.details"
-        [today]="heatmapStatus.today"
-        [partialFrom]="heatmapStatus.partialFrom"
-        rowTotals
-        columnTotals
-        [showTable]="showTable()"
-        [loading]="loading()"
-        rowHeader="Estación"
-        label="Cuadre diario"
-        (cellClick)="onHeatmapClick($event)"
-      />
-    </section>
-    <div class="grid">
-      <section class="card">
-        <h2>Trámites por hora</h2>
-        <p class="hint">
-          Hora × día de la semana en un teléfono: celdas de 22 px (<code>cellSize</code>), la matriz
-          se desplaza de lado y la columna del día queda fija; los totales por columna muestran la
-          hora pico.
-        </p>
-        <div class="phone-frame">
-          <kc-heatmap
-            [rows]="empty() ? [] : heatmapHours.rows"
-            [columns]="heatmapHours.columns"
-            [data]="heatmapHours.data"
-            columnTotals
-            [cellSize]="22"
-            [showTable]="showTable()"
-            [loading]="loading()"
-            rowHeader="Día"
-            label="Trámites por hora y día"
-            (cellClick)="onHeatmapClick($event)"
-          />
-        </div>
-      </section>
-      <section class="card">
-        <h2>Actas devueltas por oficina</h2>
-        <p class="hint">
-          Porcentaje de devolución por oficina y semana, ordenadas por total
-          (<code>rowSort="total-desc"</code>). Las celdas con menos de 30 actas
-          (<code>minCount</code>) salen rayadas y el tooltip avisa de la muestra; los nombres largos
-          se parten (<code>wrap</code>).
-        </p>
-        <kc-heatmap
-          [rows]="empty() ? [] : heatmapReturns.rows"
-          [columns]="heatmapReturns.columns"
-          [data]="heatmapReturns.data"
-          [counts]="heatmapReturns.counts"
-          [minCount]="heatmapReturns.minCount"
-          [valueFormat]="percentPoints"
-          rowSort="total-desc"
-          totals="mean"
-          rowTotals
-          wrap
-          [showTable]="showTable()"
-          [loading]="loading()"
-          rowHeader="Oficina"
-          label="Actas devueltas por oficina"
-          (cellClick)="onHeatmapClick($event)"
-        />
-      </section>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 class="block__title">Fechas, pasos y detalle</h2>
-    <section class="card">
-      <h2>Hoy, ayer y un atajo propio</h2>
-      <p class="hint">
-        “Hoy”, “Ayer” y “Últimos 7 días” se cuentan desde <code>today</code>; “Toda la jornada” es
-        un atajo propio (<code>customPresets</code>); con <code>min</code> y <code>max</code> no se
-        sale de los datos: en “Hoy” la flecha › queda bloqueada y los días después de hoy no se
-        pueden elegir
-      </p>
-      <kc-period-picker
-        [value]="recentPeriod()"
-        [today]="demoToday"
-        [presets]="recentPresets"
-        [customPresets]="jornada"
-        [min]="recentMin"
-        [max]="demoToday"
-        (valueChange)="onRecentChange($event)"
-      />
-      <div class="period-preview">
-        <p class="period-preview__title">
-          Lo que filtra el período: <strong>{{ recentPreview().trips }} viajes</strong> ·
-          <strong>{{ recentKm() }} km</strong>
-        </p>
-        <kc-bar-chart
-          [categories]="recentPreview().categories"
-          [series]="recentPreview().series"
-          [height]="220"
-          [showValues]="recentPreview().categories.length <= 12"
-          label="Km recorridos en el período"
-        />
-      </div>
-    </section>
-    <div class="grid">
-      <section class="card">
-        <h2>Cómo se suma el tiempo</h2>
-        <p class="hint">
-          <code>orientation="horizontal"</code>: 12 pasos de nombre largo en media tarjeta; los
-          nombres van completos, en una o dos líneas, y el total en la última fila
-        </p>
-        <kc-waterfall-chart
-          orientation="horizontal"
-          [categories]="timeSteps"
-          [data]="empty() ? [] : timeMinutes"
-          [totalIndexes]="timeTotals"
-          [valueFormat]="timeFormat"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="456"
-          label="Cómo se suma el tiempo"
-          (stepClick)="onTimeStepClick($event)"
-        />
-      </section>
-      <section class="card">
-        <h2>Dos lunes en la misma línea</h2>
-        <p class="hint">
-          <code>tooltipRows</code> recibe <code>index</code>: la fila “Fecha” sale de la posición
-          del punto, así los dos “lun” no se confunden
-        </p>
-        <kc-line-chart
-          [categories]="weekdays"
-          [series]="empty() ? noData : weekdaySeries"
-          [tooltipRows]="weekdayRows"
-          [loading]="loading()"
-          [showTable]="showTable()"
-          height="240"
-          label="Trámites creados por día"
-          categoryHeader="Día"
-          (pointClick)="onPointClick($event)"
-        />
-      </section>
-    </div>
-  </section>
+  <nav class="pager" aria-label="Anterior y siguiente">
+    @if (previous(); as prev) {
+      <a class="pager__prev" [routerLink]="['/vitrina', prev.id]" rel="prev">‹ {{ prev.title }}</a>
+    } @else {
+      <span class="pager__spacer"></span>
+    }
+    <span class="pager__position">{{ index() + 1 }} de {{ pages.length }}</span>
+    @if (next(); as following) {
+      <a class="pager__next" [routerLink]="['/vitrina', following.id]" rel="next"
+        >{{ following.title }} ›</a
+      >
+    } @else {
+      <span class="pager__spacer"></span>
+    }
+  </nav>
 </main>
 
 <footer class="status" aria-live="polite">
