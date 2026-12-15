@@ -2,8 +2,10 @@ import { Component, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KcBarChart } from './bar-chart/bar-chart';
 import { provideKaiCharts } from './core/config';
+import { KcDataTable } from './data-table/data-table';
 import { KcLineChart } from './line-chart/line-chart';
 import { KcMonthCalendar } from './month-calendar/month-calendar';
+import { KcRankingTable } from './ranking-table/ranking-table';
 
 const EVENTS = [
   { date: '2026-10-05', kind: 'journey' },
@@ -77,6 +79,57 @@ class Tooltips {
 class ThemedTooltips {
   categories = CATEGORIES;
   series = SERIES;
+}
+
+const TABLE_COLUMNS = [
+  { key: 'docs', header: 'Trámites' },
+  { key: 'share', header: 'Parte', format: { style: 'percent' as const } },
+];
+const TABLE_ROWS = [
+  { label: 'Zulia', values: { docs: 5260, share: 0.31 } },
+  { label: 'Miranda', values: { docs: 4940, share: 0.29 } },
+];
+const DATA_COLUMNS = [
+  { key: 'office', header: 'Oficina', type: 'text' as const },
+  { key: 'docs', header: 'Trámites', type: 'number' as const },
+];
+const DATA_ROWS = [
+  { office: 'Centro', docs: 120 },
+  { office: 'Norte', docs: 80 },
+];
+
+@Component({
+  imports: [KcRankingTable, KcDataTable],
+  template: `
+    <kc-ranking-table id="rank-plain" [columns]="columns" [rows]="rows" />
+    <kc-ranking-table
+      id="rank-custom"
+      [columns]="columns"
+      [rows]="rows"
+      headerCase="normal"
+      zebra
+      boldValues
+      [headerSize]="11"
+      [cellSize]="13"
+    />
+    <kc-data-table id="data-plain" [columns]="dataColumns" [rows]="dataRows" />
+    <kc-data-table
+      id="data-custom"
+      [columns]="dataColumns"
+      [rows]="dataRows"
+      headerCase="normal"
+      zebra
+      boldValues
+      [headerSize]="11"
+      [cellSize]="13"
+    />
+  `,
+})
+class Tables {
+  columns = TABLE_COLUMNS;
+  rows = TABLE_ROWS;
+  dataColumns = DATA_COLUMNS;
+  dataRows = DATA_ROWS;
 }
 
 async function mount(host: Type<unknown>, theme?: unknown) {
@@ -158,5 +211,25 @@ describe('tooltip theme (C14.9)', () => {
     expect(openTooltip(root.querySelector('#forced')!, fixture)!.classList).not.toContain(
       'kc-tooltip--light',
     );
+  });
+});
+
+describe('table customisation (C14.6)', () => {
+  it('header case, zebra, bold values and sizes; defaults keep the DOM', async () => {
+    const { root } = await mount(Tables);
+    for (const name of ['rank', 'data']) {
+      const base = name === 'rank' ? 'kc-ranking-table' : 'kc-data-table';
+      const plain = root.querySelector<HTMLElement>(`#${name}-plain`)!;
+      expect(plain.classList).not.toContain(`${base}--zebra`);
+      expect(plain.classList).not.toContain(`${base}--header-normal`);
+      expect(plain.classList).not.toContain(`${base}--bold-values`);
+      expect(plain.getAttribute('style')).toBeNull();
+      const custom = root.querySelector<HTMLElement>(`#${name}-custom`)!;
+      expect(custom.classList).toContain(`${base}--header-normal`);
+      expect(custom.classList).toContain(`${base}--zebra`);
+      expect(custom.classList).toContain(`${base}--bold-values`);
+      expect(custom.style.getPropertyValue('--kc-table-header-size')).toBe('11px');
+      expect(custom.style.getPropertyValue('--kc-table-cell-size')).toBe('13px');
+    }
   });
 });

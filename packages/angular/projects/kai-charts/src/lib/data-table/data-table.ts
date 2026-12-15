@@ -32,6 +32,7 @@ import {
   DataTableCsvPreset,
   DataTableExportEvent,
   nextDataTableSort,
+  type TableHeaderCase,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -78,10 +79,21 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
     '[class.kc-data-table--sticky-columns]': 'stickyCount() > 0',
     '[class.kc-data-table--dense]': 'dense()',
     '[class.kc-data-table--wrap]': 'model().wrap',
+    '[class.kc-data-table--header-normal]': "headerCase() === 'normal'",
+    '[class.kc-data-table--zebra]': 'zebra()',
+    '[class.kc-data-table--bold-values]': 'boldValues()',
+    '[style.--kc-table-header-size]': "token('--kc-table-header-size', headerSize(), 'px')",
+    '[style.--kc-table-cell-size]': "token('--kc-table-cell-size', cellSize(), 'px')",
   },
 })
 export class KcDataTable {
   private readonly config = inject(KC_CONFIG);
+
+  private readonly themed = inject(KcThemed);
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
   /** Texts of the pager (from the global dictionary). */
   protected readonly texts = this.config.texts;
 
@@ -102,6 +114,21 @@ export class KcDataTable {
   /** How many columns, from the left (order of `columns`), stay fixed when scrolling sideways. */
   readonly stickyColumns = input(0, { transform: numberAttribute });
   readonly dense = input(false, { transform: booleanAttribute });
+
+  /** Headers in small caps (default) or as written. */
+  readonly headerCase = input<TableHeaderCase>('upper');
+  /** Font size of the headers, px (`--kc-table-header-size`; 0.85em). */
+  readonly headerSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the body cells, px (`--kc-table-cell-size`; inherit). */
+  readonly cellSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Alternate row background (`--kc-table-zebra-bg`). */
+  readonly zebra = input(false, { transform: booleanAttribute });
+  /** Numbers in bold (`--kc-table-value-weight`, 700). */
+  readonly boldValues = input(false, { transform: booleanAttribute });
   /** Text of the body row when there are no rows (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
   /** Shows the export button; `.csv` is appended when missing. */

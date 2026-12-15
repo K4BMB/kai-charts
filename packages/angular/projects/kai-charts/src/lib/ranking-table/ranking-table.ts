@@ -16,6 +16,7 @@ import {
   ValueFormat,
   buildTableModel,
   createValueFormatter,
+  type TableHeaderCase,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -77,10 +78,21 @@ interface SortableHeader extends TableHeaderView {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-ranking-table',
+    '[class.kc-ranking-table--header-normal]': "headerCase() === 'normal'",
+    '[class.kc-ranking-table--zebra]': 'zebra()',
+    '[class.kc-ranking-table--bold-values]': 'boldValues()',
+    '[style.--kc-table-header-size]': "token('--kc-table-header-size', headerSize(), 'px')",
+    '[style.--kc-table-cell-size]': "token('--kc-table-cell-size', cellSize(), 'px')",
   },
 })
 export class KcRankingTable {
   private readonly config = inject(KC_CONFIG);
+
+  private readonly themed = inject(KcThemed);
+  /** Value of a token bound from an input (input → the element's own style → theme). */
+  protected token(token: string, value: number | string | undefined, unit = ''): string | null {
+    return this.themed.token(token, value, unit);
+  }
 
   /** Rows in presenter order; `values` is keyed by column `key`. */
   readonly rows = input<readonly TableRow[]>([]);
@@ -108,6 +120,21 @@ export class KcRankingTable {
   /** `Intl.NumberFormat` options or a custom `(value) => string` for numeric cells. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   readonly loading = input(false, { transform: booleanAttribute });
+
+  /** Headers in small caps (default) or as written. */
+  readonly headerCase = input<TableHeaderCase>('upper');
+  /** Font size of the headers, px (`--kc-table-header-size`; 0.85em). */
+  readonly headerSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Font size of the body cells, px (`--kc-table-cell-size`; inherit). */
+  readonly cellSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Alternate row background (`--kc-table-zebra-bg`). */
+  readonly zebra = input(false, { transform: booleanAttribute });
+  /** Numbers in bold (`--kc-table-value-weight`, 700). */
+  readonly boldValues = input(false, { transform: booleanAttribute });
   /** Empty-state text (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
 
