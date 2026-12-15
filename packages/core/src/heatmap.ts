@@ -1,0 +1,383 @@
+import { mixColors } from './venezuela-map.js';
+import { resolvePartialFrom } from './partial.js';
+import { seriesColor } from './palette.js';
+import { toneColor, type Tone } from './tone.js';
+import type { ChartValue, ValueFormatter } from './types.js';
+
+/** Scale of the cells: a gradient, a two-sided gradient around `center`, or named categories. */
+export type HeatmapScale = 'sequential' | 'diverging' | 'categorical';
+
+/** A category of a categorical heatmap: `value` in `data` → label, color and a symbol. */
+export interface HeatmapCategory {
+  value: number;
+  label: string;
+  color?: string;
+  tone?: Tone;
+  /** Printed inside the cell so the category reads without color (`!`, `✓`, `–`). */
+  symbol?: string;
+}
+
+/** A group header: `rows` consecutive rows under one label (`Jornada Norte`). */
+export interface HeatmapRowGroup {
+  label: string;
+  rows: number;
+}
+
+export type HeatmapRowSort = 'none' | 'total-desc' | 'label';
+
+export interface HeatmapLayoutOptions {
+  rows: readonly string[];
+  columns: readonly string[];
+  /** `[row][col]`; `null` = no data. */
+  data: readonly (readonly ChartValue[])[];
+  scale?: HeatmapScale;
+  categories?: readonly HeatmapCategory[];
+  /** Gradient ends of a sequential scale (default: surface → first palette color). */
+  colorScale?: { from: string; to: string } | { from: string; center: string; to: string };
+  /** Fixed value domain (default: min/max of the data; diverging: symmetric around `center`). */
+  domain?: readonly [number, number];
+  /** Diverging: the value of the middle color (default 0). */
+  center?: number;
+  format: ValueFormatter;
+  /** Value printed inside the cell (sequential/diverging). */
+  cellLabel?: boolean;
+  rowTotals?: boolean;
+  columnTotals?: boolean;
+  rowGroups?: readonly HeatmapRowGroup[];
+  /** Tooltip text per cell (`Faltan 7 trámites`). */
+  details?: readonly (readonly (string | null)[])[];
+  /** Column index highlighted as today. */
+  today?: number | null;
+  /** First partial column (hatched). */
+  partialFrom?: number | null;
+  /** Sample size per cell; cells under `minCount` are hatched and say so. */
+  counts?: readonly (readonly ChartValue[])[];
+  minCount?: number;
+  rowSort?: HeatmapRowSort;
+  texts?: Partial<HeatmapTexts>;
+}
+
+export interface HeatmapTexts {
+  /** `n = 2 (poca muestra)` */
+  lowCount: (n: number) => string;
+  /** `Sin dato` */
+  noData: string;
+  partialLabel: string;
+  todayLabel: string;
+  /** Row total of a categorical heatmap: `1 descuadre`, `2 descuadres` — per category. */
+  countOf: (n: number, category: string) => string;
+}
+
+export const HEATMAP_TEXTS: HeatmapTexts = {
+  lowCount: (n) => `n = ${n} (poca muestra)`,
+  noData: 'Sin dato',
+  partialLabel: 'Parcial',
+  todayLabel: 'Hoy',
+  countOf: (n, category) => `${n} ${category.toLowerCase()}`,
+};
+
+/** Default symbols of the categories, by order, so a traffic light reads in black and white. */
+export const HEATMAP_SYMBOLS: readonly string[] = ['✓', '!', '–', '·', '◐', '×'];
+
+export interface HeatmapCellView {
+  key: string;
+  /** Indices in the input (`data[row][col]`), not the displayed order. */
+  row: number;
+  col: number;
+  value: number | null;
+  /** Printed value (sequential with `cellLabel`), the symbol (categorical) or `''`. */
+  text: string;
+  /** Formatted value for the tooltip and the table (`25 %`, `Descuadre`, `—`). */
+  valueText: string;
+  fill: string | null;
+  /** Dark text over a saturated fill. */
+  category: HeatmapCategory | null;
+  symbol: string;
+  empty: boolean;
+  partial: boolean;
+  today: boolean;
+  lowCount: boolean;
+  count: number | null;
+  detail: string | null;
+  /** `Estación 4 · 8 dic = Descuadre. Faltan 7 trámites` */
+  ariaLabel: string;
+  tooltipRows: { name: string; value: string }[];
+}
+
+export interface HeatmapRowView {
+  key: string;
+  /** Index in the input `rows`. */
+  index: number;
+  label: string;
+  cells: HeatmapCellView[];
+  /** Row total text (`1 descuadre · 7 cuadra` or the numeric sum), `''` without totals. */
+  total: string;
+  totalValue: number;
+}
+
+export interface HeatmapGroupView {
+  key: string;
+  label: string;
+  /** Rows of the group in displayed order. */
+  rows: HeatmapRowView[];
+}
+
+export interface HeatmapColumnView {
+  key: string;
+  index: number;
+  label: string;
+  today: boolean;
+  partial: boolean;
+  total: string;
+  totalValue: number;
+}
+
+export interface HeatmapLegendItem {
+  key: string;
+  label: string;
+  color: string;
+  symbol: string;
+  value: number;
+}
+
+export interface HeatmapLayout {
+  scale: HeatmapScale;
+  columns: HeatmapColumnView[];
+  /** Rows in displayed order (sorted by `rowSort`), also reachable through `groups`. */
+  rows: HeatmapRowView[];
+  /** `null` without `rowGroups`. */
+  groups: HeatmapGroupView[] | null;
+  /** Categorical: one item per category; sequential/diverging: `null` (see `gradient`). */
+  legend: HeatmapLegendItem[] | null;
+  /** Sequential/diverging: the gradient ends with their texts. */
+  gradient: { from: string; to: string; center?: string; minText: string; maxText: string } | null;
+  domain: [number, number];
+  hasPartial: boolean;
+  hasLowCount: boolean;
+  /** Column index of `today` (`null` when none). */
+  today: number | null;
+}
+
+function finite(v: ChartValue): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+/** Geometry-free model of a heatmap: categories, fills, totals, groups, order and texts. */
+export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
+  const scale: HeatmapScale = o.scale ?? (o.categories?.length ? 'categorical' : 'sequential');
+  const texts = { ...HEATMAP_TEXTS, ...o.texts };
+  const rowCount = o.rows.length;
+  const colCount = o.columns.length;
+  const partialFrom = resolvePartialFrom(o.partialFrom, colCount);
+  const today =
+    typeof o.today === 'number' && o.today >= 0 && o.today < colCount ? Math.floor(o.today) : null;
+  const minCount = o.minCount ?? null;
+
+  // Categories by value, with default symbols by order.
+  const categories = (o.categories ?? []).map((c, i) => ({
+    ...c,
+    symbol: c.symbol ?? HEATMAP_SYMBOLS[i % HEATMAP_SYMBOLS.length],
+    resolvedColor: c.color ?? (c.tone ? toneColor(c.tone) : seriesColor(i)),
+  }));
+  const byValue = new Map(categories.map((c) => [c.value, c]));
+
+  // Domain of a value scale.
+  const values: number[] = [];
+  for (const row of o.data) for (const v of row) if (finite(v)) values.push(v);
+  const center = o.center ?? 0;
+  let domain: [number, number];
+  if (o.domain) domain = [o.domain[0], o.domain[1]];
+  else if (values.length === 0) domain = [0, 1];
+  else if (scale === 'diverging') {
+    const spread = Math.max(...values.map((v) => Math.abs(v - center)));
+    domain = [center - spread, center + spread];
+  } else domain = [Math.min(...values), Math.max(...values)];
+  if (domain[0] === domain[1]) domain = [domain[0], domain[0] + 1];
+
+  const from = o.colorScale?.from ?? 'var(--kc-surface, #fff)';
+  const to = o.colorScale?.to ?? seriesColor(0);
+  const mid =
+    o.colorScale && 'center' in o.colorScale ? o.colorScale.center : 'var(--kc-surface, #fff)';
+  const fillOf = (v: number): string => {
+    if (scale === 'diverging') {
+      const t = (v - domain[0]) / (domain[1] - domain[0]);
+      return t < 0.5 ? mixColors(from, mid, t * 2) : mixColors(mid, to, (t - 0.5) * 2);
+    }
+    return mixColors(from, to, (v - domain[0]) / (domain[1] - domain[0]));
+  };
+
+  // Cells.
+  const rowViews: HeatmapRowView[] = o.rows.map((label, r) => {
+    const cells: HeatmapCellView[] = o.columns.map((colLabel, c) => {
+      const raw = o.data[r]?.[c];
+      const value = finite(raw) ? raw : null;
+      const count = finite(o.counts?.[r]?.[c]) ? (o.counts![r][c] as number) : null;
+      const lowCount = minCount !== null && count !== null && count < minCount;
+      const partial = partialFrom !== null && c >= partialFrom;
+      const detail = o.details?.[r]?.[c] ?? null;
+      const category =
+        value !== null && scale === 'categorical' ? (byValue.get(value) ?? null) : null;
+      const empty = value === null || (scale === 'categorical' && category === null);
+      const valueText = empty ? '—' : category ? category.label : o.format(value as number);
+      const symbol = category ? category.symbol : '';
+      const text = category ? symbol : o.cellLabel && !empty ? valueText : '';
+      const fill = empty ? null : category ? category.resolvedColor : fillOf(value as number);
+      const tooltipRows: { name: string; value: string }[] = [];
+      if (detail) tooltipRows.push({ name: '', value: detail });
+      if (lowCount) tooltipRows.push({ name: '', value: texts.lowCount(count as number) });
+      if (partial) tooltipRows.push({ name: '', value: texts.partialLabel });
+      const parts = [`${label} · ${colLabel} = ${empty ? texts.noData : valueText}`];
+      for (const t of tooltipRows) parts.push(t.value);
+      return {
+        key: `${r}-${c}`,
+        row: r,
+        col: c,
+        value,
+        text,
+        valueText,
+        fill,
+        category: category
+          ? { value: category.value, label: category.label, color: category.resolvedColor, symbol }
+          : null,
+        symbol,
+        empty,
+        partial,
+        today: today === c,
+        lowCount,
+        count,
+        detail,
+        ariaLabel: parts.join('. '),
+        tooltipRows,
+      };
+    });
+    let total = '';
+    let totalValue = 0;
+    if (scale === 'categorical') {
+      // Count per category in category order, skipping the first (the «fine» one) when others exist.
+      const counts = categories.map((cat) => ({
+        cat,
+        n: cells.filter((cell) => cell.category?.value === cat.value).length,
+      }));
+      const notable = counts.slice(1).filter((x) => x.n > 0);
+      totalValue = notable.reduce((s, x) => s + x.n, 0);
+      total = (notable.length ? notable : counts.slice(0, 1).filter((x) => x.n > 0))
+        .map((x) => texts.countOf(x.n, x.cat.label))
+        .join(' · ');
+    } else {
+      totalValue = cells.reduce((s, cell) => s + (cell.value ?? 0), 0);
+      total = cells.some((cell) => cell.value !== null) ? o.format(totalValue) : '—';
+    }
+    return { key: `r${r}`, index: r, label, cells, total: o.rowTotals ? total : '', totalValue };
+  });
+
+  // Order (groups keep their rows together; sorting happens inside each group).
+  const sortRows = (rows: HeatmapRowView[]): HeatmapRowView[] => {
+    const sort = o.rowSort ?? 'none';
+    if (sort === 'none') return rows;
+    const sorted = [...rows];
+    if (sort === 'label') sorted.sort((a, b) => a.label.localeCompare(b.label));
+    else sorted.sort((a, b) => b.totalValue - a.totalValue || a.index - b.index);
+    return sorted;
+  };
+  let groups: HeatmapGroupView[] | null = null;
+  let rows: HeatmapRowView[];
+  if (o.rowGroups?.length) {
+    groups = [];
+    let start = 0;
+    o.rowGroups.forEach((g, i) => {
+      const slice = sortRows(rowViews.slice(start, start + g.rows));
+      groups!.push({ key: `g${i}`, label: g.label, rows: slice });
+      start += g.rows;
+    });
+    if (start < rowCount)
+      groups.push({ key: 'g-rest', label: '', rows: sortRows(rowViews.slice(start)) });
+    rows = groups.flatMap((g) => g.rows);
+  } else rows = sortRows(rowViews);
+
+  // Columns and their totals.
+  const columns: HeatmapColumnView[] = o.columns.map((label, c) => {
+    let totalValue = 0;
+    let total = '';
+    if (scale === 'categorical') {
+      const notable = categories.slice(1);
+      const n = rowViews.reduce(
+        (s, row) => s + (notable.some((cat) => cat.value === row.cells[c].category?.value) ? 1 : 0),
+        0,
+      );
+      totalValue = n;
+      total = n ? String(n) : '';
+    } else {
+      totalValue = rowViews.reduce((s, row) => s + (row.cells[c].value ?? 0), 0);
+      total = rowViews.some((row) => row.cells[c].value !== null) ? o.format(totalValue) : '—';
+    }
+    return {
+      key: `c${c}`,
+      index: c,
+      label,
+      today: today === c,
+      partial: partialFrom !== null && c >= partialFrom,
+      total: o.columnTotals ? total : '',
+      totalValue,
+    };
+  });
+
+  const legend =
+    scale === 'categorical'
+      ? categories.map((c, i) => ({
+          key: `l${i}`,
+          label: c.label,
+          color: c.resolvedColor,
+          symbol: c.symbol,
+          value: c.value,
+        }))
+      : null;
+  const gradient =
+    scale === 'categorical'
+      ? null
+      : {
+          from,
+          to,
+          ...(scale === 'diverging' ? { center: mid } : {}),
+          minText: o.format(domain[0]),
+          maxText: o.format(domain[1]),
+        };
+
+  return {
+    scale,
+    columns,
+    rows,
+    groups,
+    legend,
+    gradient,
+    domain,
+    hasPartial: partialFrom !== null,
+    hasLowCount: rows.some((r) => r.cells.some((c) => c.lowCount)),
+    today,
+  };
+}
+
+/** Next cell for an arrow key inside the displayed grid (never leaves the matrix). */
+export function moveHeatmapFocus(
+  rowCount: number,
+  colCount: number,
+  row: number,
+  col: number,
+  key: string,
+): { row: number; col: number } {
+  switch (key) {
+    case 'ArrowRight':
+      return { row, col: Math.min(col + 1, colCount - 1) };
+    case 'ArrowLeft':
+      return { row, col: Math.max(col - 1, 0) };
+    case 'ArrowDown':
+      return { row: Math.min(row + 1, rowCount - 1), col };
+    case 'ArrowUp':
+      return { row: Math.max(row - 1, 0), col };
+    case 'Home':
+      return { row, col: 0 };
+    case 'End':
+      return { row, col: colCount - 1 };
+    default:
+      return { row, col };
+  }
+}

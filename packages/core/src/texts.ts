@@ -51,6 +51,12 @@ export interface KcTexts {
   projectionLabel: string;
   /** Header of the annotations column in the mirror table: `Nota`. */
   noteHeader: string;
+  /** Heatmap: a cell under `minCount`: `n = 2 (poca muestra)`. */
+  lowCount: (n: number) => string;
+  /** Heatmap: an empty cell in the tooltip and aria label. */
+  noData: string;
+  /** Heatmap row total per category: `1 descuadre`. */
+  countOf: (n: number, category: string) => string;
   /** Tooltip row of a reference band (`Banda = 90 – 110`). */
   bandLabel: string;
   // Funnel
@@ -153,6 +159,9 @@ export const KC_TEXTS: KcTexts = {
   projectedLabel: 'Proyectado',
   projectionLabel: 'Proyección',
   noteHeader: 'Nota',
+  lowCount: (n) => `n = ${n} (poca muestra)`,
+  noData: 'Sin dato',
+  countOf: (n, category) => `${n} ${category.toLowerCase()}`,
   bandLabel: 'Banda',
   stepHeader: 'Paso',
   fromStartHeader: 'Del inicio',

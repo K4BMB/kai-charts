@@ -356,3 +356,21 @@ export {
   type ScatterShape,
   type ScatterXType,
 } from './scatter-layout.js';
+export {
+  HEATMAP_SYMBOLS,
+  HEATMAP_TEXTS,
+  computeHeatmapLayout,
+  moveHeatmapFocus,
+  type HeatmapCategory,
+  type HeatmapCellView,
+  type HeatmapColumnView,
+  type HeatmapGroupView,
+  type HeatmapLayout,
+  type HeatmapLayoutOptions,
+  type HeatmapLegendItem,
+  type HeatmapRowGroup,
+  type HeatmapRowSort,
+  type HeatmapRowView,
+  type HeatmapScale,
+  type HeatmapTexts,
+} from './heatmap.js';
