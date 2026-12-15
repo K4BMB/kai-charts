@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { KcBarChart } from './bar-chart/bar-chart';
 import { provideKaiCharts } from './core/config';
 import { KcDataTable } from './data-table/data-table';
+import { KcKpiCard } from './kpi-card/kpi-card';
 import { KcLineChart } from './line-chart/line-chart';
 import { KcMonthCalendar } from './month-calendar/month-calendar';
 import { KcRankingTable } from './ranking-table/ranking-table';
@@ -160,6 +161,26 @@ class Maps {
   data = MAP_DATA;
 }
 
+@Component({
+  imports: [KcKpiCard],
+  template: `
+    <kc-kpi-card id="kpi-plain" label="Trámites registrados" [value]="4672" [trend]="0.04" />
+    <kc-kpi-card
+      id="kpi-full"
+      label="Trámites registrados"
+      [value]="4672"
+      [target]="5181"
+      [spark]="spark"
+      sparkPartialLast
+      [trend]="0.04"
+    />
+    <kc-kpi-card id="kpi-over" label="A" [value]="108" [target]="100" />
+  `,
+})
+class Kpis {
+  spark = [3100, 3350, null, 3900, 4100, 4400, 4672];
+}
+
 async function mount(host: Type<unknown>, theme?: unknown) {
   await TestBed.configureTestingModule({
     imports: [host],
@@ -307,5 +328,46 @@ describe('map scale and borders (C14.7)', () => {
     expect(map.querySelectorAll('.kc-map__legend-class')).toHaveLength(3);
     expect(map.querySelector('.kc-map__legend-bar')).toBeNull();
     expect(region(map, 'Distrito Capital').style.fill).toBe('rgb(204, 204, 204)');
+  });
+});
+
+describe('KPI spark and target (C6)', () => {
+  const percent = (v: number) =>
+    new Intl.NumberFormat('es-VE', { style: 'percent', maximumFractionDigits: 0 }).format(v);
+
+  it('without the inputs: no spark, no target, no aria-label', async () => {
+    const { root } = await mount(Kpis);
+    const plain = root.querySelector('#kpi-plain')!;
+    expect(plain.querySelector('.kc-kpi__spark')).toBeNull();
+    expect(plain.querySelector('.kc-kpi__target')).toBeNull();
+    expect(plain.getAttribute('aria-label')).toBeNull();
+  });
+
+  it('spark with a gap and a hollow last dot, target bar and text, aria-label', async () => {
+    const { root } = await mount(Kpis);
+    const full = root.querySelector('#kpi-full')!;
+    const spark = full.querySelector('.kc-kpi__spark')!;
+    expect(spark.querySelector('path')!.getAttribute('d')!.match(/M/g)).toHaveLength(2);
+    expect(spark.querySelector('circle')!.classList).toContain('kc-kpi__spark-dot--partial');
+    const target = full.querySelector<HTMLElement>('.kc-kpi__target')!;
+    expect(target.classList).not.toContain('kc-kpi__target--over');
+    expect(target.querySelector<HTMLElement>('.kc-kpi__target-bar')!.style.width).toBe(
+      `${(4672 / 5181) * 100}%`,
+    );
+    const text = `${percent(4672 / 5181)} de la meta`;
+    expect(target.querySelector('.kc-kpi__target-text')!.textContent).toBe(text);
+    expect(full.getAttribute('aria-label')).toBe(
+      `Trámites registrados: 4.672; ${text}; tendencia en alza`,
+    );
+  });
+
+  it('over the goal: full bar, «+8% sobre la meta»', async () => {
+    const { root } = await mount(Kpis);
+    const over = root.querySelector('#kpi-over')!.querySelector<HTMLElement>('.kc-kpi__target')!;
+    expect(over.classList).toContain('kc-kpi__target--over');
+    expect(over.querySelector<HTMLElement>('.kc-kpi__target-bar')!.style.width).toBe('100%');
+    expect(over.querySelector('.kc-kpi__target-text')!.textContent).toBe(
+      `+${percent(0.08)} sobre la meta`,
+    );
   });
 });

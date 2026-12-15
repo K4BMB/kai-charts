@@ -9,7 +9,15 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { TrendView, ValueFormat, createValueFormatter, describeTrend } from 'kai-charts-core';
+import {
+  ChartValue,
+  TrendView,
+  ValueFormat,
+  computeSparkline,
+  createValueFormatter,
+  describeTarget,
+  describeTrend,
+} from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KC_CONFIG } from '../core/config';
 import { KcTrendChip } from '../core/trend-chip';
@@ -56,6 +64,7 @@ export class KcIcon {}
     '[class.kc-kpi--compact]': "variant() === 'compact'",
     '[class.kc-kpi--truncate]': 'truncated()',
     '[style.--kc-kpi-accent]': 'accentToken()',
+    '[attr.aria-label]': 'ariaLabel()',
     '[style.--kc-kpi-accent-surface]': "token('--kc-kpi-accent-surface', accentSurface())",
     '[style.--kc-kpi-icon-circle-size]':
       "token('--kc-kpi-icon-circle-size', iconCircleSize(), 'px')",
@@ -98,6 +107,16 @@ export class KcKpiCard {
   );
   /** Shows the skeleton instead of the texts. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /** Mini trend under the number: the last N values, `null` = gap (C6). */
+  readonly spark = input<readonly ChartValue[] | undefined>(undefined);
+  /** The last spark value is partial: hollow dot. */
+  readonly sparkPartialLast = input(false, { transform: booleanAttribute });
+  /** Goal: a thin bar of `value / target` and `90% de la meta` under the number. */
+  readonly target = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumberAttribute,
+  });
+  /** Words after the percentage (default: the dictionary's `ofTarget`, `de la meta`). */
+  readonly targetLabel = input<string | undefined>(undefined);
   /**
    * `card` draws the card frame (border, surface background, padding) around the KPI; `compact` is
    * one row with a 46 px circle, a 14 px label, a 24 px value and the note in one line.
@@ -157,4 +176,49 @@ export class KcKpiCard {
   });
 
   protected readonly hasMeta = computed(() => this.trendView() !== null || !!this.subtext());
+
+  protected readonly sparkline = computed(() => {
+    const values = this.spark();
+    if (!values || values.length === 0) return null;
+    const layout = computeSparkline(values);
+    return layout.empty ? null : layout;
+  });
+  protected readonly sparkViewBox = computed(() => {
+    const s = this.sparkline();
+    return s ? `0 0 ${s.width} ${s.height}` : '';
+  });
+
+  protected readonly targetView = computed(() => {
+    const target = this.target();
+    const value = this.value();
+    if (target === undefined || typeof value !== 'number') return null;
+    const texts = this.config.texts;
+    return describeTarget(
+      value,
+      target,
+      this.resolvedLocale(),
+      this.targetLabel() ?? texts.ofTarget,
+      texts.overTarget,
+    );
+  });
+
+  /** `Trámites: 4.672; 90% de la meta; tendencia en alza` — only with `spark` or `target`. */
+  protected readonly ariaLabel = computed(() => {
+    if (this.spark() === undefined && this.target() === undefined) return null;
+    const parts = [`${this.label()}: ${this.valueText()}`];
+    const target = this.targetView();
+    if (target) parts.push(target.text);
+    const trend = this.trendView();
+    if (trend) {
+      const texts = this.config.texts;
+      parts.push(
+        trend.direction === 'up'
+          ? texts.trendUp
+          : trend.direction === 'down'
+            ? texts.trendDown
+            : texts.trendFlat,
+      );
+    }
+    return parts.join('; ');
+  });
 }

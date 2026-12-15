@@ -11,6 +11,33 @@
   } @else {
     <div data-kc-part="label" class="kc-kpi__label" [attr.title]="labelTitle()">{{ label() }}</div>
     <div data-kc-part="value" class="kc-kpi__value">{{ valueText() }}</div>
+    @if (sparkline(); as s) {
+      <svg
+        data-kc-part="spark"
+        class="kc-kpi__spark"
+        [attr.viewBox]="sparkViewBox()"
+        aria-hidden="true"
+      >
+        <path class="kc-kpi__spark-line" [attr.d]="s.d" />
+        @if (s.last; as last) {
+          <circle
+            class="kc-kpi__spark-dot"
+            [class.kc-kpi__spark-dot--partial]="sparkPartialLast()"
+            [attr.cx]="last.x"
+            [attr.cy]="last.y"
+            r="2.5"
+          />
+        }
+      </svg>
+    }
+    @if (targetView(); as t) {
+      <div data-kc-part="target" class="kc-kpi__target" [class.kc-kpi__target--over]="t.over">
+        <div class="kc-kpi__target-track" aria-hidden="true">
+          <div class="kc-kpi__target-bar" [style.width.%]="t.ratio * 100"></div>
+        </div>
+        <span class="kc-kpi__target-text">{{ t.text }}</span>
+      </div>
+    }
     @if (hasMeta()) {
       <div data-kc-part="meta" class="kc-kpi__meta">
         @if (trendView(); as t) {
