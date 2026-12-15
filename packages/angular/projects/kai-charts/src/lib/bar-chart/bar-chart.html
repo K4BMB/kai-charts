@@ -6,6 +6,7 @@
   @let l = layout();
   @if (legendVisible() && legendPosition() === 'top') {
     <kc-legend
+      [format]="legendFormat()"
       [items]="legendItems()"
       position="top"
       [align]="legendAlign()"
@@ -198,13 +199,14 @@
         (flagClick)="activateAnnotation($event)"
       />
     </svg>
-    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
+    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
   </div>
   @if (showAnnotationList() && annotationFlags().length) {
     <kc-annotation-list [flags]="annotationFlags()" />
   }
   @if (legendVisible() && legendPosition() === 'bottom') {
     <kc-legend
+      [format]="legendFormat()"
       [items]="legendItems()"
       [align]="legendAlign()"
       [marker]="legendMarker()"

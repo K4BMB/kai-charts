@@ -22,6 +22,8 @@ import {
   type RingLegendPosition,
   type RingLineCap,
   type TooltipTheme,
+  type TooltipRowsFn,
+  type LegendFormatFn,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -133,6 +135,10 @@ export class KcRingChart {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
+  /** Consumer text of each legend item (`(item, index) => string`). */
+  readonly legendFormat = input<LegendFormatFn | undefined>(undefined);
   /** Empty-state text (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
 
@@ -180,6 +186,14 @@ export class KcRingChart {
       this.centerValueText() !== undefined ||
       this.centerTrendView() !== null,
   );
+
+  /** Legend text: the consumer's `legendFormat` (it then owns the value too) or the name. */
+  protected legendText(ring: RingShape, index: number): string {
+    const format = this.legendFormat();
+    return format
+      ? format({ name: ring.name, color: ring.color, hidden: false }, index)
+      : ring.name;
+  }
 
   protected showTooltip(ring: RingShape): void {
     const { cx, cy, viewBoxY } = this.layout();

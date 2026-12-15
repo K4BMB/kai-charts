@@ -64,7 +64,7 @@
         }
       </div>
     }
-    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
+    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
   </div>
   @if (showLegend() && legendPosition() !== 'none') {
     <ul data-kc-part="legend" class="kc-ring__legend">
@@ -75,8 +75,10 @@
             class="kc-ring__legend-swatch"
             [style.background]="ring.color"
           ></i
-          ><span class="kc-ring__legend-name">{{ ring.name }}</span
-          ><span class="kc-ring__legend-value">{{ ring.valueText }}</span>
+          ><span class="kc-ring__legend-name">{{ legendText(ring, $index) }}</span>
+          @if (!legendFormat()) {
+            <span class="kc-ring__legend-value">{{ ring.valueText }}</span>
+          }
         </li>
       }
     </ul>

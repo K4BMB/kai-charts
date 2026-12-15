@@ -6,7 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
+import { LegendAlign, LegendItem, LegendMarker, type LegendFormatFn } from 'kai-charts-core';
 
 /**
  * Series legend. Clicking an item emits its index so the chart can toggle the series.
@@ -49,7 +49,7 @@ import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
               [style.background]="item.color"
               aria-hidden="true"
             ></span>
-            <span>{{ item.name }}</span>
+            <span>{{ format() ? format()!(item, $index) : item.name }}</span>
           </button>
         </li>
       }
@@ -64,6 +64,8 @@ import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
 })
 export class KcLegend {
   readonly items = input.required<readonly LegendItem[]>();
+  /** Consumer text of each item (`legendFormat` of the chart). */
+  readonly format = input<LegendFormatFn | undefined>(undefined);
   readonly interactive = input(true, { transform: booleanAttribute });
   /** `top` puts the margin under the legend (it sits above the plot). */
   readonly position = input<'top' | 'bottom'>('bottom');

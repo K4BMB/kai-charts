@@ -5,7 +5,7 @@
 } @else {
   @let l = layout();
   @if (legendVisible() && legendPosition() === 'top') {
-    <kc-legend [items]="legendItems()" (toggle)="toggleSeries($event)" />
+    <kc-legend [format]="legendFormat()" [items]="legendItems()" (toggle)="toggleSeries($event)" />
   }
   <div data-kc-part="plot" class="kc-plot">
     <svg
@@ -142,7 +142,7 @@
         }
       </g>
     </svg>
-    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
+    <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
   </div>
   @if (l.excludedNote) {
     <p data-kc-part="note" class="kc-scatter__note">{{ l.excludedNote }}</p>
@@ -160,7 +160,7 @@
     </div>
   }
   @if (legendVisible() && legendPosition() === 'bottom') {
-    <kc-legend [items]="legendItems()" (toggle)="toggleSeries($event)" />
+    <kc-legend [format]="legendFormat()" [items]="legendItems()" (toggle)="toggleSeries($event)" />
   }
   @if (showTable()) {
     <kc-chart-table

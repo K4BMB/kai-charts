@@ -41,6 +41,8 @@ import {
   ANNOTATION_ROOM,
   type AnnotationFlag,
   type ChartAnnotation,
+  type TooltipRowsFn,
+  type LegendFormatFn,
 } from 'kai-charts-core';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -168,6 +170,10 @@ export class KcBarChart {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
+  /** Consumer text of each legend item (`(item, index) => string`). */
+  readonly legendFormat = input<LegendFormatFn | undefined>(undefined);
   /** Accessible name of the chart; also used as the table caption. */
   readonly label = input('');
 

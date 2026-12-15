@@ -1,5 +1,11 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from '@angular/core';
-import { TooltipState, TooltipTheme } from 'kai-charts-core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ViewEncapsulation,
+  computed,
+  input,
+} from '@angular/core';
+import { TooltipState, TooltipTheme, TooltipRowsFn, applyTooltipRows } from 'kai-charts-core';
 
 /**
  * Visual tooltip positioned inside the chart plot. It is `aria-hidden`: the data point that
@@ -10,7 +16,7 @@ import { TooltipState, TooltipTheme } from 'kai-charts-core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
-    @if (state(); as s) {
+    @if (shown(); as s) {
       <div
         data-kc-part="tooltip"
         class="kc-tooltip"
@@ -49,4 +55,10 @@ export class KcTooltip {
   readonly state = input<TooltipState | null>(null);
   /** `dark` (default) or `light` (surface color with a hairline). */
   readonly theme = input<TooltipTheme>('dark');
+  /** Consumer hook over the rows (`tooltipRows` of the chart). */
+  readonly rows = input<TooltipRowsFn | undefined>(undefined);
+  protected readonly shown = computed(() => {
+    const s = this.state();
+    return s ? applyTooltipRows(s, this.rows()) : null;
+  });
 }

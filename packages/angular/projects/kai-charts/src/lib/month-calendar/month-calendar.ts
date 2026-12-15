@@ -19,6 +19,8 @@ import {
   type CalendarLegendPosition,
   type CalendarNavStyle,
   type CalendarTodayStyle,
+  createValueFormatter,
+  type ValueFormat,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
@@ -155,6 +157,11 @@ export class KcMonthCalendar {
   readonly label = input('');
   /** Locale for the month title and weekday names (defaults to the global config, `es-VE`). */
   readonly locale = input<string | undefined>(undefined);
+  /** Format of the totals in the legend (`Intl` options or a function; default: locale number). */
+  readonly valueFormat = input<ValueFormat | undefined>(undefined);
+  protected readonly formatter = computed(() =>
+    createValueFormatter(this.locale() ?? this.config.locale, this.valueFormat()),
+  );
   readonly loading = input(false, { transform: booleanAttribute });
 
   /** Emitted on click, Enter or Space over a day with its view (`iso`, `events`, `dots`…). */

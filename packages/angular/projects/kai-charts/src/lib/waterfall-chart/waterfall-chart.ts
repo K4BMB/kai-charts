@@ -22,6 +22,7 @@ import {
   createValueFormatter,
   waterfallTooltipRows,
   type TooltipTheme,
+  type TooltipRowsFn,
 } from 'kai-charts-core';
 import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
@@ -97,6 +98,8 @@ export class KcWaterfallChart {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
   /** Accessible name of the chart; also used as the table caption. */
   readonly label = input('');
   /** Empty-state text (defaults to the global config). */

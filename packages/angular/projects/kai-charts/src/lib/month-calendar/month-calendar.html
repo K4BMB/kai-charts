@@ -57,7 +57,7 @@
           ></i
           >{{ kind.name }}
           @if (showTotals()) {
-            <span class="kc-calendar__legend-total">{{ kind.total }}</span>
+            <span class="kc-calendar__legend-total">{{ formatter()(kind.total) }}</span>
           }
         </li>
       }

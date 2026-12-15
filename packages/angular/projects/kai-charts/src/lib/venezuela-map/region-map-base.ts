@@ -32,6 +32,7 @@ import {
   type MapHoverStyle,
   type MapLegendPosition,
   type MapScaleType,
+  type TooltipRowsFn,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
 import { KC_CONFIG } from '../core/config';
@@ -138,6 +139,8 @@ export abstract class KcRegionMapBase {
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
 
   /** Emitted on click, Enter or Space over a region (`value` is `null` without data). */
   readonly regionClick = output<MapRegionClickEvent>();

@@ -31,6 +31,8 @@ import {
   type LegendItem,
   type LegendPosition,
   type TooltipTheme,
+  type TooltipRowsFn,
+  type LegendFormatFn,
 } from 'kai-charts-core';
 import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
@@ -110,6 +112,10 @@ export class KcScatterChart {
   readonly locale = input<string | undefined>(undefined);
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  readonly tooltipRows = input<TooltipRowsFn | undefined>(undefined);
+  /** Consumer text of each legend item (`(item, index) => string`). */
+  readonly legendFormat = input<LegendFormatFn | undefined>(undefined);
   /** Name of the x row in the tooltip (`Fecha`); default from the dictionary. */
   readonly xHeader = input<string | undefined>(undefined);
   /** Name of the y row and header of the mirror table (`Horas`). */

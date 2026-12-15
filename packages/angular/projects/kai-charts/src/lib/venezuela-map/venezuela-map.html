@@ -115,7 +115,7 @@
           </g>
         }
       </svg>
-      <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" />
+      <kc-tooltip [state]="tooltip()" [theme]="tooltipTheme()" [rows]="tooltipRows()" />
     </div>
     @if (legendShown() && legendPosition() !== 'top') {
       <ng-container *ngTemplateOutlet="legend" />
