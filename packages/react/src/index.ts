@@ -6,6 +6,12 @@ export type { KaiChartsProviderProps } from './config';
 export { useContainerWidth } from './use-container-width';
 export { Legend, type LegendProps } from './legend';
 export { Tooltip, type TooltipProps } from './tooltip';
+export {
+  AnnotationList,
+  Annotations,
+  annotationTooltip,
+  type AnnotationsProps,
+} from './annotations';
 export { ChartTable, type ChartTableProps } from './chart-table';
 export { ChartState, type ChartStateProps } from './chart-state';
 export { BarChart, type BarChartProps } from './bar-chart';

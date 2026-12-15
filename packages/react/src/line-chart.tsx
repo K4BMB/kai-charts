@@ -35,6 +35,10 @@ import {
   type ValueFormat,
   type TooltipTheme,
   forecastRowName,
+  ANNOTATION_ROOM,
+  layoutAnnotations,
+  type AnnotationFlag,
+  type ChartAnnotation,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -42,6 +46,7 @@ import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Legend } from './legend';
 import { ReferenceLines } from './reference-lines';
+import { AnnotationList, Annotations, annotationTooltip } from './annotations';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 import { fontStyle, useFontSizes } from './use-font-sizes';
@@ -119,6 +124,12 @@ export interface LineChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-line-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Notes on categories (by label or index): a thin line and a numbered flag above the plot (C3). */
+  annotations?: readonly ChartAnnotation[];
+  /** List the notes under the chart (`① 9 dic · …`), for print. */
+  showAnnotationList?: boolean;
+  /** Called on click, Enter or Space over a flag with its first note and the category index. */
+  onAnnotationClick?: (event: { item: ChartAnnotation; index: number }) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -142,6 +153,8 @@ function pointClass(point: LinePoint, highlightOutside: boolean): string {
  * ```
  */
 const NO_REFERENCES: readonly ReferenceLine[] = [];
+
+const NO_ANNOTATIONS: readonly ChartAnnotation[] = [];
 
 export function LineChart({
   categories,
@@ -179,6 +192,9 @@ export function LineChart({
   onOutsideChange,
   onPointClick,
   tooltipTheme: tooltipThemeProp,
+  annotations = NO_ANNOTATIONS,
+  showAnnotationList = false,
+  onAnnotationClick,
   className,
   style: styleProp,
 }: LineChartProps) {
@@ -247,6 +263,7 @@ export function LineChart({
         consecutiveAlert,
         partialFrom,
         partialLabel,
+        annotationRoom: annotations.length ? ANNOTATION_ROOM : 0,
         forecastLabel: config.texts.projectedLabel,
         fontSize: tickFont,
         valueFontSize: valueFont,
@@ -272,6 +289,7 @@ export function LineChart({
       consecutiveAlert,
       partialFrom,
       partialLabel,
+      annotations.length,
       tickFont,
       valueFont,
       fonts.valueLine,
@@ -297,6 +315,19 @@ export function LineChart({
   }, [outsideKey]);
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
+  const annotationFlags = useMemo(
+    () =>
+      annotations.length
+        ? layoutAnnotations(annotations, categories, {
+            centers: layout.categoryCenters,
+            plot: layout.plot,
+          }).flags
+        : [],
+    [annotations, categories, layout],
+  );
+  const showAnnotation = (flag: AnnotationFlag) => setTooltip(annotationTooltip(flag));
+  const activateAnnotation = (flag: AnnotationFlag) =>
+    onAnnotationClick?.({ item: flag.items[0], index: flag.index });
   const showTooltip = (point: LinePoint) => {
     const tip = categoryTooltip(
       visibleSeries,
@@ -539,9 +570,17 @@ export function LineChart({
               </text>
             ))}
             <ReferenceLines lines={layout.referenceLines} />
+            <Annotations
+              flags={annotationFlags}
+              clickable={onAnnotationClick !== undefined}
+              onEnter={showAnnotation}
+              onLeave={hideTooltip}
+              onFlagClick={activateAnnotation}
+            />
           </svg>
           <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
+        {showAnnotationList && <AnnotationList flags={annotationFlags} />}
         {legendShown && legendPosition === 'bottom' && (
           <Legend
             items={legendItems}

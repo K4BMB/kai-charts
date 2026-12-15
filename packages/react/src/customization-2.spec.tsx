@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { BarChart } from './bar-chart';
 import { KaiChartsProvider } from './config';
@@ -332,5 +333,68 @@ describe('dashed series and forecast (C2)', () => {
     expect(plain.querySelector('.kc-line--forecast')).toBeNull();
     expect(plain.querySelector('.kc-line--dashed')).toBeNull();
     expect(plain.querySelector('.kc-point--forecast')).toBeNull();
+  });
+});
+
+describe('annotations (C3)', () => {
+  const days = ['7 dic', '8 dic', '9 dic', '10 dic', '11 dic'];
+  const series = [{ name: 'Trámites', data: [10, 12, 6, 7, 20] }];
+  const notes = [
+    {
+      category: '9 dic',
+      label: 'Falla del lector de huellas (estación 6)',
+      tone: 'warning' as const,
+    },
+    { category: '11 dic', label: 'Inician 2 jornadas', tone: 'info' as const },
+    { category: '11 dic', label: 'Llega el kit 0.1.69', detail: 'Estación 2' },
+    { category: 'nunca', label: 'Ignorada' },
+  ];
+
+  it('two flags (one shared), lines, tooltip, list, click; nothing without annotations', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onAnnotationClick = vi.fn();
+    const { container } = render(
+      <>
+        <BarChart
+          categories={days}
+          series={series}
+          annotations={notes}
+          showAnnotationList
+          onAnnotationClick={onAnnotationClick}
+          className="bar-notes"
+        />
+        <LineChart categories={days} series={series} annotations={notes} className="line-notes" />
+        <BarChart categories={days} series={series} className="bar-none" />
+      </>,
+    );
+    const bar = container.querySelector('.bar-notes')!;
+    const flags = bar.querySelectorAll('.kc-annotation');
+    expect(flags).toHaveLength(2);
+    expect(bar.querySelectorAll('.kc-annotation__line')).toHaveLength(2);
+    expect(flags[0].querySelector('.kc-annotation__number')!.textContent).toBe('1');
+    expect(flags[1].querySelector('.kc-annotation__number')!.textContent).toBe('2');
+    expect(flags[0].getAttribute('aria-label')).toBe(
+      '9 dic: Falla del lector de huellas (estación 6)',
+    );
+    expect(flags[0].getAttribute('role')).toBe('img');
+    expect(flags[0].getAttribute('tabindex')).toBe('0');
+    expect(warn).toHaveBeenCalled();
+    fireEvent.focus(flags[1]);
+    const tooltip = bar.querySelector('.kc-tooltip')!;
+    expect(tooltip.querySelector('.kc-tooltip__title')!.textContent).toBe('11 dic');
+    expect(tooltip.querySelectorAll('.kc-tooltip__row')).toHaveLength(2);
+    const list = bar.querySelectorAll('.kc-annotation-list__item');
+    expect(list).toHaveLength(3);
+    expect(list[2].textContent).toContain('Estación 2');
+    fireEvent.keyDown(flags[0], { key: 'Enter' });
+    expect(onAnnotationClick).toHaveBeenCalledWith({ item: notes[0], index: 2 });
+
+    expect(container.querySelector('.line-notes')!.querySelectorAll('.kc-annotation')).toHaveLength(
+      2,
+    );
+    const none = container.querySelector('.bar-none')!;
+    expect(none.querySelector('.kc-annotation')).toBeNull();
+    expect(none.querySelector('.kc-annotation-list')).toBeNull();
+    warn.mockRestore();
   });
 });

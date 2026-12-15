@@ -34,6 +34,10 @@ import {
   type TooltipState,
   type ValueFormat,
   type TooltipTheme,
+  ANNOTATION_ROOM,
+  layoutAnnotations,
+  type AnnotationFlag,
+  type ChartAnnotation,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -41,6 +45,7 @@ import { CategoryTick } from './category-tick';
 import { useKaiChartsConfig, useThemedStyle } from './config';
 import { Legend } from './legend';
 import { ReferenceLines } from './reference-lines';
+import { AnnotationList, Annotations, annotationTooltip } from './annotations';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
 import { fontStyle, useFontSizes } from './use-font-sizes';
@@ -126,6 +131,12 @@ export interface BarChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-bar-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Notes on categories (by label or index): a thin line and a numbered flag above the plot (C3). */
+  annotations?: readonly ChartAnnotation[];
+  /** List the notes under the chart (`① 9 dic · …`), for print. */
+  showAnnotationList?: boolean;
+  /** Called on click, Enter or Space over a flag with its first note and the category index. */
+  onAnnotationClick?: (event: { item: ChartAnnotation; index: number }) => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -141,6 +152,8 @@ export interface BarChartProps {
  */
 const NO_REFERENCES: readonly ReferenceLine[] = [];
 const NO_MARKERS: readonly BarMarker[] = [];
+
+const NO_ANNOTATIONS: readonly ChartAnnotation[] = [];
 
 export function BarChart({
   categories,
@@ -182,6 +195,9 @@ export function BarChart({
   partialLabel: partialLabelProp,
   onBarClick,
   tooltipTheme: tooltipThemeProp,
+  annotations = NO_ANNOTATIONS,
+  showAnnotationList = false,
+  onAnnotationClick,
   className,
   style: styleProp,
 }: BarChartProps) {
@@ -277,6 +293,7 @@ export function BarChart({
         markers: visibleMarkers,
         partialFrom,
         partialLabel,
+        annotationRoom: annotations.length ? ANNOTATION_ROOM : 0,
         fontSize: tickFont,
         valueFontSize: valueFont,
       }),
@@ -306,12 +323,27 @@ export function BarChart({
       visibleMarkers,
       partialFrom,
       partialLabel,
+      annotations.length,
       tickFont,
       valueFont,
     ],
   );
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
+  const annotationFlags = useMemo(
+    () =>
+      annotations.length
+        ? layoutAnnotations(annotations, categories, {
+            centers: layout.categoryCenters,
+            plot: layout.plot,
+            horizontal: layout.horizontal,
+          }).flags
+        : [],
+    [annotations, categories, layout],
+  );
+  const showAnnotation = (flag: AnnotationFlag) => setTooltip(annotationTooltip(flag));
+  const activateAnnotation = (flag: AnnotationFlag) =>
+    onAnnotationClick?.({ item: flag.items[0], index: flag.index });
   const showTooltip = (bar: BarShape) =>
     setTooltip(barTooltip(layout, visibleSeries, bar, formatter, config.texts.partialRowName));
   const toggleSeries = (index: number) => {
@@ -498,9 +530,17 @@ export function BarChart({
               </text>
             ))}
             <ReferenceLines lines={layout.referenceLines} />
+            <Annotations
+              flags={annotationFlags}
+              clickable={onAnnotationClick !== undefined}
+              onEnter={showAnnotation}
+              onLeave={hideTooltip}
+              onFlagClick={activateAnnotation}
+            />
           </svg>
           <Tooltip state={tooltip} theme={tooltipTheme} />
         </div>
+        {showAnnotationList && <AnnotationList flags={annotationFlags} />}
         {legendShown && legendPosition === 'bottom' && (
           <Legend
             items={legendItems}
