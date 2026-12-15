@@ -74,7 +74,7 @@ describe('partial period and goals per item', () => {
     expect(hollow).toHaveLength(1);
     expect(hollow[0].style.fill).toBe('');
     expect(hollow[0].style.stroke).not.toBe('');
-    expect(root.querySelector('.kc-legend__swatch--dashed')).not.toBeNull();
+    expect(root.querySelector('.kc-legend__swatch--dashed-hollow')).not.toBeNull();
     hollow[0].dispatchEvent(new FocusEvent('focus'));
     fixture.detectChanges();
     expect(root.querySelector('.kc-tooltip')?.textContent).toContain(LABEL);

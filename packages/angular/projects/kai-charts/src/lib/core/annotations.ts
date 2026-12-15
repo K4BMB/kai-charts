@@ -67,6 +67,11 @@ export function annotationTooltip(flag: AnnotationFlag): TooltipState {
         <svg:text class="kc-annotation__number" [attr.x]="f.x" [attr.y]="f.y">
           {{ f.text }}
         </svg:text>
+        @if (f.items.length > 1) {
+          <svg:text class="kc-annotation__count" [attr.x]="f.x + f.r + 2" [attr.y]="f.y">
+            ×{{ f.items.length }}
+          </svg:text>
+        }
       </svg:g>
     }
   `,

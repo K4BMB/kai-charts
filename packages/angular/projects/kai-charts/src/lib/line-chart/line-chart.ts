@@ -33,6 +33,8 @@ import {
   isLegendVisible,
   partialCategories,
   partialLegendItem,
+  forecastLegendItem,
+  hasForecast,
   partialTooltipRow,
   resolvePartialFrom,
   resolveSeries,
@@ -224,14 +226,21 @@ export class KcLineChart {
   private readonly hasPartial = computed(
     () => resolvePartialFrom(this.partialFrom(), this.categories().length) !== null,
   );
+  protected readonly hasForecast = computed(() =>
+    hasForecast(this.series(), this.categories().length),
+  );
   protected readonly legendItems = computed(() => [
     ...toLegendItems(this.series(), this.hiddenSeries()),
-    ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'dashed')] : []),
+    ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'dashed-hollow')] : []),
+    ...(this.hasForecast() ? [forecastLegendItem(this.config.texts.projectionLabel)] : []),
   ]);
   protected readonly legendVisible = computed(
     () =>
       this.legendPosition() !== 'none' &&
-      isLegendVisible(this.showLegend(), this.series().length + (this.hasPartial() ? 1 : 0)),
+      isLegendVisible(
+        this.showLegend(),
+        this.series().length + (this.hasPartial() ? 1 : 0) + (this.hasForecast() ? 1 : 0),
+      ),
   );
   /** Mirror table categories: partial ones carry their label. */
   protected readonly tableCategories = computed(() =>
@@ -347,7 +356,7 @@ export class KcLineChart {
     this.tooltip.set(annotationTooltip(flag));
   }
   protected activateAnnotation(flag: AnnotationFlag): void {
-    this.annotationClick.emit({ item: flag.items[0], index: flag.index });
+    this.annotationClick.emit({ item: flag.items[0], index: flag.firstIndex });
   }
 
   protected hideTooltip(): void {

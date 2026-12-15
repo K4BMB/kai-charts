@@ -339,7 +339,7 @@ export class KcBarChart {
     this.tooltip.set(annotationTooltip(flag));
   }
   protected activateAnnotation(flag: AnnotationFlag): void {
-    this.annotationClick.emit({ item: flag.items[0], index: flag.index });
+    this.annotationClick.emit({ item: flag.items[0], index: flag.firstIndex });
   }
 
   protected hideTooltip(): void {

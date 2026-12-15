@@ -50,6 +50,8 @@ import { LegendAlign, LegendItem, LegendMarker, type LegendFormatFn } from 'kai-
               [class.kc-legend__swatch--hatch]="item.shape === 'hatch'"
               [class.kc-legend__swatch--dashed]="item.shape === 'dashed'"
               [class.kc-legend__swatch--dotted]="item.shape === 'dotted'"
+              [class.kc-legend__swatch--dashed-hollow]="item.shape === 'dashed-hollow'"
+              [class.kc-legend__swatch--dotted-hollow]="item.shape === 'dotted-hollow'"
               [style.background]="item.color"
               aria-hidden="true"
             ></span>
