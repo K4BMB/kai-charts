@@ -7,6 +7,55 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-15
+
+### Added
+
+- **Scatter chart** (`kc-scatter-chart` / `ScatterChart`): one cloud per series with a shape per
+  series (circle, square, triangle, diamond), numeric or ISO-date x, linear or logarithmic axes
+  (values ≤ 0 excluded with a note), area-proportional sizes with a size legend, medians
+  (`Mediana Ciudadano = 30 min`), reference lines, nearest-point tooltip with `y N más`, one tab
+  stop with arrow keys, touch, legend toggles and a mirror table. Core: `computeScatterLayout`,
+  `nearestScatterPoint`, `scatterTooltip`, `scatterX`, `median`, `logTicks`, `markerPath`
+  (5 000 points in ~14 ms). Texts `xHeader`, `sizeHeader`, `moreNearby`, `medianLabel`,
+  `excludedLogNote`; tokens `--kc-scatter-opacity`, `--kc-scatter-stroke`, `--kc-scatter-median`.
+- **Templates / render props** (R13.3): Angular `ng-template` directives `kcCell="key"`,
+  `kcHeader="key"`, `kcToolbar`, `kcEmpty`, `kcTooltip`, `kcLegendItem`, `kcCenter` with typed
+  contexts (`KcCellContext`…, `ngTemplateContextGuard`); React `renderCell`, `renderHeader`,
+  `toolbar`, `renderEmpty`, `renderTooltip`, `renderLegendItem`, `renderCenter`. The component
+  keeps position, size, focus, keyboard, roles and the mirror table; a button or link inside a
+  cell template keeps its click and `rowClick` is not emitted. Without a template the DOM is
+  unchanged.
+- **Formats in the consumer's hands** (R13.4): `tooltipRows` (`({ title, rows }) => rows`, same
+  look as the library) on bars, lines, ring, funnel, waterfall, map and scatter; `legendFormat`
+  (`(item, index) => string`) on bars, lines, scatter and ring; `valueFormat` on the month
+  calendar totals. Core: `applyTooltipRows`, `TooltipRowsFn`, `LegendFormatFn`.
+- **Core as public API** (R13.5): README section «Using the core without components» with one
+  example per layout; the examples live in `packages/core/examples/` and run in CI with Node.
+- **Shared tooltip** (`tooltipShared`, bars and lines): moving over the plot opens one tooltip for
+  the nearest category with every series. Core: `nearestCategoryIndex`, `sharedCategoryTooltip`.
+- **Mirror table**: projected cells end with «(proyectado)» (`forecastCellSuffix`); with
+  `annotations` the table adds a «Nota» column (`annotationNotes`, `KcTexts.noteHeader`).
+  `KcChartTable` / `ChartTable` take `cellSuffix`, `notes`, `notesHeader`.
+- **Legend**: «Parcial» on lines is dashed with a hollow dot (`dashed-hollow`), a projection adds
+  the informative item «Proyección» (`KcTexts.projectionLabel`, `dotted-hollow`,
+  `forecastLegendItem`, `hasForecast`); a projected end label says «(proyectado)» (C2.1).
+- **Theme**: `--kc-table-header-color`, `--kc-calendar-title-weight` (title `nowrap`).
+
+### Fixed
+
+- `annotationClick` / `onAnnotationClick` emitted the category index instead of the position of
+  the note in `annotations` (C3.1). Now `index` is the first note of the flag
+  (`AnnotationFlag.firstIndex`, `indices`).
+- Flags are numbered per flag (1 to N) and the printed list repeats that number on every note; a
+  grouped flag shows «×N» beside its number and takes the most serious tone (`mostSeriousTone`).
+
+### Breaking
+
+- None. `AnnotationFlag.text` now holds the flag number (it held the count for grouped flags) and
+  `annotationListItems(...).number` repeats the flag number: both are display details, kept out of
+  semver.
+
 ## [0.18.0] - 2026-12-15
 
 ### Added

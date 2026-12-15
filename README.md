@@ -83,6 +83,14 @@ KPI card draws a `spark` mini trend and a `target` bar; maps get real `colorScal
 or quantiles with a class legend); calendar, tables and tooltip gain their customisation inputs
 and tokens.
 
+**Your own content and a scatter chart (v0.19).** `kc-scatter-chart` / `ScatterChart` draws one
+cloud per series (shape per series, log axes, sizes, medians, one tab stop). Templates put your
+content inside the components: Angular `<ng-template kcCell="office" let-value let-row="row">`,
+`kcHeader`, `kcToolbar`, `kcEmpty`, `kcTooltip`, `kcLegendItem`, `kcCenter`; React `renderCell`,
+`renderHeader`, `toolbar`, `renderEmpty`, `renderTooltip`, `renderLegendItem`, `renderCenter`.
+`tooltipRows` and `legendFormat` rewrite the texts without a template; `tooltipShared` opens one
+tooltip per category. The core layouts are public API (see «Using the core without components»).
+
 **One theme, stable parts, a gauge and table search (v0.17).** `provideKaiCharts({ theme: 'soft' })`
 (or `<KaiChartsProvider config={{ theme }}>`) gives the whole app one look from public `--kc-*`
 tokens and a few input defaults; every piece carries a stable `data-kc-part` name (`KC_PARTS`) to

@@ -2497,3 +2497,27 @@ categoryCount, KcTexts.projectedLabel)`); `KcChartTable`/`ChartTable` take `cell
   card legend using `toneColor()`, a KPI label next to the chart) does not see them: apply
   `themeStyle(theme)` (or `provideKaiCharts({ theme })` plus `themeStyle` on the app frame) to the
   container that holds those elements.
+
+### Templates and render props (R13.3)
+
+| Angular (`ng-template`)                                     | React prop         | Components                                         | Context / arguments                                            |
+| ----------------------------------------------------------- | ------------------ | -------------------------------------------------- | -------------------------------------------------------------- |
+| `kcCell="key"` (`let-value let-row="row"`)                  | `renderCell`       | `kc-data-table`, `kc-ranking-table`                | `$implicit` raw value, `row` (input object), `column`, `index` |
+| `kcHeader="key"` (`let-text`)                               | `renderHeader`     | `kc-data-table`, `kc-ranking-table`                | `$implicit` header text, `column`, `index`                     |
+| `kcToolbar`                                                 | `toolbar`          | `kc-data-table`                                    | — (after the search and the export button)                     |
+| `kcEmpty` (`let-text`)                                      | `renderEmpty`      | every chart and table with an empty state          | `$implicit` the text the component would show                  |
+| `kcTooltip` (`let-state`)                                   | `renderTooltip`    | bars, lines, ring, funnel, waterfall, map, scatter | `$implicit: TooltipState` (title, rows)                        |
+| `kcLegendItem` (`let-item let-index="index"`)               | `renderLegendItem` | bars, lines, scatter                               | `$implicit: LegendItem`, `index`                               |
+| `kcCenter` (`let-text let-label="label" let-value="value"`) | `renderCenter`     | `kc-ring-chart`, `kc-gauge-chart`                  | `$implicit` value text, `label`, `value`                       |
+
+- Contexts are typed (`KcCellContext`, `KcHeaderContext`, `KcEmptyContext`, `KcTooltipContext`,
+  `KcLegendItemContext`, `KcCenterContext`) and guarded with `ngTemplateContextGuard`; React gets
+  the same fields as arguments (`RenderCell`, `RenderHeader`, …).
+- Accessibility does not depend on the template: the tooltip stays `aria-hidden` and positioned
+  (edge flip included), the mirror table and the CSV come from the data, the row keeps `tabindex`
+  and Enter/Space.
+- A button, link or input inside a cell template keeps its own click (and Enter): `rowClick` /
+  `onRowClick` is **not** emitted (`fromInteractiveTemplate`: interactive element strictly inside
+  the row).
+- Without a template the DOM is identical to 0.18 (tests compare the sort headers and the table
+  rows).
