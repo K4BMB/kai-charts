@@ -8,6 +8,8 @@ import {
   type CalendarLegendPosition,
   type CalendarNavStyle,
   type CalendarTodayStyle,
+  createValueFormatter,
+  type ValueFormat,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
@@ -59,6 +61,8 @@ export interface MonthCalendarProps {
   titleSize?: number;
   /** Font size of the weekday headers, px (`--kc-calendar-weekday-size`; 0.85em). */
   weekdaySize?: number;
+  /** Format of the totals in the legend (`Intl` options or a function; default: locale number). */
+  valueFormat?: ValueFormat;
   /** Free text under the legend; the part after the first `:` is rendered in bold. */
   footer?: string;
   /** Accessible name of the grid table. */
@@ -142,6 +146,7 @@ export function MonthCalendar({
   dotSize,
   titleSize,
   weekdaySize,
+  valueFormat,
   footer = '',
   label = '',
   locale,
@@ -154,6 +159,10 @@ export function MonthCalendar({
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const resolvedLocale = locale ?? config.locale;
+  const formatter = useMemo(
+    () => createValueFormatter(resolvedLocale, valueFormat),
+    [resolvedLocale, valueFormat],
+  );
   const now = new Date();
   const resolvedYear = year ?? now.getFullYear();
   const resolvedMonth = month ?? now.getMonth() + 1;
@@ -228,7 +237,7 @@ export function MonthCalendar({
             style={{ background: kind.color }}
           />
           {kind.name}
-          {showTotals && <span className="kc-calendar__legend-total">{kind.total}</span>}
+          {showTotals && <span className="kc-calendar__legend-total">{formatter(kind.total)}</span>}
         </li>
       ))}
     </ul>

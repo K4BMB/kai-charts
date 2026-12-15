@@ -30,6 +30,7 @@ import {
   type MapHoverStyle,
   type MapLegendPosition,
   type MapScaleType,
+  type TooltipRowsFn,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -118,6 +119,8 @@ export interface RegionMapProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-map`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  tooltipRows?: TooltipRowsFn;
   className?: string;
   style?: CSSProperties;
 }
@@ -177,6 +180,7 @@ export function RegionMap({
   onRegionClick,
   onMarkerClick,
   tooltipTheme: tooltipThemeProp,
+  tooltipRows,
   className,
   style: styleProp,
 }: RegionMapInternalProps) {
@@ -464,7 +468,7 @@ export function RegionMap({
               </g>
             ))}
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
         </div>
         {legendPosition !== 'top' && legend}
         {showTable && (

@@ -28,6 +28,8 @@ import {
   type TooltipState,
   type TooltipTheme,
   type ValueFormat,
+  type TooltipRowsFn,
+  type LegendFormatFn,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -77,6 +79,10 @@ export interface ScatterChartProps {
   locale?: string;
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  tooltipRows?: TooltipRowsFn;
+  /** Consumer text of each legend item (`(item, index) => string`). */
+  legendFormat?: LegendFormatFn;
   xHeader?: string;
   valueHeader?: string;
   sizeHeader?: string;
@@ -116,6 +122,8 @@ export function ScatterChart({
   emptyText,
   locale,
   tooltipTheme: tooltipThemeProp,
+  tooltipRows,
+  legendFormat,
   xHeader,
   valueHeader,
   sizeHeader,
@@ -342,7 +350,9 @@ export function ScatterChart({
 
   const rootClass = className ? `kc-chart kc-scatter ${className}` : 'kc-chart kc-scatter';
   const isEmpty = series.every((s) => s.points.length === 0);
-  const legend = legendShown ? <Legend items={legendItems} onToggle={toggleSeries} /> : null;
+  const legend = legendShown ? (
+    <Legend format={legendFormat} items={legendItems} onToggle={toggleSeries} />
+  ) : null;
 
   let content;
   if (loading) content = <ChartState kind="loading" height={height} text={config.loadingText} />;
@@ -501,7 +511,7 @@ export function ScatterChart({
               })}
             </g>
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
         </div>
         {l.excludedNote && (
           <p data-kc-part="note" className="kc-scatter__note">

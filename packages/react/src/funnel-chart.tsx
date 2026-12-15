@@ -18,6 +18,7 @@ import {
   type ValueFormat,
   type ValueFormatter,
   type TooltipTheme,
+  type TooltipRowsFn,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -60,6 +61,8 @@ export interface FunnelChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-funnel-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  tooltipRows?: TooltipRowsFn;
   className?: string;
   style?: CSSProperties;
 }
@@ -97,6 +100,7 @@ export function FunnelChart({
   locale,
   onStepClick,
   tooltipTheme: tooltipThemeProp,
+  tooltipRows,
   className,
   style: styleProp,
 }: FunnelChartProps) {
@@ -275,7 +279,7 @@ export function FunnelChart({
               ),
             )}
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
         </div>
         {showTable && (
           <ChartTable

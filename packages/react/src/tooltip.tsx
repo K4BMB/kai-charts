@@ -1,18 +1,26 @@
-import type { TooltipState, TooltipTheme } from 'kai-charts-core';
+import {
+  applyTooltipRows,
+  type TooltipRowsFn,
+  type TooltipState,
+  type TooltipTheme,
+} from 'kai-charts-core';
 
 export interface TooltipProps {
   /** `null` renders nothing. */
   state: TooltipState | null;
   /** `dark` (default) or `light` (surface color with a hairline). */
   theme?: TooltipTheme;
+  /** Consumer hook over the rows (`tooltipRows` of the chart). */
+  rows?: TooltipRowsFn;
 }
 
 /**
  * Visual tooltip, absolutely positioned inside the chart `.kc-plot`. It is `aria-hidden`:
  * the data point that opens it already carries the same information in its `aria-label`.
  */
-export function Tooltip({ state, theme = 'dark' }: TooltipProps) {
-  if (!state) return null;
+export function Tooltip({ state: raw, theme = 'dark', rows }: TooltipProps) {
+  if (!raw) return null;
+  const state = applyTooltipRows(raw, rows);
   const placement =
     state.placement === 'right'
       ? ' kc-tooltip--right'

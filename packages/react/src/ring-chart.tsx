@@ -19,6 +19,8 @@ import {
   type TooltipState,
   type ValueFormat,
   type TooltipTheme,
+  type TooltipRowsFn,
+  type LegendFormatFn,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
@@ -78,6 +80,10 @@ export interface RingChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-ring`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  tooltipRows?: TooltipRowsFn;
+  /** Consumer text of each legend item (`(item, index) => string`). */
+  legendFormat?: LegendFormatFn;
   className?: string;
   style?: CSSProperties;
 }
@@ -120,6 +126,8 @@ export function RingChart({
   emptyText,
   onRingClick,
   tooltipTheme: tooltipThemeProp,
+  tooltipRows,
+  legendFormat,
   className,
   style: styleProp,
 }: RingChartProps) {
@@ -283,19 +291,23 @@ export function RingChart({
               {trendView && <Trend trend={trendView} />}
             </div>
           )}
-          <Tooltip state={tooltip} theme={tooltipTheme} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
         </div>
         {showLegend && legendPosition !== 'none' && (
           <ul data-kc-part="legend" className="kc-ring__legend">
-            {layout.rings.map((ring) => (
+            {layout.rings.map((ring, index) => (
               <li key={ring.key} data-kc-part="legend-item" className="kc-ring__legend-item">
                 <i
                   data-kc-part="legend-marker"
                   className="kc-ring__legend-swatch"
                   style={{ background: ring.color }}
                 />
-                <span className="kc-ring__legend-name">{ring.name}</span>
-                <span className="kc-ring__legend-value">{ring.valueText}</span>
+                <span className="kc-ring__legend-name">
+                  {legendFormat
+                    ? legendFormat({ name: ring.name, color: ring.color, hidden: false }, index)
+                    : ring.name}
+                </span>
+                {!legendFormat && <span className="kc-ring__legend-value">{ring.valueText}</span>}
               </li>
             ))}
           </ul>

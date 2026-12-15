@@ -38,6 +38,8 @@ import {
   layoutAnnotations,
   type AnnotationFlag,
   type ChartAnnotation,
+  type TooltipRowsFn,
+  type LegendFormatFn,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -131,6 +133,10 @@ export interface BarChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-bar-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  tooltipRows?: TooltipRowsFn;
+  /** Consumer text of each legend item (`(item, index) => string`). */
+  legendFormat?: LegendFormatFn;
   /** Notes on categories (by label or index): a thin line and a numbered flag above the plot (C3). */
   annotations?: readonly ChartAnnotation[];
   /** List the notes under the chart (`① 9 dic · …`), for print. */
@@ -195,6 +201,8 @@ export function BarChart({
   partialLabel: partialLabelProp,
   onBarClick,
   tooltipTheme: tooltipThemeProp,
+  tooltipRows,
+  legendFormat,
   annotations = NO_ANNOTATIONS,
   showAnnotationList = false,
   onAnnotationClick,
@@ -379,6 +387,7 @@ export function BarChart({
       <>
         {legendShown && legendPosition === 'top' && (
           <Legend
+            format={legendFormat}
             items={legendItems}
             onToggle={toggleSeries}
             position="top"
@@ -538,11 +547,12 @@ export function BarChart({
               onFlagClick={activateAnnotation}
             />
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
         </div>
         {showAnnotationList && <AnnotationList flags={annotationFlags} />}
         {legendShown && legendPosition === 'bottom' && (
           <Legend
+            format={legendFormat}
             items={legendItems}
             onToggle={toggleSeries}
             align={legendAlign}

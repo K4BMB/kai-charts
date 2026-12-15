@@ -1,4 +1,4 @@
-import type { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
+import type { LegendAlign, LegendItem, LegendMarker, LegendFormatFn } from 'kai-charts-core';
 
 export interface LegendProps {
   items: readonly LegendItem[];
@@ -10,6 +10,8 @@ export interface LegendProps {
   position?: 'top' | 'bottom';
   align?: LegendAlign;
   marker?: LegendMarker;
+  /** Consumer text of each item (`legendFormat` of the chart). */
+  format?: LegendFormatFn;
 }
 
 /**
@@ -23,6 +25,7 @@ export function Legend({
   position = 'bottom',
   align = 'center',
   marker = 'square',
+  format,
 }: LegendProps) {
   let className = 'kc-legend';
   if (position === 'top') className += ' kc-legend--top';
@@ -50,7 +53,7 @@ export function Legend({
               style={{ background: item.color }}
               aria-hidden="true"
             />
-            <span>{item.name}</span>
+            <span>{format ? format(item, index) : item.name}</span>
           </button>
         </li>
       ))}

@@ -18,6 +18,7 @@ import {
   type WaterfallStepKind,
   type WaterfallStepView,
   type TooltipTheme,
+  type TooltipRowsFn,
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { ChartTable } from './chart-table';
@@ -73,6 +74,8 @@ export interface WaterfallChartProps {
   /** Extra classes for the root element (which always carries `kc-chart kc-waterfall-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
+  /** Consumer hook over the tooltip rows (`{ title, rows }` → rows), same look as the library's. */
+  tooltipRows?: TooltipRowsFn;
   className?: string;
   style?: CSSProperties;
 }
@@ -112,6 +115,7 @@ export function WaterfallChart({
   locale,
   onStepClick,
   tooltipTheme: tooltipThemeProp,
+  tooltipRows,
   className,
   style: styleProp,
 }: WaterfallChartProps) {
@@ -332,7 +336,7 @@ export function WaterfallChart({
               </text>
             ))}
           </svg>
-          <Tooltip state={tooltip} theme={tooltipTheme} />
+          <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} />
         </div>
         {showTable && (
           <ChartTable
