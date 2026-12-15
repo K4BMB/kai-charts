@@ -6,7 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { LegendItem } from 'kai-charts-core';
+import { LegendAlign, LegendItem, LegendMarker } from 'kai-charts-core';
 
 /**
  * Series legend. Clicking an item emits its index so the chart can toggle the series.
@@ -18,7 +18,14 @@ import { LegendItem } from 'kai-charts-core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   template: `
-    <ul class="kc-legend">
+    <ul
+      class="kc-legend"
+      [class.kc-legend--top]="position() === 'top'"
+      [class.kc-legend--start]="align() === 'start'"
+      [class.kc-legend--end]="align() === 'end'"
+      [class.kc-legend--marker-circle]="marker() === 'circle'"
+      [class.kc-legend--marker-line]="marker() === 'line'"
+    >
       @for (item of items(); track $index) {
         <li>
           <button
@@ -54,5 +61,9 @@ import { LegendItem } from 'kai-charts-core';
 export class KcLegend {
   readonly items = input.required<readonly LegendItem[]>();
   readonly interactive = input(true, { transform: booleanAttribute });
+  /** `top` puts the margin under the legend (it sits above the plot). */
+  readonly position = input<'top' | 'bottom'>('bottom');
+  readonly align = input<LegendAlign>('center');
+  readonly marker = input<LegendMarker>('square');
   readonly toggle = output<number>();
 }

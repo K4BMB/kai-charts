@@ -85,7 +85,7 @@ export class KcRankingTable {
   /** Columns after the label column. */
   readonly columns = input<readonly TableColumn[]>([]);
   /** Header of the first (label) column. */
-  readonly entityHeader = input('Estado / Unidad');
+  readonly entityHeader = input(inject(KC_CONFIG).texts.rankingNameHeader);
   /** Column key to sort by (none = presenter order). */
   readonly sortBy = input<string | undefined>(undefined);
   readonly sortDirection = input<'desc' | 'asc'>('desc');

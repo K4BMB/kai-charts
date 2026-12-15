@@ -1,3 +1,4 @@
+import { KC_CONFIG } from '../core/config';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +8,7 @@ import {
   input,
   signal,
   untracked,
+  inject,
 } from '@angular/core';
 import { RegionMapGeometry, hasStateMap, loadStateMap } from 'kai-charts-core';
 import { KcChartState } from '../core/chart-state';
@@ -47,9 +49,9 @@ export class KcStateMap extends KcRegionMapBase {
   /** Preloaded geometry (`await loadStateMap(…)`): rendered synchronously, `state` is ignored. */
   readonly geometry = input<RegionMapGeometry | undefined>(undefined);
   /** Header of the first column of the mirror table. */
-  readonly regionHeader = input('Municipio');
+  readonly regionHeader = input(inject(KC_CONFIG).texts.municipalityHeader);
   /** Text of the empty state shown when `state` is unknown or its chunk fails to load. */
-  readonly unknownStateText = input('Estado no disponible');
+  readonly unknownStateText = input(inject(KC_CONFIG).texts.stateUnavailable);
 
   private readonly loaded = signal<RegionMapGeometry | null>(null);
   private readonly unknown = signal(false);

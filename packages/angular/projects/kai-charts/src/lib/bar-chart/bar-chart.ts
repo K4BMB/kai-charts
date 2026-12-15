@@ -11,6 +11,9 @@ import {
   signal,
 } from '@angular/core';
 import {
+  LegendAlign,
+  LegendMarker,
+  LegendPosition,
   BarFill,
   BarGradient,
   ReferenceLine,
@@ -39,6 +42,8 @@ import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
 import { KC_CONFIG } from '../core/config';
 import { KcLegend } from '../core/legend';
+import { observeFontSizes } from '../core/fonts';
+import { optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 
@@ -54,11 +59,6 @@ import { KcTooltip } from '../core/tooltip';
 /** Counter for the ids of the hatch patterns (one per chart instance). */
 let nextPatternId = 0;
 
-/** Optional numeric input: `undefined`/empty stays unset, anything else goes through Number. */
-function optionalNumber(value: unknown): number | undefined {
-  return value == null || value === '' ? undefined : numberAttribute(value);
-}
-
 @Component({
   selector: 'kc-bar-chart',
   imports: [KcChartState, KcChartTable, KcLegend, KcTooltip],
@@ -68,7 +68,11 @@ function optionalNumber(value: unknown): number | undefined {
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'kc-chart kc-bar-chart' },
+  host: {
+    class: 'kc-chart kc-bar-chart',
+    '[style.--kc-tick-font-size.px]': 'tickFontSize() ?? null',
+    '[style.--kc-value-font-size.px]': 'valueFontSize() ?? null',
+  },
 })
 export class KcBarChart {
   private readonly config = inject(KC_CONFIG);
@@ -84,6 +88,23 @@ export class KcBarChart {
   /** Chart height in px. Width always follows the container. */
   readonly height = input(280, { transform: numberAttribute });
   readonly showLegend = input<boolean | 'auto', unknown>('auto', { transform: legendAttribute });
+  /** Legend above or under the plot, or none (`none` = `showLegend: false`). */
+  readonly legendPosition = input<LegendPosition>('bottom');
+  /** How the legend items line up. */
+  readonly legendAlign = input<LegendAlign>('center');
+  /** Shape of the series swatches. */
+  readonly legendMarker = input<LegendMarker>('square');
+  /** Font size of the axis labels in this chart, px (sets `--kc-tick-font-size`). */
+  readonly tickFontSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Font size of the value labels in this chart, px (sets `--kc-value-font-size`). */
+  readonly valueFontSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Sizes as drawn (theme tokens included), measured after each render. */
+  private readonly fonts = observeFontSizes(() => this.layout());
+
   /** Print the value at the end of each bar (the total when stacked). */
   readonly showValues = input(false, { transform: booleanAttribute });
   readonly showGrid = input(true, { transform: booleanAttribute });
@@ -143,7 +164,7 @@ export class KcBarChart {
    */
   readonly partialFrom = input<number | null>(null);
   /** Text of the partial categories (legend, tooltip, table). */
-  readonly partialLabel = input('Parcial');
+  readonly partialLabel = input(inject(KC_CONFIG).texts.partialLabel);
   /** Unique id of the hatch pattern of this chart. */
   protected readonly patternId = `kc-partial-${++nextPatternId}`;
   /** Prefix of the ids of this chart's gradients (`kc-grad-N-<key>`). */
@@ -179,11 +200,13 @@ export class KcBarChart {
     ...toMarkerLegendItems(this.markers(), this.hiddenSeries()),
     ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'hatch')] : []),
   ]);
-  protected readonly legendVisible = computed(() =>
-    isLegendVisible(
-      this.showLegend(),
-      this.series().length + this.markers().length + (this.hasPartial() ? 1 : 0),
-    ),
+  protected readonly legendVisible = computed(
+    () =>
+      this.legendPosition() !== 'none' &&
+      isLegendVisible(
+        this.showLegend(),
+        this.series().length + this.markers().length + (this.hasPartial() ? 1 : 0),
+      ),
   );
   /** Mirror table categories: partial ones carry their label. */
   protected readonly tableCategories = computed(() =>
@@ -214,6 +237,11 @@ export class KcBarChart {
       showValues: this.showValues(),
       barRadius: this.barRadius(),
       barWidth: this.barWidth(),
+      fontSize: this.tickFontSize() ?? this.fonts().tick,
+      valueFontSize: Math.max(
+        this.valueFontSize() ?? this.fonts().value,
+        this.tickFontSize() ?? this.fonts().tick,
+      ),
       categoryGapRatio: this.categoryGapRatio(),
       barThicknessPx: this.barThicknessPx(),
       barMinThicknessPx: this.barMinThicknessPx(),
@@ -236,7 +264,15 @@ export class KcBarChart {
   );
 
   protected showTooltip(bar: BarShape): void {
-    this.tooltip.set(barTooltip(this.layout(), this.visibleSeries(), bar, this.formatter()));
+    this.tooltip.set(
+      barTooltip(
+        this.layout(),
+        this.visibleSeries(),
+        bar,
+        this.formatter(),
+        this.config.texts.partialRowName,
+      ),
+    );
   }
 
   protected hideTooltip(): void {

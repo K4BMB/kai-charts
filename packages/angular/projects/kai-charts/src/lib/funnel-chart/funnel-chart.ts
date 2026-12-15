@@ -26,6 +26,7 @@ import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
 import { KC_CONFIG } from '../core/config';
 import { ItemClickEvent } from '../core/events';
+import { observeFontSizes } from '../core/fonts';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 
@@ -60,6 +61,8 @@ const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDig
 export class KcFunnelChart {
   private readonly config = inject(KC_CONFIG);
   private readonly width = observeWidth(600);
+  /** Font size as drawn (theme tokens included), measured after each render. */
+  private readonly fonts = observeFontSizes(() => this.layout());
 
   /** Steps in order. */
   readonly steps = input<readonly FunnelStep[]>([]);
@@ -74,11 +77,11 @@ export class KcFunnelChart {
   /** Format of the shares (default `{ style: 'percent', maximumFractionDigits: 1 }`). */
   readonly percentFormat = input<ValueFormat | undefined>(undefined);
   /** Name of the value in the tooltip and the table. */
-  readonly valueName = input('Valor');
+  readonly valueName = input(inject(KC_CONFIG).texts.valueHeader);
   /** Header of the step column of the table. */
-  readonly stepHeader = input('Paso');
+  readonly stepHeader = input(inject(KC_CONFIG).texts.stepHeader);
   /** Text of a step without data. */
-  readonly missingText = input('sin dato');
+  readonly missingText = input(inject(KC_CONFIG).texts.missingText);
   /** Render the steps as an accessible, printable table below the chart. */
   readonly showTable = input(false, { transform: booleanAttribute });
   readonly loading = input(false, { transform: booleanAttribute });
@@ -114,7 +117,9 @@ export class KcFunnelChart {
 
   protected readonly layout = computed(() =>
     computeFunnelLayout({
+      texts: this.config.texts,
       width: this.width(),
+      fontSize: this.fonts().tick,
       steps: this.steps(),
       align: this.align(),
       showConversion: this.showConversion(),
@@ -131,8 +136,8 @@ export class KcFunnelChart {
     const views = this.layout().steps;
     return [
       { name: this.valueName(), data: views.map((v) => v.value) },
-      { name: 'Del inicio', data: views.map((v) => v.fromStart) },
-      { name: 'Del anterior', data: views.map((v) => v.fromPrevious) },
+      { name: this.config.texts.fromStartHeader, data: views.map((v) => v.fromStart) },
+      { name: this.config.texts.fromPreviousHeader, data: views.map((v) => v.fromPrevious) },
     ];
   });
   protected readonly tableFormats = computed<(ValueFormatter | undefined)[]>(() => [
@@ -147,7 +152,7 @@ export class KcFunnelChart {
       y: view.missing ? view.textY - 8 : view.y,
       placement: 'top',
       title: view.step.label,
-      rows: funnelTooltipRows(view, this.valueName()),
+      rows: funnelTooltipRows(view, this.valueName(), this.config.texts),
     });
   }
 

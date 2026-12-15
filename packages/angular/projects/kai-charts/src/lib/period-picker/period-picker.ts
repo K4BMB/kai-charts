@@ -14,7 +14,7 @@ import {
 import {
   CalendarDayView,
   PERIOD_PRESETS,
-  PERIOD_PRESET_LABELS,
+  periodPresetLabel,
   PeriodChange,
   PeriodOptions,
   PeriodPreset,
@@ -76,6 +76,8 @@ function monthOf(iso: string, fallback: string): MonthChangeEvent {
 })
 export class KcPeriodPicker {
   private readonly config = inject(KC_CONFIG);
+  /** Chips, buttons, fields and errors (from the global dictionary). */
+  protected readonly texts = this.config.texts;
   /** Real local date at creation, used when `today` is not provided. */
   private readonly now = toIsoDate(new Date());
 
@@ -92,7 +94,7 @@ export class KcPeriodPicker {
   /** Locale of the label and the calendars (defaults to the global config, `es-VE`). */
   readonly locale = input<string | undefined>(undefined);
   /** Accessible name of the chip group. */
-  readonly label = input('Período');
+  readonly label = input(inject(KC_CONFIG).texts.periodLabel);
   /** ISO day considered today (defaults to the real local date; override in tests). */
   readonly today = input<string | undefined>(undefined);
 
@@ -153,16 +155,18 @@ export class KcPeriodPicker {
   });
 
   protected readonly chips = computed(() =>
-    this.presets().map((preset) => ({ preset, label: PERIOD_PRESET_LABELS[preset] ?? preset })),
+    this.presets().map((preset) => ({ preset, label: periodPresetLabel(preset, this.texts) })),
   );
   protected readonly text = computed(() =>
-    periodLabel(this.range(), this.preset(), this.resolvedLocale()),
+    periodLabel(this.range(), this.preset(), this.resolvedLocale(), this.texts),
   );
   protected readonly title = computed(() => `${this.range().from} – ${this.range().to}`);
   protected readonly error = computed(
     () =>
       this.blocked() ??
-      (this.preset() === 'custom' ? periodError(this.draft(), this.maxRangeDays()) : null),
+      (this.preset() === 'custom'
+        ? periodError(this.draft(), this.maxRangeDays(), this.texts)
+        : null),
   );
 
   protected choose(preset: PeriodPreset): void {
@@ -191,12 +195,12 @@ export class KcPeriodPicker {
     const draft = { ...this.draft(), [end]: day.iso };
     this.blocked.set(null);
     this.draft.set(draft);
-    if (periodError(draft, this.maxRangeDays()) === null) this.apply(draft, 'custom');
+    if (periodError(draft, this.maxRangeDays(), this.texts) === null) this.apply(draft, 'custom');
   }
 
   /** Applies and emits a valid range; an invalid one only shows why. */
   private apply(range: PeriodValue, preset: PeriodPreset): void {
-    const error = periodError(range, this.maxRangeDays());
+    const error = periodError(range, this.maxRangeDays(), this.texts);
     if (error !== null) {
       this.blocked.set(error);
       return;

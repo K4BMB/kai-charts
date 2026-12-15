@@ -77,7 +77,7 @@ export class KcRankingList {
   /** Opacities of the gradient start and end (default `0.35` → `1`). */
   readonly gradient = input<Pick<BarGradient, 'from' | 'to'> | undefined>(undefined);
   /** Name of the item goals (`target`) in aria labels and the mark's title. */
-  readonly targetLabel = input('Meta');
+  readonly targetLabel = input(inject(KC_CONFIG).texts.targetLabel);
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */

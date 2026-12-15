@@ -70,9 +70,9 @@ export class KcProgressList {
   /** Opacities of the gradient start and end (default `0.35` → `1`). */
   readonly gradient = input<Pick<BarGradient, 'from' | 'to'> | undefined>(undefined);
   /** Name of the row goals (`target`) in aria labels and the mark's title. */
-  readonly targetLabel = input('Meta');
+  readonly targetLabel = input(inject(KC_CONFIG).texts.targetLabel);
   /** Name of the projection at the close (`projected`). */
-  readonly projectedLabel = input('Proyectado');
+  readonly projectedLabel = input(inject(KC_CONFIG).texts.projectedLabel);
   /** `Intl.NumberFormat` options or a custom `(value) => string`. */
   readonly valueFormat = input<ValueFormat | undefined>(undefined);
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */

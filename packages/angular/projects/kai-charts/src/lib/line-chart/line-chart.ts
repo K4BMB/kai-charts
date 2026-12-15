@@ -12,6 +12,9 @@ import {
   signal,
 } from '@angular/core';
 import {
+  LegendAlign,
+  LegendMarker,
+  LegendPosition,
   ReferenceBand,
   ReferenceLine,
   bandTooltipRow,
@@ -40,6 +43,8 @@ import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
 import { KC_CONFIG } from '../core/config';
 import { KcLegend } from '../core/legend';
+import { observeFontSizes } from '../core/fonts';
+import { optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
 import { KcTooltip } from '../core/tooltip';
 
@@ -62,7 +67,11 @@ import { KcTooltip } from '../core/tooltip';
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'kc-chart kc-line-chart' },
+  host: {
+    class: 'kc-chart kc-line-chart',
+    '[style.--kc-tick-font-size.px]': 'tickFontSize() ?? null',
+    '[style.--kc-value-font-size.px]': 'valueFontSize() ?? null',
+  },
 })
 export class KcLineChart {
   private readonly config = inject(KC_CONFIG);
@@ -81,6 +90,23 @@ export class KcLineChart {
   /** Chart height in px. Width always follows the container. */
   readonly height = input(280, { transform: numberAttribute });
   readonly showLegend = input<boolean | 'auto', unknown>('auto', { transform: legendAttribute });
+  /** Legend above or under the plot, or none (`none` = `showLegend: false`). */
+  readonly legendPosition = input<LegendPosition>('bottom');
+  /** How the legend items line up. */
+  readonly legendAlign = input<LegendAlign>('center');
+  /** Shape of the series swatches. */
+  readonly legendMarker = input<LegendMarker>('square');
+  /** Font size of the axis labels in this chart, px (sets `--kc-tick-font-size`). */
+  readonly tickFontSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Font size of the value labels in this chart, px (sets `--kc-value-font-size`). */
+  readonly valueFontSize = input<number | undefined, unknown>(undefined, {
+    transform: optionalNumber,
+  });
+  /** Sizes as drawn (theme tokens included), measured after each render. */
+  private readonly fonts = observeFontSizes(() => this.layout());
+
   readonly showGrid = input(true, { transform: booleanAttribute });
   /** Hide the value axis ticks (the mockup look); grid lines are still drawn. */
   readonly showValueAxis = input(true, { transform: booleanAttribute });
@@ -115,7 +141,7 @@ export class KcLineChart {
    */
   readonly partialFrom = input<number | null>(null);
   /** Text of the partial categories (legend, tooltip, table). */
-  readonly partialLabel = input('Parcial');
+  readonly partialLabel = input(inject(KC_CONFIG).texts.partialLabel);
   /** Series that acts as «expected» and its tolerance: a translucent band around it. */
   readonly reference = input<ReferenceBand | null>(null);
   /** Fill and enlarge the points of other series that fall outside the band. */
@@ -154,8 +180,10 @@ export class KcLineChart {
     ...toLegendItems(this.series(), this.hiddenSeries()),
     ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'dashed')] : []),
   ]);
-  protected readonly legendVisible = computed(() =>
-    isLegendVisible(this.showLegend(), this.series().length + (this.hasPartial() ? 1 : 0)),
+  protected readonly legendVisible = computed(
+    () =>
+      this.legendPosition() !== 'none' &&
+      isLegendVisible(this.showLegend(), this.series().length + (this.hasPartial() ? 1 : 0)),
   );
   /** Mirror table categories: partial ones carry their label. */
   protected readonly tableCategories = computed(() =>
@@ -186,6 +214,12 @@ export class KcLineChart {
       consecutiveAlert: this.consecutiveAlert(),
       partialFrom: this.partialFrom(),
       partialLabel: this.partialLabel(),
+      fontSize: this.tickFontSize() ?? this.fonts().tick,
+      valueFontSize: Math.max(
+        this.valueFontSize() ?? this.fonts().value,
+        this.tickFontSize() ?? this.fonts().tick,
+      ),
+      valueLineHeight: this.fonts().valueLine,
     }),
   );
 
@@ -221,10 +255,16 @@ export class KcLineChart {
       this.formatter(),
       this.layout().width,
     );
-    const band = bandTooltipRow(this.layout().band?.ranges[point.categoryIndex], this.formatter());
+    const band = bandTooltipRow(
+      this.layout().band?.ranges[point.categoryIndex],
+      this.formatter(),
+      this.config.texts.bandLabel,
+    );
     const extra = [
       ...(band ? [band] : []),
-      ...(point.partial ? [partialTooltipRow(this.layout().partialLabel)] : []),
+      ...(point.partial
+        ? [partialTooltipRow(this.layout().partialLabel, this.config.texts.partialRowName)]
+        : []),
     ];
     this.tooltip.set(extra.length ? { ...tip, rows: [...tip.rows, ...extra] } : tip);
   }

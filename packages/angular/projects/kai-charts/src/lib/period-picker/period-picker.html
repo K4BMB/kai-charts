@@ -13,11 +13,21 @@
     }
   </div>
   <div class="kc-period__nav">
-    <button type="button" class="kc-period__step" aria-label="Período anterior" (click)="step(-1)">
+    <button
+      type="button"
+      class="kc-period__step"
+      [attr.aria-label]="texts.previousPeriod"
+      (click)="step(-1)"
+    >
       ‹
     </button>
     <span class="kc-period__label" aria-live="polite" [attr.title]="title()">{{ text() }}</span>
-    <button type="button" class="kc-period__step" aria-label="Período siguiente" (click)="step(1)">
+    <button
+      type="button"
+      class="kc-period__step"
+      [attr.aria-label]="texts.nextPeriod"
+      (click)="step(1)"
+    >
       ›
     </button>
   </div>
@@ -25,9 +35,9 @@
 @if (preset() === 'custom') {
   <div class="kc-period__custom">
     <div class="kc-period__calendar">
-      <p class="kc-period__calendar-title">Desde</p>
+      <p class="kc-period__calendar-title">{{ texts.fromLabel }}</p>
       <kc-month-calendar
-        label="Desde"
+        [label]="texts.fromLabel"
         [year]="fromMonth().year"
         [month]="fromMonth().month"
         [range]="draft()"
@@ -41,9 +51,9 @@
       />
     </div>
     <div class="kc-period__calendar">
-      <p class="kc-period__calendar-title">Hasta</p>
+      <p class="kc-period__calendar-title">{{ texts.toLabel }}</p>
       <kc-month-calendar
-        label="Hasta"
+        [label]="texts.toLabel"
         [year]="toMonth().year"
         [month]="toMonth().month"
         [range]="draft()"

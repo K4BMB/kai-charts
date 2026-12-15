@@ -86,9 +86,9 @@ export class KcWaterfallChart {
   /** Colors of the rising, falling and total steps (default: the sign and series tokens). */
   readonly colors = input<WaterfallColors | undefined>(undefined);
   /** Name of the value in the tooltip and the table. */
-  readonly valueName = input('Valor');
+  readonly valueName = input(inject(KC_CONFIG).texts.valueHeader);
   /** Text of a step without data. */
-  readonly missingText = input('sin dato');
+  readonly missingText = input(inject(KC_CONFIG).texts.missingText);
   /** Render the data as an accessible, printable table below the chart. */
   readonly showTable = input(false, { transform: booleanAttribute });
   readonly loading = input(false, { transform: booleanAttribute });
@@ -132,6 +132,7 @@ export class KcWaterfallChart {
 
   protected readonly layout = computed(() =>
     computeWaterfallLayout({
+      cumulativeText: this.config.texts.cumulativeHeader,
       width: this.width(),
       height: this.height(),
       categories: this.categories(),
@@ -158,7 +159,7 @@ export class KcWaterfallChart {
   protected readonly tableSeries = computed<ChartSeries[]>(() => [
     { name: this.valueName(), data: [...this.data()] },
     {
-      name: 'Acumulado',
+      name: this.config.texts.cumulativeHeader,
       data: this.layout().steps.map((step) => (step.kind === 'missing' ? null : step.cumulative)),
     },
   ]);
@@ -169,7 +170,7 @@ export class KcWaterfallChart {
       y: y ?? step.y,
       placement: 'top',
       title: step.category,
-      rows: waterfallTooltipRows(step, this.valueName()),
+      rows: waterfallTooltipRows(step, this.valueName(), this.config.texts.cumulativeHeader),
     });
   }
 

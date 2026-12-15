@@ -22,6 +22,7 @@ import {
   buildMapModel,
   createValueFormatter,
   mapEmptyLegendText,
+  KC_TEXTS,
   mapTooltipPlacement,
   mapTooltipRows,
   regionAnchor,
@@ -85,11 +86,11 @@ export abstract class KcRegionMapBase {
   /** State maps: a small dot on every municipal seat (their names are in the tooltip anyway). */
   readonly showSeats = input(false, { transform: booleanAttribute });
   /** Name of the `Capital = …` tooltip row; empty string hides the row. */
-  readonly capitalHeader = input('Capital');
+  readonly capitalHeader = input(inject(KC_CONFIG).texts.capitalHeader);
   /** Name of the `Municipios = N` tooltip row (national map only); empty string hides it. */
-  readonly municipalitiesHeader = input('Municipios');
+  readonly municipalitiesHeader = input(inject(KC_CONFIG).texts.municipalitiesHeader);
   /** Header of the value column in the table and name of the value tooltip row. */
-  readonly valueHeader = input('Valor');
+  readonly valueHeader = input(inject(KC_CONFIG).texts.valueHeader);
   /** Tooltip/table text for regions without data (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
   /** Text of the grey legend swatch (default `Sin datos: 19 de 26`, the regions WITHOUT data). */
@@ -164,7 +165,12 @@ export abstract class KcRegionMapBase {
 
   protected readonly tableCategories = computed(() => this.model().regions.map((r) => r.name));
   protected readonly emptyLegendText = computed(() =>
-    mapEmptyLegendText(this.model(), this.emptyLabel(), this.emptyLegendFormat()),
+    mapEmptyLegendText(
+      this.model(),
+      this.emptyLabel(),
+      this.emptyLegendFormat() ??
+        (this.config.texts.mapEmpty === KC_TEXTS.mapEmpty ? undefined : this.config.texts.mapEmpty),
+    ),
   );
   protected readonly tableSeries = computed<ChartSeries[]>(() => [
     { name: this.valueHeader(), data: this.model().regions.map((r) => r.value) },

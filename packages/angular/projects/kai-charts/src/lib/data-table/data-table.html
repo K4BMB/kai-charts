@@ -2,7 +2,7 @@
   <kc-chart-state kind="loading" [height]="skeletonHeight()" [text]="loadingText" />
 } @else {
   @let m = model();
-  @if (exportFileName()) {
+  @if (exportVisible()) {
     <div class="kc-data-table__toolbar">
       <button
         type="button"
@@ -14,7 +14,10 @@
       </button>
     </div>
   }
-  <div class="kc-data-table__scroll">
+  <div
+    class="kc-data-table__scroll"
+    [style.scroll-padding-inline-start.px]="stickyCount() ? sticky().width : null"
+  >
     <table class="kc-data-table__table" [attr.aria-label]="caption() ? null : label() || null">
       @if (caption()) {
         <caption>
@@ -31,9 +34,13 @@
               [class]="'kc-align--' + header.align"
               [class.kc-data-table__cell--wrap]="header.wrap"
               [style.width]="header.width ?? null"
-              [style.min-width]="header.minWidth ?? null"
+              [style.min-width]="header.minWidth ?? stickyMinWidth(header, $index)"
               [style.max-width]="header.maxWidth ?? null"
               [attr.aria-sort]="sortable() ? header.ariaSort : null"
+              [class.kc-data-table__cell--sticky]="$index < stickyCount()"
+              [class.kc-data-table__cell--sticky-last]="$index === stickyCount() - 1"
+              [style.left.px]="$index < stickyCount() ? (sticky().lefts[$index] ?? 0) : null"
+              [attr.data-kc-part]="$index < stickyCount() ? 'sticky-cell' : null"
             >
               @if (sortable()) {
                 <button type="button" class="kc-data-table__sort" (click)="toggleSort(header)">
@@ -70,6 +77,10 @@
                 [class.kc-data-table__cell--empty]="cell.empty"
                 [class.kc-data-table__cell--wrap]="cell.wrap"
                 [style.max-width]="m.headers[$index].maxWidth ?? null"
+                [class.kc-data-table__cell--sticky]="$index < stickyCount()"
+                [class.kc-data-table__cell--sticky-last]="$index === stickyCount() - 1"
+                [style.left.px]="$index < stickyCount() ? (sticky().lefts[$index] ?? 0) : null"
+                [attr.data-kc-part]="$index < stickyCount() ? 'sticky-cell' : null"
               >
                 @if (cell.badgeColor) {
                   <span class="kc-data-table__badge" [style.--kc-badge-color]="cell.badgeColor">{{
@@ -96,6 +107,10 @@
                 [class.kc-data-table__cell--negative]="cell.negative"
                 [class.kc-data-table__cell--wrap]="cell.wrap"
                 [attr.title]="cell.title ?? null"
+                [class.kc-data-table__cell--sticky]="$index < stickyCount()"
+                [class.kc-data-table__cell--sticky-last]="$index === stickyCount() - 1"
+                [style.left.px]="$index < stickyCount() ? (sticky().lefts[$index] ?? 0) : null"
+                [attr.data-kc-part]="$index < stickyCount() ? 'sticky-cell' : null"
               >
                 {{ cell.text }}
               </td>
@@ -106,23 +121,23 @@
     </table>
   </div>
   @if (showPager()) {
-    <nav class="kc-data-table__pager" aria-label="Paginación">
+    <nav class="kc-data-table__pager" [attr.aria-label]="texts.paginationLabel">
       <button
         type="button"
         class="kc-data-table__page-btn"
-        aria-label="Página anterior"
+        [attr.aria-label]="texts.previousPage"
         [disabled]="m.page.index === 0"
         (click)="goTo(-1)"
       >
         ‹
       </button>
-      <span class="kc-data-table__page-info"
-        >{{ m.page.from }}–{{ m.page.to }} de {{ m.page.total }}</span
-      >
+      <span class="kc-data-table__page-info">{{
+        texts.pageRange(m.page.from, m.page.to, m.page.total)
+      }}</span>
       <button
         type="button"
         class="kc-data-table__page-btn"
-        aria-label="Página siguiente"
+        [attr.aria-label]="texts.nextPage"
         [disabled]="m.page.index === m.page.count - 1"
         (click)="goTo(1)"
       >

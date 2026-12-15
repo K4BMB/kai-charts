@@ -4,6 +4,15 @@
   <kc-chart-state kind="empty" [height]="height()" [text]="emptyLabel()" />
 } @else {
   @let l = layout();
+  @if (legendVisible() && legendPosition() === 'top') {
+    <kc-legend
+      [items]="legendItems()"
+      position="top"
+      [align]="legendAlign()"
+      [marker]="legendMarker()"
+      (toggle)="toggleSeries($event)"
+    />
+  }
   <div class="kc-plot">
     <svg
       class="kc-svg"
@@ -150,8 +159,13 @@
     </svg>
     <kc-tooltip [state]="tooltip()" />
   </div>
-  @if (legendVisible()) {
-    <kc-legend [items]="legendItems()" (toggle)="toggleSeries($event)" />
+  @if (legendVisible() && legendPosition() === 'bottom') {
+    <kc-legend
+      [items]="legendItems()"
+      [align]="legendAlign()"
+      [marker]="legendMarker()"
+      (toggle)="toggleSeries($event)"
+    />
   }
   @if (showTable()) {
     <kc-chart-table

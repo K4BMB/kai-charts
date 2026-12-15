@@ -67,6 +67,8 @@ const REFERENCE_SUNDAY = { year: 2023, month: 0, day: 1 };
 })
 export class KcMonthCalendar {
   private readonly config = inject(KC_CONFIG);
+  /** Accessible names of the month buttons (from the global dictionary). */
+  protected readonly texts = this.config.texts;
   /** Fallback period when `year`/`month` are not provided: the month at creation time. */
   private readonly now = new Date();
 

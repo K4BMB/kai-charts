@@ -10,6 +10,9 @@ import {
   output,
   signal,
   untracked,
+  ElementRef,
+  afterRenderEffect,
+  numberAttribute,
 } from '@angular/core';
 import {
   DataTableColumn,
@@ -19,6 +22,13 @@ import {
   DataTableSort,
   buildDataTableModel,
   dataTableCsv,
+  dataTableExportEvent,
+  resolveStickyColumns,
+  stickyColumnOffsets,
+  DataTableCsvDecimal,
+  DataTableCsvDelimiter,
+  DataTableCsvPreset,
+  DataTableExportEvent,
   nextDataTableSort,
 } from 'kai-charts-core';
 import { optionalNumberAttribute } from '../core/attributes';
@@ -61,12 +71,15 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
   host: {
     class: 'kc-chart kc-data-table',
     '[class.kc-data-table--sticky]': 'stickyHeader()',
+    '[class.kc-data-table--sticky-columns]': 'stickyCount() > 0',
     '[class.kc-data-table--dense]': 'dense()',
     '[class.kc-data-table--wrap]': 'model().wrap',
   },
 })
 export class KcDataTable {
   private readonly config = inject(KC_CONFIG);
+  /** Texts of the pager (from the global dictionary). */
+  protected readonly texts = this.config.texts;
 
   readonly columns = input<readonly DataTableColumn[]>([]);
   /** One object per row; cells are read through `column.key`. */
@@ -82,14 +95,24 @@ export class KcDataTable {
   });
   /** Header and totals stick while the grid scrolls inside its box. */
   readonly stickyHeader = input(true, { transform: booleanAttribute });
+  /** How many columns, from the left (order of `columns`), stay fixed when scrolling sideways. */
+  readonly stickyColumns = input(0, { transform: numberAttribute });
   readonly dense = input(false, { transform: booleanAttribute });
   /** Text of the body row when there are no rows (defaults to the global config). */
   readonly emptyText = input<string | undefined>(undefined);
   /** Shows the export button; `.csv` is appended when missing. */
   readonly exportFileName = input<string | null>(null);
-  readonly exportLabel = input('Exportar CSV');
+  readonly exportLabel = input(inject(KC_CONFIG).texts.exportLabel);
+  /** `excel-es` = `;` and `,`, the CSV Excel opens split into columns in Spanish locales. */
+  readonly exportPreset = input<DataTableCsvPreset>('rfc4180');
+  /** Field separator (default: the preset's). */
+  readonly exportDelimiter = input<DataTableCsvDelimiter | undefined>(undefined);
+  /** Decimal mark (default: the preset's). */
+  readonly exportDecimal = input<DataTableCsvDecimal | undefined>(undefined);
+  /** `event`: the button emits `exportRequest` and the app builds its own file. */
+  readonly exportMode = input<'download' | 'event'>('download');
   /** First cell of the totals row when that column is not totalled. */
-  readonly totalLabel = input('Total');
+  readonly totalLabel = input(inject(KC_CONFIG).texts.totalLabel);
   /** Text printed instead of the `Intl` symbol of a currency, e.g. `{ VES: 'Bs' }`. */
   readonly currencyLabels = input<Readonly<Record<string, string>> | undefined>(undefined);
   /** Row field used as key (`trackBy`). */
@@ -108,6 +131,18 @@ export class KcDataTable {
   readonly sortChange = output<DataTableSortChangeEvent>();
   /** The new page, 1-based. */
   readonly pageChange = output<number>();
+  /** With `exportMode="event"`: columns and every row in the visible order, for the app's file. */
+  readonly exportRequest = output<DataTableExportEvent>();
+
+  protected readonly stickyCount = computed(() =>
+    resolveStickyColumns(this.stickyColumns(), this.columns().length),
+  );
+  /** Left offsets of the fixed columns and the width they cover, measured after each render. */
+  protected readonly sticky = signal<{ lefts: number[]; width: number }>({ lefts: [], width: 0 });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  protected readonly exportVisible = computed(
+    () => !!this.exportFileName() || this.exportMode() === 'event',
+  );
 
   protected readonly sort = signal<DataTableSort | null>(null);
   protected readonly page = signal(0);
@@ -125,6 +160,7 @@ export class KcDataTable {
       totals: this.totals(),
       rowKey: this.rowKey(),
       totalLabel: this.totalLabel(),
+      mixedCurrencyText: this.config.texts.mixedCurrencyText,
       currencyLabels: this.currencyLabels(),
     }),
   );
@@ -141,6 +177,21 @@ export class KcDataTable {
     effect(() => {
       const count = this.model().page.count;
       if (untracked(this.page) > count - 1) this.page.set(count - 1);
+    });
+    // Fixed columns: offsets from the widths the browser gave the first header cells.
+    afterRenderEffect(() => {
+      const count = this.stickyCount();
+      this.model();
+      if (count === 0) return;
+      const cells = this.host.querySelectorAll<HTMLElement>('thead th');
+      const widths = Array.from(cells)
+        .slice(0, count)
+        .map((cell) => cell.getBoundingClientRect().width);
+      const next = stickyColumnOffsets(widths);
+      const current = untracked(this.sticky);
+      if (next.width !== current.width || next.lefts.join() !== current.lefts.join()) {
+        this.sticky.set(next);
+      }
     });
   }
 
@@ -164,10 +215,25 @@ export class KcDataTable {
     this.rowClick.emit({ item: row.row, index: row.index });
   }
 
+  /** A fixed wrap column with `maxWidth` takes it as its width, so the text wraps inside it. */
+  protected stickyMinWidth(header: DataTableHeaderView, index: number): string | null {
+    return index < this.stickyCount() && header.wrap && header.maxWidth ? header.maxWidth : null;
+  }
+
   protected exportCsv(): void {
+    if (this.exportMode() === 'event') {
+      this.exportRequest.emit(
+        dataTableExportEvent(this.columns(), this.rows(), this.sort(), this.resolvedLocale()),
+      );
+      return;
+    }
     const name = this.exportFileName();
     if (!name || typeof document === 'undefined') return;
-    const csv = dataTableCsv(this.columns(), this.rows(), this.sort(), this.resolvedLocale());
+    const csv = dataTableCsv(this.columns(), this.rows(), this.sort(), this.resolvedLocale(), {
+      preset: this.exportPreset(),
+      delimiter: this.exportDelimiter(),
+      decimal: this.exportDecimal(),
+    });
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

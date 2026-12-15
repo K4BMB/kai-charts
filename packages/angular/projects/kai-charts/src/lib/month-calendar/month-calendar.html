@@ -6,7 +6,7 @@
       <button
         type="button"
         class="kc-calendar__nav"
-        aria-label="Mes anterior"
+        [attr.aria-label]="texts.previousMonth"
         (click)="navigate(-1)"
       >
         <svg
@@ -27,7 +27,7 @@
       <button
         type="button"
         class="kc-calendar__nav"
-        aria-label="Mes siguiente"
+        [attr.aria-label]="texts.nextMonth"
         (click)="navigate(1)"
       >
         <svg
