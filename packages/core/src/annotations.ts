@@ -141,9 +141,7 @@ export function layoutAnnotations(
 }
 
 /** Lines of the printed list under a chart: `① 9 dic · Falla del lector…`. */
-export function annotationListItems(
-  flags: readonly AnnotationFlag[],
-): {
+export function annotationListItems(flags: readonly AnnotationFlag[]): {
   key: string;
   number: number;
   category: string;
