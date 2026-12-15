@@ -39,6 +39,7 @@ export {
 } from './waterfall-chart';
 export { FunnelChart, type FunnelChartProps } from './funnel-chart';
 export { ScatterChart, type ScatterChartProps, type ScatterPointEvent } from './scatter-chart';
+export { Heatmap, type HeatmapProps, type HeatmapCellEvent } from './heatmap';
 export type {
   RenderCell,
   RenderCenter,

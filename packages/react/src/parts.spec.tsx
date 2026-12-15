@@ -5,6 +5,7 @@ import { BarChart } from './bar-chart';
 import { DataTable } from './data-table';
 import { FunnelChart } from './funnel-chart';
 import { ScatterChart } from './scatter-chart';
+import { Heatmap } from './heatmap';
 import { GaugeChart } from './gauge-chart';
 import { KpiCard } from './kpi-card';
 import { LineChart } from './line-chart';
@@ -78,6 +79,22 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'value-label',
   ],
   'funnel-chart': ['bar', 'empty', 'loading', 'mirror-table', 'missing', 'plot', 'step-label'],
+  heatmap: [
+    'cell',
+    'column-header',
+    'column-total',
+    'empty',
+    'group-header',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'mirror-table',
+    'plot',
+    'row-header',
+    'row-total',
+    'scroll',
+  ],
   'scatter-chart': [
     'axis-line',
     'axis-x',
@@ -241,6 +258,27 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
     />,
     <WaterfallChart categories={[]} data={[]} />,
     <WaterfallChart categories={['A']} data={[1]} loading />,
+  ],
+  heatmap: [
+    <Heatmap
+      key="a"
+      rows={['a', 'b']}
+      columns={['x', 'y']}
+      data={[
+        [0, 1],
+        [1, 0],
+      ]}
+      categories={[
+        { value: 0, label: 'Ok' },
+        { value: 1, label: 'Mal' },
+      ]}
+      rowGroups={[{ label: 'G', rows: 2 }]}
+      rowTotals
+      columnTotals
+      showTable
+    />,
+    <Heatmap key="b" rows={[]} columns={[]} data={[]} />,
+    <Heatmap key="c" rows={['a']} columns={['x']} data={[[1]]} loading />,
   ],
   'scatter-chart': [
     <ScatterChart
