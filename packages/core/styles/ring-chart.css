@@ -19,14 +19,19 @@
   overflow: visible;
 }
 
+/* The track color comes inline (ring color at 14 %, or --kc-ring-track / --kc-track). */
 .kc-ring__track {
   fill: none;
-  stroke-opacity: 0.14;
+}
+
+/* Rings that do not close (startAngle / endAngle): the track ends like the arcs. */
+.kc-ring--partial .kc-ring__track {
+  stroke-linecap: var(--kc-ring-line-cap, round);
 }
 
 .kc-ring__arc {
   fill: none;
-  stroke-linecap: round;
+  stroke-linecap: var(--kc-ring-line-cap, round);
   outline: none;
   transition: stroke-dasharray 400ms ease;
 }
@@ -57,12 +62,17 @@
 }
 
 .kc-ring__center-label {
-  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-ring-label-size, 1em);
+  color: var(
+    --kc-ring-label-color,
+    var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
+  );
 }
 
 .kc-ring__center-value {
   font-size: var(--kc-ring-value-size, 1.5rem);
-  font-weight: 700;
+  color: var(--kc-ring-value-color, inherit);
+  font-weight: var(--kc-font-weight-strong, 700);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -96,6 +106,26 @@
 .kc-ring__legend-value {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* legendPosition="right": the legend in a column beside the rings. */
+.kc-ring--legend-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.kc-ring--legend-right .kc-ring__figure {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.kc-ring--legend-right .kc-ring__legend {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

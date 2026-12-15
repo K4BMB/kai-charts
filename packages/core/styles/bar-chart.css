@@ -21,18 +21,19 @@
 .kc-bar-chart .kc-grid {
   stroke: var(--kc-grid, color-mix(in srgb, currentColor 12%, transparent));
   stroke-width: 1;
+  stroke-dasharray: var(--kc-grid-dash, none);
   shape-rendering: crispEdges;
 }
 
 .kc-bar-chart .kc-axis {
   stroke: var(--kc-axis, color-mix(in srgb, currentColor 35%, transparent));
-  stroke-width: 1;
+  stroke-width: var(--kc-axis-width, 1);
   shape-rendering: crispEdges;
 }
 
 .kc-bar-chart .kc-tick {
   font-size: var(--kc-tick-font-size, 1em);
-  fill: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  fill: var(--kc-tick-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
   dominant-baseline: middle;
 }
 

@@ -2,7 +2,7 @@
 .kc-kpi {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--kc-kpi-gap, 14px);
   font-family: var(--kc-font-family, inherit);
   font-size: var(--kc-font-size, 12px);
   color: var(--kc-text, inherit);
@@ -13,10 +13,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: var(--kc-kpi-icon-circle-size, 48px);
+  height: var(--kc-kpi-icon-circle-size, 48px);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)) 12%, transparent);
+  background: var(
+    --kc-kpi-accent-surface,
+    color-mix(in srgb, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)) 12%, transparent)
+  );
   color: var(--kc-kpi-accent, var(--kc-color-1, #2563eb));
 }
 
@@ -46,17 +49,22 @@
 }
 
 .kc-kpi__label {
-  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-kpi-label-size, 1em);
+  color: var(
+    --kc-kpi-label-color,
+    var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
+  );
 }
 
 .kc-kpi__value {
   margin-top: 2px;
   font-size: var(--kc-kpi-value-size, 1.7rem);
-  font-weight: 700;
+  font-weight: var(--kc-font-weight-strong, 700);
   line-height: 1.15;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  color: var(--kc-kpi-value-color, inherit);
 }
 
 .kc-kpi__meta {
@@ -65,7 +73,11 @@
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-kpi-meta-size, 1em);
+  color: var(
+    --kc-kpi-meta-color,
+    var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
+  );
 }
 
 /* Loading: same geometry, text replaced by shimmering blocks. The texts are already `&nbsp;`, so
@@ -86,4 +98,52 @@
 .kc-kpi--loading .kc-kpi__meta {
   width: 10ch;
   min-height: 1.2em;
+}
+
+/* variant="compact": one row — a 46 px circle, a 14 px grey label, a 24 px value and the note in
+   one line (it truncates by default). Every size is a token or an input. */
+.kc-kpi--compact {
+  align-items: center;
+  gap: var(--kc-kpi-gap, 16px);
+}
+
+.kc-kpi--compact .kc-kpi__icon {
+  width: var(--kc-kpi-icon-circle-size, 46px);
+  height: var(--kc-kpi-icon-circle-size, 46px);
+}
+
+.kc-kpi--compact .kc-kpi__label {
+  font-size: var(--kc-kpi-label-size, 14px);
+}
+
+.kc-kpi--compact .kc-kpi__value {
+  margin-top: 0;
+  font-size: var(--kc-kpi-value-size, 24px);
+  line-height: 1.2;
+}
+
+.kc-kpi--compact .kc-kpi__meta {
+  margin-top: 2px;
+  font-size: var(--kc-kpi-meta-size, 12px);
+}
+
+/* truncate: the label and the note stay in one line with «…»; the full text is in `title`. */
+.kc-kpi--truncate .kc-kpi__body {
+  flex: 1 1 auto;
+}
+
+.kc-kpi--truncate .kc-kpi__label,
+.kc-kpi--truncate .kc-kpi__subtext {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kc-kpi--truncate .kc-kpi__meta {
+  flex-wrap: nowrap;
+}
+
+.kc-kpi--truncate .kc-kpi__meta > :not(.kc-kpi__subtext) {
+  flex: none;
 }

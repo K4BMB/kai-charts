@@ -9,7 +9,7 @@
 }
 
 .kc-progress__item {
-  padding: 8px 0;
+  padding: calc(var(--kc-list-row-gap, 16px) / 2) 0;
 }
 
 .kc-progress__item + .kc-progress__item {
@@ -37,22 +37,24 @@
 .kc-progress__label {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-size: var(--kc-list-label-size, 1em);
+  font-weight: var(--kc-list-label-weight, 600);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .kc-progress__value {
-  font-weight: 700;
+  font-size: var(--kc-list-value-size, 1em);
+  font-weight: var(--kc-list-value-weight, 700);
   font-variant-numeric: tabular-nums;
   color: var(--kc-row-color, currentColor);
 }
 
 .kc-progress__track {
-  height: 6px;
+  height: var(--kc-list-track-height, 6px);
   margin-top: 6px;
-  border-radius: 999px;
+  border-radius: var(--kc-list-track-radius, 999px);
   background: var(--kc-track, color-mix(in srgb, currentColor 8%, transparent));
   overflow: hidden;
 }
@@ -95,6 +97,7 @@
 
 .kc-progress__caption {
   margin-top: 4px;
+  font-size: var(--kc-list-sublabel-size, 1em);
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
 }
 
@@ -125,4 +128,14 @@
   .kc-progress__bar {
     transition: none;
   }
+}
+
+/* valueColor="text": the value in the text color instead of the row's. */
+.kc-progress--value-text .kc-progress__value {
+  color: inherit;
+}
+
+/* dividers=false: no line between rows. */
+.kc-progress--no-dividers .kc-progress__item + .kc-progress__item {
+  border-top: 0;
 }

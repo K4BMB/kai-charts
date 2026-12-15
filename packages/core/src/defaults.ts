@@ -1,4 +1,5 @@
 import { KC_TEXTS, KcTexts, mergeTexts } from './texts.js';
+import { mergeTheme, type KcTheme, type KcThemeInput } from './theme.js';
 
 /** Framework-agnostic defaults shared by every renderer (Angular, React). */
 export interface KaiChartsDefaults {
@@ -12,11 +13,15 @@ export interface KaiChartsDefaults {
   categoryHeader: string;
   /** Every text of the library. */
   texts: KcTexts;
+  /** App-wide look: tokens on every root and defaults of some inputs (`{}` = the built-in look). */
+  theme: KcTheme;
 }
 
 /** What `provideKaiCharts` / `KaiChartsProvider` accept: any part, texts included. */
-export type KaiChartsConfigInput = Partial<Omit<KaiChartsDefaults, 'texts'>> & {
+export type KaiChartsConfigInput = Partial<Omit<KaiChartsDefaults, 'texts' | 'theme'>> & {
   texts?: Partial<KcTexts>;
+  /** A theme or a preset name (`'soft'`); nested providers merge it by key. */
+  theme?: KcThemeInput;
 };
 
 export const KC_DEFAULTS: KaiChartsDefaults = {
@@ -25,6 +30,7 @@ export const KC_DEFAULTS: KaiChartsDefaults = {
   loadingText: KC_TEXTS.loadingText,
   categoryHeader: KC_TEXTS.categoryHeader,
   texts: KC_TEXTS,
+  theme: {},
 };
 
 /**
@@ -48,5 +54,6 @@ export function mergeConfig(
     loadingText: texts.loadingText,
     categoryHeader: texts.categoryHeader,
     texts,
+    theme: mergeTheme(parent.theme, config.theme),
   };
 }

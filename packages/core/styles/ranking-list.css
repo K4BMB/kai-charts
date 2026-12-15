@@ -12,7 +12,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 8px 0;
+  padding: calc(var(--kc-list-row-gap, 16px) / 2) 0;
 }
 
 .kc-ranking__item + .kc-ranking__item {
@@ -28,20 +28,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--kc-rank-size, 24px);
+  height: var(--kc-rank-size, 24px);
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--kc-row-color, currentColor) 35%, transparent);
-  background: color-mix(in srgb, var(--kc-row-color, currentColor) 10%, transparent);
-  color: var(--kc-row-color, currentColor);
-  font-size: 0.85em;
+  border: var(
+    --kc-rank-border,
+    1px solid
+      color-mix(in srgb, var(--kc-rank-color, var(--kc-row-color, currentColor)) 35%, transparent)
+  );
+  background: var(
+    --kc-rank-bg,
+    color-mix(in srgb, var(--kc-row-color, currentColor) 10%, transparent)
+  );
+  color: var(--kc-rank-color, var(--kc-row-color, currentColor));
+  font-size: var(--kc-rank-font-size, 0.85em);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .kc-ranking__item--first .kc-ranking__rank {
-  background: var(--kc-row-color, currentColor);
-  color: var(--kc-surface, #fff);
+  border-color: color-mix(
+    in srgb,
+    var(--kc-rank-first-bg, var(--kc-row-color, currentColor)) 35%,
+    transparent
+  );
+  background: var(--kc-rank-first-bg, var(--kc-row-color, currentColor));
+  color: var(--kc-rank-first-text, var(--kc-surface, #fff));
 }
 
 .kc-ranking__body {
@@ -58,7 +70,8 @@
 .kc-ranking__label {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-size: var(--kc-list-label-size, 1em);
+  font-weight: var(--kc-list-label-weight, 600);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -66,18 +79,19 @@
 
 .kc-ranking__sublabel {
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
-  font-size: 0.9em;
+  font-size: var(--kc-list-sublabel-size, 0.9em);
 }
 
 .kc-ranking__value {
-  font-weight: 700;
+  font-size: var(--kc-list-value-size, 1em);
+  font-weight: var(--kc-list-value-weight, 700);
   font-variant-numeric: tabular-nums;
 }
 
 .kc-ranking__track {
-  height: 6px;
+  height: var(--kc-list-track-height, 6px);
   margin-top: 6px;
-  border-radius: 999px;
+  border-radius: var(--kc-list-track-radius, 999px);
   background: var(--kc-track, color-mix(in srgb, currentColor 8%, transparent));
   overflow: hidden;
 }
@@ -136,4 +150,26 @@
   .kc-ranking__bar {
     transition: none;
   }
+}
+
+/* rankStyle="plain": the number alone, without the circle (the first one in its color). */
+.kc-ranking--rank-plain .kc-ranking__rank,
+.kc-ranking--rank-plain .kc-ranking__item--first .kc-ranking__rank {
+  border-color: transparent;
+  background: none;
+  color: var(--kc-rank-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
+}
+
+.kc-ranking--rank-plain .kc-ranking__item--first .kc-ranking__rank {
+  color: var(--kc-rank-first-bg, var(--kc-row-color, currentColor));
+}
+
+/* valueColor="row": the value in the color of its row. */
+.kc-ranking--value-row .kc-ranking__value {
+  color: var(--kc-row-color, currentColor);
+}
+
+/* dividers=false: no line between rows. */
+.kc-ranking--no-dividers .kc-ranking__item + .kc-ranking__item {
+  border-top: 0;
 }

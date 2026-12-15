@@ -90,7 +90,8 @@
 }
 
 .kc-data-table__table thead th {
-  background: var(--kc-surface, #fff);
+  /* Opaque: the fixed header covers the rows that scroll under it. */
+  background: var(--kc-table-header-bg, var(--kc-surface, #fff));
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
   font-size: 0.85em;
   font-weight: 600;
@@ -133,7 +134,7 @@
 }
 
 .kc-data-table__row--clickable:hover {
-  background: color-mix(in srgb, currentColor 4%, transparent);
+  background: var(--kc-table-row-hover, color-mix(in srgb, currentColor 4%, transparent));
 }
 
 .kc-data-table__row:focus-visible {
@@ -183,6 +184,10 @@
   background: var(--kc-surface, #fff);
 }
 
+.kc-data-table__table thead th.kc-data-table__cell--sticky {
+  background: var(--kc-table-header-bg, var(--kc-surface, #fff));
+}
+
 .kc-data-table__table .kc-data-table__cell--sticky-last {
   box-shadow: var(
     --kc-table-sticky-shadow,
@@ -217,4 +222,85 @@
 .kc-data-table__page-info {
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
   font-variant-numeric: tabular-nums;
+}
+
+/* Search (0.17): the box takes the free width, the whole row on a phone. */
+.kc-data-table__toolbar--search {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.kc-data-table__search {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 22rem;
+  margin-inline-end: auto;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+.kc-data-table__search:focus-visible,
+.kc-data-table__clear:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* Result count for screen readers (aria-live), out of sight. */
+.kc-data-table__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kc-data-table__match {
+  border-radius: 2px;
+  background: var(--kc-match-bg, color-mix(in srgb, var(--kc-warning, #f59e0b) 35%, transparent));
+  color: inherit;
+}
+
+.kc-data-table__clear {
+  margin-inline-start: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 15%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/*
+ * Bar under the number (0.17): decorative and below the text, so the text keeps its contrast.
+ * The fill mixes the tone with the text color: ≥ 3:1 against the track in light and dark themes.
+ */
+.kc-data-table__cell-bar {
+  display: block;
+  height: var(--kc-cell-bar-height, 4px);
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: var(--kc-cell-bar-radius, 2px);
+  background: var(--kc-track, color-mix(in srgb, currentColor 10%, transparent));
+}
+
+.kc-data-table__cell-bar--hidden {
+  visibility: hidden;
+}
+
+.kc-data-table__cell-bar-fill {
+  display: block;
+  min-width: 1px;
+  height: 100%;
+  border-radius: inherit;
+  background: var(
+    --kc-cell-bar-fill,
+    color-mix(in srgb, var(--kc-cell-bar-color, var(--kc-color-1, #4f46e5)) 65%, currentColor)
+  );
 }

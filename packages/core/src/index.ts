@@ -84,7 +84,23 @@ export {
   type RingLayout,
   type RingLayoutOptions,
   type RingShape,
+  type RingLegendPosition,
+  type RingLineCap,
 } from './ring-layout.js';
+export { arcBounds, arcLength, arcPath, arcSweep, polarPoint, valueAngle } from './arc.js';
+export {
+  computeGaugeLayout,
+  gaugeBandOf,
+  gaugePercentFormatter,
+  type GaugeClickEvent,
+  type GaugeBand,
+  type GaugeBandShape,
+  type GaugeLayout,
+  type GaugeLayoutOptions,
+  type GaugeSweep,
+  type GaugeTarget,
+  type GaugeTargetShape,
+} from './gauge.js';
 export { SIGN_COLORS, clamp, toneColor, type Tone } from './tone.js';
 export { KC_TREND_FORMAT, describeTrend, type TrendDirection, type TrendView } from './trend.js';
 export {
@@ -115,6 +131,8 @@ export {
   type RankingOptions,
   type RankingRowView,
   type RankingSort,
+  type RankStyle,
+  type ListValueColor,
 } from './ranking.js';
 export {
   VENEZUELA_MAP,
@@ -176,16 +194,33 @@ export {
   type TableRow,
   type TableRowView,
 } from './ranking-table.js';
+export { KC_PARTS, kcParts, type KcComponentName, type KcPart } from './parts.js';
+export {
+  KC_THEMES,
+  KC_THEME_SOFT,
+  inputTokens,
+  mergeTheme,
+  resolveTheme,
+  themeCss,
+  themeStyle,
+  type KcTheme,
+  type KcThemeInput,
+} from './theme.js';
 export {
   buildDataTableModel,
   dataTableCsv,
   dataTableExportEvent,
+  filterDataTableRows,
   formatDataTableCell,
+  highlightDataTableText,
   nextDataTableSort,
+  normalizeSearchText,
   resolveStickyColumns,
   sortDataTableRows,
   stickyColumnOffsets,
   type DataTableAlign,
+  type DataTableBar,
+  type DataTableCellBar,
   type DataTableCellView,
   type DataTableColumn,
   type DataTableColumnType,
@@ -200,8 +235,10 @@ export {
   type DataTablePageView,
   type DataTableRow,
   type DataTableRowView,
+  type DataTableSearchView,
   type DataTableSort,
   type DataTableSortDirection,
+  type DataTableTextSegment,
 } from './data-table.js';
 export {
   WATERFALL_COLORS,

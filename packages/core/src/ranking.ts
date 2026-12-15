@@ -18,6 +18,12 @@ export interface RankingItem {
 
 export type RankingSort = 'desc' | 'asc' | 'none';
 
+/** How the rank of each row is drawn: in a circle (the first one filled), the number alone, or not at all. */
+export type RankStyle = 'circle' | 'plain' | 'none';
+
+/** Color of the value of each list row: the text color or the color of its row. */
+export type ListValueColor = 'text' | 'row';
+
 export interface RankingOptions {
   /** Keep only the first N rows after sorting (Top N). */
   limit?: number;

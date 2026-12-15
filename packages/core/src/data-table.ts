@@ -1,4 +1,5 @@
 import { withoutNegativeZero } from './format.js';
+import { seriesColor } from './palette.js';
 import { toneColor, type Tone } from './tone.js';
 
 /** Kind of value a data-table column holds; decides formatting, alignment, sort and CSV. */
@@ -41,6 +42,23 @@ export interface DataTableColumn {
   badgeColors?: Record<string, Tone | (string & {})>;
   /** Escape hatch: the cell text. Sorting, totals and CSV still use the raw value. */
   format?: (value: unknown, row: DataTableRow) => string;
+  /**
+   * `percent` / `number` columns: a thin bar under the number (decorative, `aria-hidden`). Scale
+   * 0–100 for `percent`; 0 to `max` or the column maximum for `number`. CSV, mirror table and
+   * sort keep using the number.
+   */
+  bar?: boolean | DataTableBar;
+  /** Tone of the bar per row (the presenter decides the traffic light); wins over `bar`'s colors. */
+  toneFor?: (value: number | null, row: DataTableRow) => Tone | undefined;
+}
+
+/** Options of the bar under the number (`DataTableColumn.bar`). */
+export interface DataTableBar {
+  /** Top of the scale. Default: 100 for `percent`, the largest value of the column for `number`. */
+  max?: number;
+  tone?: Tone;
+  /** Any CSS color; wins over the tones. */
+  color?: string;
 }
 
 export interface DataTableSort {
@@ -66,6 +84,20 @@ export interface DataTableOptions {
   mixedCurrencyText?: string;
   /** Text printed instead of the `Intl` symbol of a currency, e.g. `{ VES: 'Bs' }` (default `Bs.S`). */
   currencyLabels?: Readonly<Record<string, string>>;
+  /**
+   * Text of the search box: a row stays when every typed word starts one of its words, in any
+   * order, ignoring case and accents («san jose» finds «San José», «central hosp» finds «Hospital
+   * Central», «1» finds «01»). Empty = every row.
+   */
+  search?: string;
+  /** Row fields searched. Default: the `text` and `badge` columns. */
+  searchKeys?: readonly string[];
+  /** Splits the text of the searched cells into matched / unmatched `segments`. */
+  highlightMatches?: boolean;
+  /** Label of the totals row while a search filters `'auto'` totals. Default `Total de lo encontrado`. */
+  totalFilteredLabel?: string;
+  /** Label of the totals row while a search runs over record totals. Default `Total de todas las filas`. */
+  totalAllLabel?: string;
 }
 
 export interface DataTableHeaderView {
@@ -96,6 +128,36 @@ export interface DataTableCellView {
   badgeColor?: string;
   /** Native tooltip (mixed currencies in the totals row). */
   title?: string;
+  /** Bar under the number (`column.bar`). */
+  bar?: DataTableCellBar;
+  /** The text split around the search matches (`highlightMatches`, only cells with a match). */
+  segments?: DataTableTextSegment[];
+}
+
+/** Bar under the number of a cell. */
+export interface DataTableCellBar {
+  /** Filled share of the scale, clipped to 0…1 (0 = only the track). */
+  ratio: number;
+  /** CSS color of the fill. */
+  color: string;
+  /** No value or below zero: nothing is drawn, the cell keeps the height of the others. */
+  hidden: boolean;
+}
+
+/** Piece of a cell text: matched by the search or not. */
+export interface DataTableTextSegment {
+  text: string;
+  match: boolean;
+}
+
+/** The search in force. */
+export interface DataTableSearchView {
+  /** Text as typed. */
+  text: string;
+  /** Rows that hold every word. */
+  matched: number;
+  /** Rows before the search. */
+  total: number;
 }
 
 export interface DataTableRowView {
@@ -126,6 +188,8 @@ export interface DataTableModel {
   wrap: boolean;
   page: DataTablePageView;
   sort: DataTableSort | null;
+  /** The search in force (`null` with an empty search). */
+  search: DataTableSearchView | null;
 }
 
 const NUMERIC_TYPES = new Set<DataTableColumnType>(['number', 'money', 'percent']);
@@ -156,7 +220,18 @@ export function buildDataTableModel(
   const { locale } = options;
   const sort =
     options.sort && columns.some((c) => c.key === options.sort!.key) ? options.sort : null;
-  const sorted = sortDataTableRows(columns, rows, sort, locale);
+  const terms = searchTerms(options.search);
+  const keys = searchKeysOf(columns, options.searchKeys);
+  const found = terms.length ? matchingIndexes(rows, columns, keys, terms) : null;
+  const sorted = sortEntries(
+    columns,
+    found ? found.map((index) => ({ row: rows[index], index })) : entriesOf(rows),
+    sort,
+    locale,
+  );
+  const filteredRows = found ? found.map((index) => rows[index]) : rows;
+  const barMax = barScales(columns, rows);
+  const highlight = !!options.highlightMatches && terms.length > 0;
   const size = options.pageSize && options.pageSize > 0 ? Math.floor(options.pageSize) : 0;
   const count = size ? Math.max(1, Math.ceil(sorted.length / size)) : 1;
   const index = Math.min(Math.max(0, Math.floor(options.page ?? 0)), count - 1);
@@ -184,16 +259,35 @@ export function buildDataTableModel(
       key: id === null || id === undefined || id === '' ? String(original) : String(id),
       index: original,
       row,
-      cells: columns.map((column) =>
-        formatDataTableCell(column, row[column.key], row, locale, options.currencyLabels),
-      ),
+      cells: columns.map((column) => {
+        const cell = formatDataTableCell(
+          column,
+          row[column.key],
+          row,
+          locale,
+          options.currencyLabels,
+        );
+        if (column.bar) cell.bar = cellBar(column, row[column.key], row, barMax.get(column.key));
+        if (highlight && keys.includes(column.key)) {
+          const segments = highlightTerms(cell.text, terms);
+          if (segments.some((s) => s.match)) cell.segments = segments;
+        }
+        return cell;
+      }),
     };
   });
 
   return {
     headers,
     rows: viewRows,
-    totals: buildTotals(columns, rows, options),
+    totals: buildTotals(columns, filteredRows, {
+      ...options,
+      totalLabel: found
+        ? options.totals !== null && typeof options.totals === 'object'
+          ? (options.totalAllLabel ?? 'Total de todas las filas')
+          : (options.totalFilteredLabel ?? 'Total de lo encontrado')
+        : options.totalLabel,
+    }),
     wrap: columns.some((c) => c.wrap),
     page: {
       index,
@@ -203,6 +297,9 @@ export function buildDataTableModel(
       total: sorted.length,
     },
     sort,
+    search: found
+      ? { text: options.search ?? '', matched: found.length, total: rows.length }
+      : null,
   };
 }
 
@@ -283,7 +380,20 @@ export function sortDataTableRows(
   sort: DataTableSort | null | undefined,
   locale: string,
 ): { row: DataTableRow; index: number }[] {
-  const list = rows.map((row, index) => ({ row, index }));
+  return sortEntries(columns, entriesOf(rows), sort, locale);
+}
+
+function entriesOf(rows: readonly DataTableRow[]): { row: DataTableRow; index: number }[] {
+  return rows.map((row, index) => ({ row, index }));
+}
+
+/** Sorts rows that keep their index in the input `rows` (also after a search). */
+function sortEntries(
+  columns: readonly DataTableColumn[],
+  list: { row: DataTableRow; index: number }[],
+  sort: DataTableSort | null | undefined,
+  locale: string,
+): { row: DataTableRow; index: number }[] {
   const column = sort ? columns.find((c) => c.key === sort.key) : undefined;
   if (!sort || !column) return list;
   const type = column.type ?? 'text';
@@ -393,13 +503,203 @@ export function dataTableExportEvent(
   rows: readonly DataTableRow[],
   sort: DataTableSort | null | undefined,
   locale: string,
+  search = '',
+  searchKeys?: readonly string[],
 ): DataTableExportEvent {
   return {
     columns,
-    rows: sortDataTableRows(columns, rows, sort, locale).map(({ row }) => row),
+    rows: sortDataTableRows(
+      columns,
+      filterDataTableRows(rows, columns, search, searchKeys),
+      sort,
+      locale,
+    ).map(({ row }) => row),
     sort: sort ?? null,
-    search: '',
+    search,
   };
+}
+
+/** Case- and accent-insensitive form of a text, as the table search compares it. */
+export function normalizeSearchText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Rows where every word of `search` starts a word of the `keys` fields (default: the `text` and
+ * `badge` columns), in any order, ignoring case and accents; numbers ignore leading zeros («1»
+ * finds «01»). An empty search returns `rows` itself. The normalized words are cached per `rows`
+ * array, so each keystroke only compares strings.
+ */
+export function filterDataTableRows(
+  rows: readonly DataTableRow[],
+  columns: readonly DataTableColumn[],
+  search: string | null | undefined,
+  keys?: readonly string[],
+): readonly DataTableRow[] {
+  const terms = searchTerms(search);
+  if (!terms.length) return rows;
+  return matchingIndexes(rows, columns, searchKeysOf(columns, keys), terms).map((i) => rows[i]);
+}
+
+/**
+ * `text` split around the words of `search` (same matching as `filterDataTableRows`), for
+ * `<mark>`-ing them. Without a match it is a single unmatched segment.
+ */
+export function highlightDataTableText(text: string, search: string): DataTableTextSegment[] {
+  return highlightTerms(text, searchTerms(search));
+}
+
+/** A word: letters and digits (after `normalizeSearchText`). */
+const WORD_SOURCE = '[\\p{L}\\p{N}]+';
+
+function wordsOf(text: string): string[] {
+  return text.match(new RegExp(WORD_SOURCE, 'gu')) ?? [];
+}
+
+function searchTerms(search: string | null | undefined): string[] {
+  return search ? wordsOf(normalizeSearchText(search)) : [];
+}
+
+const DIGITS = /^\d+$/;
+
+/**
+ * How many characters of `word` the search `term` covers: the term must be the start of the word;
+ * numbers ignore leading zeros («1» covers «01»). 0 = no match.
+ */
+function matchedLength(word: string, term: string): number {
+  if (word.startsWith(term)) return term.length;
+  if (DIGITS.test(word) && DIGITS.test(term)) {
+    const w = word.replace(/^0+(?=\d)/, '');
+    const t = term.replace(/^0+(?=\d)/, '');
+    if (w.startsWith(t)) return word.length - w.length + t.length;
+  }
+  return 0;
+}
+
+function searchKeysOf(
+  columns: readonly DataTableColumn[],
+  keys: readonly string[] | undefined,
+): readonly string[] {
+  if (keys?.length) return keys;
+  return columns
+    .filter((c) => (c.type ?? 'text') === 'text' || c.type === 'badge')
+    .map((c) => c.key);
+}
+
+const HAYSTACKS = new WeakMap<
+  readonly DataTableRow[],
+  { columns: readonly DataTableColumn[]; keys: string; words: string[][] }
+>();
+
+/** Normalized words of the searched fields of each row, cached per `rows` array. */
+function wordsByRow(
+  rows: readonly DataTableRow[],
+  columns: readonly DataTableColumn[],
+  keys: readonly string[],
+): string[][] {
+  const signature = keys.join('\u0001');
+  const cached = HAYSTACKS.get(rows);
+  if (cached && cached.columns === columns && cached.keys === signature) return cached.words;
+  const byKey = new Map(columns.map((c) => [c.key, c]));
+  const words = rows.map((row) =>
+    wordsOf(
+      normalizeSearchText(
+        keys
+          .map((key) => {
+            const value = row[key];
+            const column = byKey.get(key);
+            if (column?.format) return column.format(value, row);
+            return value === null || value === undefined ? '' : String(value);
+          })
+          .join(' '),
+      ),
+    ),
+  );
+  HAYSTACKS.set(rows, { columns, keys: signature, words });
+  return words;
+}
+
+function matchingIndexes(
+  rows: readonly DataTableRow[],
+  columns: readonly DataTableColumn[],
+  keys: readonly string[],
+  terms: readonly string[],
+): number[] {
+  const words = wordsByRow(rows, columns, keys);
+  const found: number[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const row = words[i];
+    if (terms.every((term) => row.some((word) => matchedLength(word, term) > 0))) found.push(i);
+  }
+  return found;
+}
+
+function highlightTerms(text: string, terms: readonly string[]): DataTableTextSegment[] {
+  if (!terms.length || !text) return [{ text, match: false }];
+  // Normalized text with, for each of its characters, the index of the original one.
+  let normalized = '';
+  const origin: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const piece = normalizeSearchText(text[i]);
+    for (let k = 0; k < piece.length; k++) {
+      normalized += piece[k];
+      origin.push(i);
+    }
+  }
+  const marked = new Array<boolean>(text.length).fill(false);
+  const word = new RegExp(WORD_SOURCE, 'gu');
+  for (let m = word.exec(normalized); m; m = word.exec(normalized)) {
+    let length = 0;
+    for (const term of terms) length = Math.max(length, matchedLength(m[0], term));
+    for (let j = m.index; j < m.index + length; j++) marked[origin[j]] = true;
+  }
+  const segments: DataTableTextSegment[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const last = segments[segments.length - 1];
+    if (last && last.match === marked[i]) last.text += text[i];
+    else segments.push({ text: text[i], match: marked[i] });
+  }
+  return segments;
+}
+
+/** Top of the bar scale of each `bar` column: `bar.max`, 100 for percents, else the column maximum. */
+function barScales(
+  columns: readonly DataTableColumn[],
+  rows: readonly DataTableRow[],
+): Map<string, number> {
+  const scales = new Map<string, number>();
+  for (const column of columns) {
+    if (!column.bar) continue;
+    const max = typeof column.bar === 'object' ? column.bar.max : undefined;
+    if (max !== undefined) scales.set(column.key, max);
+    else if (column.type === 'percent') scales.set(column.key, 100);
+    else {
+      let top = 0;
+      for (const row of rows) top = Math.max(top, numberOf(row[column.key]) ?? 0);
+      scales.set(column.key, top);
+    }
+  }
+  return scales;
+}
+
+function cellBar(
+  column: DataTableColumn,
+  value: unknown,
+  row: DataTableRow,
+  max: number | undefined,
+): DataTableCellBar {
+  const n = numberOf(value);
+  const options = typeof column.bar === 'object' ? column.bar : {};
+  const rowTone = column.toneFor?.(n, row);
+  const color = rowTone
+    ? toneColor(rowTone)
+    : (options.color ?? (options.tone ? toneColor(options.tone) : seriesColor(0)));
+  if (n === null || n < 0) return { ratio: 0, color, hidden: true };
+  const ratio = max && max > 0 ? Math.min(1, n / max) : 0;
+  return { ratio: Math.round(ratio * 10000) / 10000, color, hidden: false };
 }
 
 /** How many columns stay fixed: `stickyColumns` clamped to `0…columnCount`. */

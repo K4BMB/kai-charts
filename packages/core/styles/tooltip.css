@@ -10,8 +10,8 @@
   align-items: center;
   row-gap: 1px;
   min-width: 120px;
-  padding: 6px 10px;
-  border-radius: var(--kc-radius, 6px);
+  padding: var(--kc-tooltip-padding, 6px 10px);
+  border-radius: var(--kc-tooltip-radius, var(--kc-radius, 6px));
   background: color-mix(
     in srgb,
     var(--kc-tooltip-bg, #1f2937) calc(var(--kc-tooltip-opacity, 0.82) * 100%),

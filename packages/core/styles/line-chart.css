@@ -21,18 +21,19 @@
 .kc-line-chart .kc-grid {
   stroke: var(--kc-grid, color-mix(in srgb, currentColor 12%, transparent));
   stroke-width: 1;
+  stroke-dasharray: var(--kc-grid-dash, none);
   shape-rendering: crispEdges;
 }
 
 .kc-line-chart .kc-axis {
   stroke: var(--kc-axis, color-mix(in srgb, currentColor 35%, transparent));
-  stroke-width: 1;
+  stroke-width: var(--kc-axis-width, 1);
   shape-rendering: crispEdges;
 }
 
 .kc-line-chart .kc-tick {
   font-size: var(--kc-tick-font-size, 1em);
-  fill: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  fill: var(--kc-tick-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
   dominant-baseline: middle;
 }
 
@@ -52,13 +53,14 @@
 }
 
 .kc-line-chart .kc-area {
-  fill-opacity: 0.12;
+  fill-opacity: var(--kc-area-opacity, 0.12);
   pointer-events: none;
 }
 
 .kc-line-chart .kc-line {
   fill: none;
   stroke-width: var(--kc-line-width, 2);
+  filter: var(--kc-line-shadow, none);
   stroke-linejoin: round;
   stroke-linecap: round;
   pointer-events: none;

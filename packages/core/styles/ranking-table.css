@@ -101,18 +101,22 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--kc-rank-size, 28px);
+  height: var(--kc-rank-size, 28px);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--kc-row-color, currentColor) 12%, transparent);
-  color: var(--kc-row-color, currentColor);
-  font-size: 0.9em;
+  border: var(--kc-rank-border, 0);
+  background: var(
+    --kc-rank-bg,
+    color-mix(in srgb, var(--kc-row-color, currentColor) 12%, transparent)
+  );
+  color: var(--kc-rank-color, var(--kc-row-color, currentColor));
+  font-size: var(--kc-rank-font-size, 0.9em);
   font-weight: 700;
 }
 
 .kc-ranking-table__row--first .kc-ranking-table__rank {
-  background: var(--kc-row-color, currentColor);
-  color: var(--kc-surface, #fff);
+  background: var(--kc-rank-first-bg, var(--kc-row-color, currentColor));
+  color: var(--kc-rank-first-text, var(--kc-surface, #fff));
 }
 
 .kc-ranking-table__label {

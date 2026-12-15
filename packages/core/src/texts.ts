@@ -24,6 +24,10 @@ export interface KcTexts {
   /** Tooltip row name of a partial category (`Estado = Parcial`). */
   partialRowName: string;
   targetLabel: string;
+  /** Gauge: said after a value above `max` (`112 %, Bueno, por encima del máximo`). */
+  aboveMax: string;
+  /** Gauge: said after a value below `min`. */
+  belowMin: string;
   projectedLabel: string;
   /** Tooltip row of a reference band (`Banda = 90 – 110`). */
   bandLabel: string;
@@ -55,6 +59,23 @@ export interface KcTexts {
   nextPage: string;
   /** Pager text: `1–20 de 200`. */
   pageRange: (from: number, to: number, total: number) => string;
+  // Data table search
+  /** Placeholder of the search box. */
+  searchPlaceholder: string;
+  /** Accessible name of the search box. */
+  searchLabel: string;
+  /** Announced after each search (`aria-live`): `11 resultados`. */
+  searchResults: (count: number) => string;
+  /** Body of a search without rows: `Sin resultados para "xyz"`. */
+  noResults: (search: string) => string;
+  /** Button that empties the search. */
+  clearSearch: string;
+  /** Totals row label while the search filters `'auto'` totals. */
+  totalFiltered: string;
+  /** Totals row label while a search runs over record totals (they do not change). */
+  totalAll: string;
+  /** Pager text during a search: `1–11 de 11 (de 61 filas)`. */
+  pageRangeFiltered: (from: number, to: number, found: number, total: number) => string;
   // Calendar
   previousMonth: string;
   nextMonth: string;
@@ -92,6 +113,8 @@ export const KC_TEXTS: KcTexts = {
   partialLabel: 'Parcial',
   partialRowName: 'Estado',
   targetLabel: 'Meta',
+  aboveMax: 'por encima del máximo',
+  belowMin: 'por debajo del mínimo',
   projectedLabel: 'Proyectado',
   bandLabel: 'Banda',
   stepHeader: 'Paso',
@@ -113,6 +136,14 @@ export const KC_TEXTS: KcTexts = {
   previousPage: 'Página anterior',
   nextPage: 'Página siguiente',
   pageRange: (from, to, total) => `${from}–${to} de ${total}`,
+  searchPlaceholder: 'Buscar…',
+  searchLabel: 'Buscar en la tabla',
+  searchResults: (count) => (count === 1 ? '1 resultado' : `${count} resultados`),
+  noResults: (search) => `Sin resultados para "${search}"`,
+  clearSearch: 'Limpiar',
+  totalFiltered: 'Total de lo encontrado',
+  totalAll: 'Total de todas las filas',
+  pageRangeFiltered: (from, to, found, total) => `${from}–${to} de ${found} (de ${total} filas)`,
   previousMonth: 'Mes anterior',
   nextMonth: 'Mes siguiente',
   periodLabel: 'Período',
