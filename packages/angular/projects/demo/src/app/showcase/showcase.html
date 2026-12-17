@@ -45,7 +45,7 @@
               <div class="card">
                 <kc-kpi-card
                   [label]="k.label"
-                  [value]="k.value"
+                  [value]="empty() ? '—' : k.value"
                   [subtext]="k.subtext"
                   [trend]="k.trend"
                   [invertTrend]="k.invertTrend"
@@ -107,7 +107,7 @@
                       sparkArea
                       reserveSlots
                       [label]="k.label"
-                      [value]="k.value"
+                      [value]="empty() ? '—' : k.value"
                       [targetValue]="k.targetValue"
                       [target]="k.target"
                       [spark]="k.spark"
@@ -134,7 +134,7 @@
                   <kc-kpi-card
                     variant="compact"
                     [label]="k.label"
-                    [value]="k.value"
+                    [value]="empty() ? '—' : k.value"
                     [subtext]="k.subtext"
                     [trend]="k.trend"
                     [valueFormat]="k.valueFormat"
@@ -388,6 +388,7 @@
                   label="Actas por mes"
                   categoryHeader="Mes"
                   (barClick)="onPointClick($event)"
+                  [showTable]="showTable()"
                 />
                 <kc-bar-chart
                   orientation="horizontal"
@@ -401,6 +402,7 @@
                   label="Minutos por etapa (mediana)"
                   categoryHeader="Etapa"
                   (barClick)="onPointClick($event)"
+                  [showTable]="showTable()"
                 />
               </div>
             </section>
@@ -443,6 +445,7 @@
                 [height]="240"
                 label="Trámites por día con notas"
                 (annotationClick)="onAnnotation($event)"
+                [showTable]="showTable()"
               />
             </section>
             <section class="card">
@@ -540,6 +543,7 @@
                 label="Actas por persona y jornada (línea)"
                 categoryHeader="Día"
                 (pointClick)="onPointClick($event)"
+                [showTable]="showTable()"
               />
             </section>
             <section class="card">
@@ -571,6 +575,7 @@
                 label="Trámites por día (línea)"
                 categoryHeader="Día"
                 (pointClick)="onPointClick($event)"
+                [showTable]="showTable()"
               />
             </section>
             <section class="card">
@@ -589,6 +594,7 @@
                 area
                 [height]="240"
                 label="Acumulado de la jornada contra la meta"
+                [showTable]="showTable()"
               />
             </section>
             <section class="card">
@@ -674,6 +680,7 @@
                 label="Trámites por día, etiquetas automáticas"
                 categoryHeader="Día"
                 (pointClick)="onPointClick($event)"
+                [showTable]="showTable()"
               />
               <div class="phone-frame">
                 <kc-line-chart
@@ -686,6 +693,7 @@
                   label="Trámites por día (teléfono)"
                   categoryHeader="Día"
                   (pointClick)="onPointClick($event)"
+                  [showTable]="showTable()"
                 />
               </div>
             </section>
@@ -948,6 +956,7 @@
                   label="Cumplimiento del plazo"
                   [loading]="loading()"
                   (gaugeClick)="onGaugeClick($event)"
+                  [showTable]="showTable()"
                 />
                 <kc-gauge-chart
                   [value]="null"
@@ -956,6 +965,7 @@
                   caption="sin plazo definido"
                   label="Tiempo legal resolutorio"
                   [loading]="loading()"
+                  [showTable]="showTable()"
                 />
               </div>
             </section>
@@ -1004,6 +1014,7 @@
                   height="300"
                   label="Cuadre de trámites (teléfono)"
                   (stepClick)="onStepClick($event)"
+                  [showTable]="showTable()"
                 />
               </div>
             </section>
@@ -1159,10 +1170,12 @@
               </p>
               <kc-bar-chart
                 [categories]="recentPreview().categories"
-                [series]="recentPreview().series"
+                [series]="empty() ? noData : recentPreview().series"
                 [height]="220"
                 [showValues]="recentPreview().categories.length <= 12"
                 label="Km recorridos en el período"
+                [showTable]="showTable()"
+                [loading]="loading()"
               />
             </div>
           </section>
@@ -1339,7 +1352,7 @@
             <section class="card">
               <h2>Tema por defecto</h2>
               <p class="hint">Los mismos datos sin configurar nada.</p>
-              <app-theme-sample />
+              <app-theme-sample [loading]="loading()" [empty]="empty()" [showTable]="showTable()" />
             </section>
             <section class="card">
               <h2>Preset «soft» en una línea</h2>
@@ -1349,7 +1362,11 @@
                 sombra, leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico puede
                 cambiar cualquier cosa con sus entradas.
               </p>
-              <app-soft-theme-sample />
+              <app-soft-theme-sample
+                [loading]="loading()"
+                [empty]="empty()"
+                [showTable]="showTable()"
+              />
             </section>
             <section class="card">
               <h2>Tu marca solo con tokens y partes</h2>
@@ -1361,21 +1378,25 @@
               <div class="brand-parts">
                 <kc-data-table
                   [columns]="officeSearchColumns"
-                  [rows]="officeRows"
+                  [rows]="empty() ? [] : officeRows"
                   [pageSize]="4"
                   caption="Oficinas"
+                  [loading]="loading()"
                 />
                 <kc-bar-chart
                   [categories]="byDay.categories"
-                  [series]="byDay.series"
+                  [series]="empty() ? noData : byDay.series"
                   [height]="180"
                   label="Trámites por día"
+                  [showTable]="showTable()"
+                  [loading]="loading()"
                 />
                 <kc-ring-chart
-                  [items]="rings"
+                  [items]="empty() ? [] : rings"
                   centerLabel="Avance"
                   centerValue="72%"
                   [size]="150"
+                  [loading]="loading()"
                 />
               </div>
             </section>
@@ -1466,7 +1487,7 @@
                 inglés con <code>provideKaiCharts(&#123; texts &#125;)</code> en su componente; el
                 resto de la página sigue en español.
               </p>
-              <app-english-texts />
+              <app-english-texts [loading]="loading()" [empty]="empty()" />
             </section>
           </div>
         }

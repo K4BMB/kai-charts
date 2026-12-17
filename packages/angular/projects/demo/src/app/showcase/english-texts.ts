@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input, signal } from '@angular/core';
 import { KcDataTable, KcPeriodPicker, PeriodValue, provideKaiCharts } from 'kai-charts';
 import { DEMO_TODAY, EN_OFFICE_COLUMNS, EN_TEXTS, OFFICE_ROWS } from '../sample-data';
 
@@ -16,17 +16,20 @@ import { DEMO_TODAY, EN_OFFICE_COLUMNS, EN_TEXTS, OFFICE_ROWS } from '../sample-
     />
     <kc-data-table
       [columns]="columns"
-      [rows]="rows"
+      [rows]="empty() ? [] : rows"
       [pageSize]="5"
       exportFileName="offices"
       stickyColumns="1"
       caption="Offices"
+      [loading]="loading()"
     />
   `,
   // minmax(0, 1fr): the table scrolls inside the card instead of widening it.
   styles: ':host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }',
 })
 export class EnglishTexts {
+  readonly loading = input(false, { transform: booleanAttribute });
+  readonly empty = input(false, { transform: booleanAttribute });
   protected readonly today = DEMO_TODAY;
   protected readonly columns = EN_OFFICE_COLUMNS;
   protected readonly rows = OFFICE_ROWS;

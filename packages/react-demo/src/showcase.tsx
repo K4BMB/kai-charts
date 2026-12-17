@@ -459,7 +459,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   <div className="card" key={k.label}>
                     <KpiCard
                       label={k.label}
-                      value={k.value}
+                      value={empty ? '—' : k.value}
                       subtext={k.subtext}
                       trend={k.trend}
                       invertTrend={k.invertTrend}
@@ -526,7 +526,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                           sparkArea
                           reserveSlots
                           label={k.label}
-                          value={k.value}
+                          value={empty ? '—' : k.value}
                           targetValue={k.targetValue}
                           target={k.target}
                           spark={k.spark}
@@ -554,7 +554,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                         key={k.label}
                         variant="compact"
                         label={k.label}
-                        value={k.value}
+                        value={empty ? '—' : k.value}
                         subtext={k.subtext}
                         trend={k.trend}
                         valueFormat={k.valueFormat}
@@ -813,6 +813,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     height={220}
                     label="Actas por mes"
                     categoryHeader="Mes"
+                    showTable={showTable}
                   />
                   <BarChart
                     loading={loading}
@@ -826,6 +827,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     height={260}
                     label="Minutos por etapa (mediana)"
                     categoryHeader="Etapa"
+                    showTable={showTable}
                   />
                 </div>
               </section>
@@ -865,8 +867,13 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   stacked
                   height={240}
                   label="Trámites por día con notas"
+                  showTable={showTable}
                   onAnnotationClick={({ item, index }) =>
-                    setLastEvent({ label: item.label, source: `Nota ${index + 1}`, value: index })
+                    setLastEvent({
+                      label: item.label,
+                      source: `Nota ${index + 1}`,
+                      value: index,
+                    })
                   }
                 />
               </section>
@@ -961,6 +968,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     height={200}
                     label="Actas por persona y jornada (línea)"
                     categoryHeader="Día"
+                    showTable={showTable}
                   />
                 </section>
                 <section className="card">
@@ -991,6 +999,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     height={200}
                     label="Trámites por día (línea)"
                     categoryHeader="Día"
+                    showTable={showTable}
                   />
                 </section>
                 <section className="card">
@@ -1009,6 +1018,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     area
                     height={240}
                     label="Acumulado de la jornada contra la meta"
+                    showTable={showTable}
                   />
                 </section>
                 <section className="card">
@@ -1094,6 +1104,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     height={300}
                     label="Trámites por día, etiquetas automáticas"
                     categoryHeader="Día"
+                    showTable={showTable}
                   />
                   <div className="phone-frame">
                     <LineChart
@@ -1106,6 +1117,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                       height={260}
                       label="Trámites por día (teléfono)"
                       categoryHeader="Día"
+                      showTable={showTable}
                     />
                   </div>
                 </section>
@@ -1374,6 +1386,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     label="Cumplimiento del plazo"
                     loading={loading}
                     onGaugeClick={onGaugeClick}
+                    showTable={showTable}
                   />
                   <GaugeChart
                     value={null}
@@ -1382,6 +1395,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     caption="sin plazo definido"
                     label="Tiempo legal resolutorio"
                     loading={loading}
+                    showTable={showTable}
                   />
                 </div>
               </section>
@@ -1431,6 +1445,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     height={300}
                     label="Cuadre de trámites (teléfono)"
                     onStepClick={onStepClick}
+                    showTable={showTable}
                   />
                 </div>
               </section>
@@ -1589,10 +1604,12 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   </p>
                   <BarChart
                     categories={datesPreview.categories}
-                    series={datesPreview.series}
+                    series={empty ? NO_DATA : datesPreview.series}
                     height={220}
                     showValues={datesPreview.categories.length <= 12}
                     label="Km recorridos en el período"
+                    showTable={showTable}
+                    loading={loading}
                   />
                 </div>
               </section>
@@ -1784,7 +1801,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
               <section className="card">
                 <h2>Tema por defecto</h2>
                 <p className="hint">Los mismos datos sin configurar nada.</p>
-                <ThemeSample />
+                <ThemeSample loading={loading} empty={empty} showTable={showTable} />
               </section>
               <section className="card">
                 <h2>Preset «soft» en una línea</h2>
@@ -1794,7 +1811,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   px con sombra, leyenda arriba con círculos y tooltip oscuro sólido. Cada gráfico
                   puede cambiar cualquier cosa con sus props.
                 </p>
-                <SoftThemeSample />
+                <SoftThemeSample loading={loading} empty={empty} showTable={showTable} />
               </section>
               <section className="card">
                 <h2>Tu marca solo con tokens y partes</h2>
@@ -1807,17 +1824,26 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                 <div className="brand-parts">
                   <DataTable
                     columns={OFFICE_SEARCH_COLUMNS}
-                    rows={OFFICE_ROWS}
+                    rows={empty ? [] : OFFICE_ROWS}
                     pageSize={4}
                     caption="Oficinas"
+                    loading={loading}
                   />
                   <BarChart
                     categories={PROCEDURES_BY_DAY.categories}
-                    series={PROCEDURES_BY_DAY.series}
+                    series={empty ? NO_DATA : PROCEDURES_BY_DAY.series}
                     height={180}
                     label="Trámites por día"
+                    showTable={showTable}
+                    loading={loading}
                   />
-                  <RingChart items={RINGS} centerLabel="Avance" centerValue="72%" size={150} />
+                  <RingChart
+                    items={empty ? [] : RINGS}
+                    centerLabel="Avance"
+                    centerValue="72%"
+                    size={150}
+                    loading={loading}
+                  />
                 </div>
               </section>
               <section className="card">
@@ -1939,11 +1965,12 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     />
                     <DataTable
                       columns={EN_OFFICE_COLUMNS}
-                      rows={OFFICE_ROWS}
+                      rows={empty ? [] : OFFICE_ROWS}
                       pageSize={5}
                       exportFileName="offices"
                       stickyColumns={1}
                       caption="Offices"
+                      loading={loading}
                     />
                   </div>
                 </KaiChartsProvider>
