@@ -31,7 +31,12 @@ export {
   type SortChangeEvent,
   type SortDirection,
 } from './ranking-table';
-export { DataTable, type DataTableProps, type DataTableSortChangeEvent } from './data-table';
+export {
+  DataTable,
+  type DataTableProps,
+  type DataTableSortChangeEvent,
+  type DataTableSelectionChange,
+} from './data-table';
 export {
   WaterfallChart,
   type WaterfallChartProps,

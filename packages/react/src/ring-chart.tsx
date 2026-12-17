@@ -78,6 +78,9 @@ export interface RingChartProps {
   emptyText?: string;
   /** Called on click, Enter or Space over a ring with the item and its index in `items`. */
   onRingClick?: (item: RingItem, index: number) => void;
+  /** Ring used as a filter (C18): the other arcs and legend items fade (`kc-dim`). */
+  selectedIndex?: number | null;
+  onSelectedIndexChange?: (index: number | null) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-ring`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
@@ -132,6 +135,8 @@ export function RingChart({
   loading = false,
   emptyText,
   onRingClick,
+  selectedIndex = null,
+  onSelectedIndexChange,
   tooltipTheme: tooltipThemeProp,
   tooltipRows,
   legendFormat,
@@ -206,7 +211,17 @@ export function RingChart({
   const activate = (ring: RingShape, event?: KeyboardEvent<SVGCircleElement>) => {
     event?.preventDefault();
     const item = items[ring.index];
-    if (item) onRingClick?.(item, ring.index);
+    if (item) {
+      onRingClick?.(item, ring.index);
+      onSelectedIndexChange?.(selectedIndex === ring.index ? null : ring.index);
+    }
+  };
+  const isDim = (index: number) =>
+    selectedIndex !== null && selectedIndex !== undefined && selectedIndex !== index;
+  const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || selectedIndex === null || selectedIndex === undefined) return;
+    event.preventDefault();
+    onSelectedIndexChange?.(null);
   };
   const onRingKeyDown = (ring: RingShape, event: KeyboardEvent<SVGCircleElement>) => {
     if (event.key === 'Enter' || event.key === ' ') activate(ring, event);
@@ -271,7 +286,10 @@ export function RingChart({
                 />
                 <circle
                   data-kc-part="arc"
-                  className={ring.dash === 0 ? 'kc-ring__arc kc-ring__arc--empty' : 'kc-ring__arc'}
+                  className={
+                    (ring.dash === 0 ? 'kc-ring__arc kc-ring__arc--empty' : 'kc-ring__arc') +
+                    (isDim(ring.index) ? ' kc-dim' : '')
+                  }
                   cx={layout.cx}
                   cy={layout.cy}
                   r={ring.r}
@@ -328,7 +346,13 @@ export function RingChart({
         {showLegend && legendPosition !== 'none' && (
           <ul data-kc-part="legend" className="kc-ring__legend">
             {layout.rings.map((ring, index) => (
-              <li key={ring.key} data-kc-part="legend-item" className="kc-ring__legend-item">
+              <li
+                key={ring.key}
+                data-kc-part="legend-item"
+                className={
+                  isDim(ring.index) ? 'kc-ring__legend-item kc-dim' : 'kc-ring__legend-item'
+                }
+              >
                 <i
                   data-kc-part="legend-marker"
                   className="kc-ring__legend-swatch"
@@ -349,7 +373,7 @@ export function RingChart({
   }
 
   return (
-    <div ref={rootRef} className={rootClass} style={rootStyle}>
+    <div ref={rootRef} className={rootClass} style={rootStyle} onKeyDown={onRootKeyDown}>
       {content}
     </div>
   );

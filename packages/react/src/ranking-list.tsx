@@ -74,6 +74,9 @@ export interface RankingListProps {
    * may be sorted and limited). Rows are focusable only when provided.
    */
   onItemClick?: (item: RankingItem, index: number) => void;
+  /** Item used as a filter (C18): the others fade (`kc-dim`). `onSelectedIndexChange` gets the next value on click/Esc. */
+  selectedIndex?: number | null;
+  onSelectedIndexChange?: (index: number | null) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-ranking`). */
   /** Replaces the empty placeholder text (the box and role stay). */
   renderEmpty?: RenderEmpty;
@@ -120,6 +123,8 @@ export function RankingList({
   loading = false,
   emptyText,
   onItemClick,
+  selectedIndex = null,
+  onSelectedIndexChange,
   renderEmpty,
   className,
   style: styleProp,
@@ -139,11 +144,23 @@ export function RankingList({
     [items, formatter, limit, sort, targetLabel],
   );
 
-  const clickable = onItemClick !== undefined;
+  const clickable = onItemClick !== undefined || onSelectedIndexChange !== undefined;
+  const indexOf = (row: RankingRowView) =>
+    items.findIndex((item) => (item.id ?? item.label) === row.id);
+  const isDim = (row: RankingRowView) =>
+    selectedIndex !== null && selectedIndex !== undefined && selectedIndex !== indexOf(row);
+  const onRootKeyDown = (event: KeyboardEvent<HTMLOListElement>) => {
+    if (event.key !== 'Escape' || selectedIndex === null || selectedIndex === undefined) return;
+    event.preventDefault();
+    onSelectedIndexChange?.(null);
+  };
   const activate = (row: RankingRowView, event?: KeyboardEvent<HTMLLIElement>) => {
     event?.preventDefault();
     const index = items.findIndex((candidate) => (candidate.id ?? candidate.label) === row.id);
-    if (index >= 0) onItemClick?.(items[index], index);
+    if (index >= 0) {
+      onItemClick?.(items[index], index);
+      onSelectedIndexChange?.(selectedIndex === index ? null : index);
+    }
   };
   const onRowKeyDown = (row: RankingRowView, event: KeyboardEvent<HTMLLIElement>) => {
     if (event.key === 'Enter' || event.key === ' ') activate(row, event);
@@ -191,6 +208,7 @@ export function RankingList({
     content = rows.map((row) => {
       const classes = ['kc-ranking__item'];
       if (row.rank === 1) classes.push('kc-ranking__item--first');
+      if (isDim(row)) classes.push('kc-dim');
       if (clickable) classes.push('kc-ranking__item--clickable');
       return (
         <li
@@ -256,6 +274,7 @@ export function RankingList({
   return (
     <ol
       className={rootClass}
+      onKeyDown={onRootKeyDown}
       style={rootStyle}
       role={showList ? 'list' : undefined}
       aria-label={label || undefined}

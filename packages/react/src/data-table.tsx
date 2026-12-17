@@ -47,6 +47,14 @@ export interface DataTableSortChangeEvent {
   direction: 'asc' | 'desc' | null;
 }
 
+/** `onSelectionChange` payload (C18): the next selection, 0 or 1 row. */
+export interface DataTableSelectionChange {
+  key: string | null;
+  row: DataTableRow | null;
+  keys: string[];
+  rows: DataTableRow[];
+}
+
 export interface DataTableProps {
   /** Typed columns: `{ key, header, type?, currency?, currencyKey?, decimals?, total?, … }`. */
   columns?: readonly DataTableColumn[];
@@ -109,6 +117,13 @@ export interface DataTableProps {
   selectedKey?: string | number | null;
   /** Functional alternative to `selectedKey` (wins when both are given). */
   isRowSelected?: (row: DataTableRow, index: number) => boolean;
+  /** A click on the selected row drops the selection (C18). Esc always does. Default true. */
+  toggleable?: boolean;
+  /**
+   * The next selection after a click (or Esc), for the app to write back into `selectedKey`:
+   * `{ key, row }` (and `keys`/`rows` with 0 or 1 entries). Called after `onRowClick`.
+   */
+  onSelectionChange?: (change: DataTableSelectionChange) => void;
   /** Called after a header click with the new sort. */
   onSortChange?: (event: DataTableSortChangeEvent) => void;
   /** Called by the pager with the new page, 1-based. */
@@ -229,6 +244,8 @@ export function DataTable({
   onRowClick,
   selectedKey = null,
   isRowSelected,
+  toggleable = true,
+  onSelectionChange,
   onSortChange,
   onPageChange,
   searchable = false,
@@ -390,13 +407,29 @@ export function DataTable({
       : style;
   };
 
-  const clickable = onRowClick !== undefined;
+  const clickable = onRowClick !== undefined || onSelectionChange !== undefined;
   const columnOf = (key: string) => columns.find((c) => c.key === key);
+  const isSelected = (row: DataTableRowView) =>
+    isRowSelected
+      ? isRowSelected(row.row, row.index)
+      : selectedKey !== null && selectedKey !== undefined && String(selectedKey) === row.key;
+  const NONE: DataTableSelectionChange = { key: null, row: null, keys: [], rows: [] };
+  const hasSelection = () => model.rows.some(isSelected);
+  const onTableKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || !hasSelection()) return;
+    event.preventDefault();
+    onSelectionChange?.(NONE);
+  };
   const activate = (row: DataTableRowView, event?: SyntheticEvent<HTMLTableRowElement>) => {
     // A button or link inside a render prop keeps its own click; the row does not emit.
     if (event && fromInteractiveTemplate(event)) return;
     event?.preventDefault();
     onRowClick?.(row.row, row.index);
+    onSelectionChange?.(
+      toggleable && isSelected(row)
+        ? NONE
+        : { key: row.key, row: row.row, keys: [row.key], rows: [row.row] },
+    );
   };
   const onRowKeyDown = (row: DataTableRowView, event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.key === 'Enter' || event.key === ' ') activate(row, event);
@@ -431,7 +464,7 @@ export function DataTable({
     !!pageSize && (model.page.count > 1 || (!!model.search && model.search.matched > 0));
   const texts = config.texts;
   return (
-    <div className={rootClass} style={rootStyle}>
+    <div className={rootClass} style={rootStyle} onKeyDown={onTableKeyDown}>
       {(exportVisible || searchable || toolbar !== undefined) && (
         <div
           className={
@@ -571,11 +604,7 @@ export function DataTable({
               )
             ) : (
               model.rows.map((row) => {
-                const selected = isRowSelected
-                  ? isRowSelected(row.row, row.index)
-                  : selectedKey !== null &&
-                    selectedKey !== undefined &&
-                    String(selectedKey) === row.key;
+                const selected = isSelected(row);
                 const rowClass = ['kc-data-table__row'];
                 if (clickable) rowClass.push('kc-data-table__row--clickable');
                 if (selected) rowClass.push('kc-data-table__row--selected');
@@ -587,6 +616,7 @@ export function DataTable({
                     data-kc-part="row"
                     data-key={row.key}
                     aria-selected={selected ? true : undefined}
+                    aria-description={selected ? config.texts.selectedRow : undefined}
                     onClick={clickable ? (event) => activate(row, event) : undefined}
                     onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
                   >

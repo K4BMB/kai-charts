@@ -62,6 +62,8 @@ export interface RegionMapProps {
   color?: string;
   /** Region ids (or names) drawn with a strong outline. */
   highlight?: string | readonly string[];
+  /** With `highlight`, the other regions fade (`kc-dim`, `--kc-dim-opacity`) (C18). */
+  dimOthers?: boolean;
   /** Gradient min → max, the empty swatch and `filled/total`. */
   showLegend?: boolean;
   /** Short region names at their label points. */
@@ -158,6 +160,7 @@ export function RegionMap({
   markers = NO_MARKERS,
   color = seriesColor(0),
   highlight = NO_HIGHLIGHT,
+  dimOthers = false,
   showLegend = true,
   showLabels = false,
   showTable = false,
@@ -412,6 +415,8 @@ export function RegionMap({
               const classes = ['kc-map__region'];
               if (!region.hasData) classes.push('kc-map__region--empty');
               if (region.highlighted) classes.push('kc-map__region--highlighted');
+              if (dimOthers && highlightIds.length > 0 && !region.highlighted)
+                classes.push('kc-dim');
               if (regionsClickable) classes.push('kc-map__region--clickable');
               return (
                 <path

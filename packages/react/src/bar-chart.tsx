@@ -135,6 +135,13 @@ export interface BarChartProps {
   partialLabel?: string;
   /** Called on click, Enter or Space over a bar. */
   onBarClick?: (event: ChartPointEvent) => void;
+  /**
+   * Category used as a filter (C18): its bars stay normal, the others fade (`kc-dim`,
+   * `--kc-dim-opacity`). `null` = no filter. The component never changes it: it calls
+   * `onSelectedIndexChange` with the next value (click on the selected category → `null`; Esc → `null`).
+   */
+  selectedIndex?: number | null;
+  onSelectedIndexChange?: (index: number | null) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-bar-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
@@ -213,6 +220,8 @@ export function BarChart({
   partialFrom = null,
   partialLabel: partialLabelProp,
   onBarClick,
+  selectedIndex = null,
+  onSelectedIndexChange,
   tooltipTheme: tooltipThemeProp,
   tooltipShared = false,
   tooltipRows,
@@ -407,6 +416,14 @@ export function BarChart({
       category: bar.category,
       value: bar.value,
     });
+    onSelectedIndexChange?.(selectedIndex === bar.categoryIndex ? null : bar.categoryIndex);
+  };
+  const isDim = (categoryIndex: number) =>
+    selectedIndex !== null && selectedIndex !== undefined && selectedIndex !== categoryIndex;
+  const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || selectedIndex === null || selectedIndex === undefined) return;
+    event.preventDefault();
+    onSelectedIndexChange?.(null);
   };
   const onBarKeyDown = (bar: BarShape, event: KeyboardEvent<SVGPathElement>) => {
     if (event.key === 'Enter' || event.key === ' ') activate(bar, event);
@@ -525,7 +542,10 @@ export function BarChart({
               <path
                 key={bar.key}
                 data-kc-part="bar"
-                className={bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar'}
+                className={
+                  (bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar') +
+                  (isDim(bar.categoryIndex) ? ' kc-dim' : '')
+                }
                 d={bar.d}
                 style={barStyle(bar, gradientPrefix)}
                 data-series={bar.seriesIndex}
@@ -624,7 +644,12 @@ export function BarChart({
   }
 
   return (
-    <div ref={rootRef} className={rootClass} style={fontStyle(style, tickFontSize, valueFontSize)}>
+    <div
+      ref={rootRef}
+      className={rootClass}
+      style={fontStyle(style, tickFontSize, valueFontSize)}
+      onKeyDown={onRootKeyDown}
+    >
       {content}
     </div>
   );
