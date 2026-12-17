@@ -235,6 +235,7 @@ export const KC_PARTS = {
     'badge',
     'match',
     'cell-bar',
+    'progress',
     'empty',
     'no-results',
     'clear-search',

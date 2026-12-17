@@ -3,7 +3,8 @@ import { seriesColor } from './palette.js';
 import { toneColor, type Tone } from './tone.js';
 
 /** Kind of value a data-table column holds; decides formatting, alignment, sort and CSV. */
-export type DataTableColumnType = 'text' | 'number' | 'money' | 'percent' | 'date' | 'badge';
+export type DataTableColumnType =
+  'text' | 'number' | 'money' | 'percent' | 'date' | 'badge' | 'progress';
 export type DataTableAlign = 'left' | 'right' | 'center';
 /** One row: any object; cells are read through `column.key`. */
 export type DataTableRow = Record<string, unknown>;
@@ -50,6 +51,24 @@ export interface DataTableColumn {
   bar?: boolean | DataTableBar;
   /** Tone of the bar per row (the presenter decides the traffic light); wins over `bar`'s colors. */
   toneFor?: (value: number | null, row: DataTableRow) => Tone | undefined;
+  /**
+   * `progress` columns: a bar from 0 to `max` with the number at its right, an optional warning
+   * tick (`marker`) and a tone per row (`colorBy`). Sorting, totals and CSV use the number.
+   */
+  progress?: DataTableProgress;
+}
+
+/** Options of a `progress` column (`DataTableColumn.progress`). */
+export interface DataTableProgress {
+  /** Top of the scale: a number, or the row field holding it (`'quota'`). Default 100. */
+  max?: number | string;
+  /** Row field with the warning position as a percent of `max` (`'warnAt'` → 80): a tick. */
+  marker?: string;
+  /** Row field with the tone of the row (`success` / `warning` / `danger` / `info` / `neutral`). */
+  colorBy?: string;
+  /** Fixed tone or CSS color of the fill when the row has none. */
+  tone?: Tone;
+  color?: string;
 }
 
 /** Options of the bar under the number (`DataTableColumn.bar`). */
@@ -130,6 +149,8 @@ export interface DataTableCellView {
   title?: string;
   /** Bar under the number (`column.bar`). */
   bar?: DataTableCellBar;
+  /** `progress` columns: the bar with the number at its right. */
+  progress?: DataTableCellProgress;
   /** The text split around the search matches (`highlightMatches`, only cells with a match). */
   segments?: DataTableTextSegment[];
 }
@@ -142,6 +163,16 @@ export interface DataTableCellBar {
   color: string;
   /** No value or below zero: nothing is drawn, the cell keeps the height of the others. */
   hidden: boolean;
+}
+
+/** `progress` cell: fill ratio 0–1, the warning tick (0–1 or `null`), color and the number. */
+export interface DataTableCellProgress {
+  ratio: number;
+  marker: number | null;
+  color: string;
+  /** `80 de 100` for the aria label; the visible number is `cell.text`. */
+  ariaLabel: string;
+  max: number;
 }
 
 /** Piece of a cell text: matched by the search or not. */
@@ -192,9 +223,8 @@ export interface DataTableModel {
   search: DataTableSearchView | null;
 }
 
-const NUMERIC_TYPES = new Set<DataTableColumnType>(['number', 'money', 'percent']);
+const NUMERIC_TYPES = new Set<DataTableColumnType>(['number', 'money', 'percent', 'progress']);
 const EMPTY = '—';
-const TONES = new Set<string>(['success', 'warning', 'danger', 'info', 'neutral']);
 
 /** Badge color: a tone name through `toneColor`, any other string as-is, muted when unset. */
 function badgeColor(color: string | undefined): string {
@@ -268,6 +298,7 @@ export function buildDataTableModel(
           options.currencyLabels,
         );
         if (column.bar) cell.bar = cellBar(column, row[column.key], row, barMax.get(column.key));
+        if (column.type === 'progress') cell.progress = cellProgress(column, row[column.key], row);
         if (highlight && keys.includes(column.key)) {
           const segments = highlightTerms(cell.text, terms);
           if (segments.some((s) => s.match)) cell.segments = segments;
@@ -333,6 +364,7 @@ export function formatDataTableCell(
   }
   switch (type) {
     case 'number':
+    case 'progress':
       cell.text = withoutNegativeZero(
         numberFormat(locale, column.decimals ?? 0).format(numeric!),
         numeric!,
@@ -702,6 +734,34 @@ function cellBar(
   return { ratio: Math.round(ratio * 10000) / 10000, color, hidden: false };
 }
 
+const TONES = new Set<string>(['success', 'warning', 'danger', 'info', 'neutral']);
+
+/** `progress` cell: ratio against `max` (a number or a row field), the warning tick and the tone. */
+function cellProgress(
+  column: DataTableColumn,
+  value: unknown,
+  row: DataTableRow,
+): DataTableCellProgress {
+  const o = column.progress ?? {};
+  const n = numberOf(value);
+  const rawMax = typeof o.max === 'string' ? numberOf(row[o.max]) : (o.max ?? 100);
+  const max = rawMax !== null && rawMax > 0 ? rawMax : 100;
+  const rowTone = o.colorBy ? String(row[o.colorBy] ?? '') : '';
+  const color = TONES.has(rowTone)
+    ? toneColor(rowTone as Tone)
+    : (o.color ?? (o.tone ? toneColor(o.tone) : seriesColor(0)));
+  const markerRaw = o.marker ? numberOf(row[o.marker]) : null;
+  const marker = markerRaw === null ? null : Math.max(0, Math.min(1, markerRaw / 100));
+  const ratio = n === null || n < 0 ? 0 : Math.min(1, n / max);
+  return {
+    ratio: Math.round(ratio * 10000) / 10000,
+    marker,
+    color,
+    ariaLabel: `${n ?? 0} de ${max}`,
+    max,
+  };
+}
+
 /** How many columns stay fixed: `stickyColumns` clamped to `0…columnCount`. */
 export function resolveStickyColumns(
   stickyColumns: number | null | undefined,
@@ -734,7 +794,8 @@ function buildTotals(
   if (totals === null || rows.length === 0) return null;
   const totalled = (column: DataTableColumn) =>
     totals === 'auto'
-      ? column.total === true && (column.type === 'money' || column.type === 'number')
+      ? column.total === true &&
+        (column.type === 'money' || column.type === 'number' || column.type === 'progress')
       : Object.prototype.hasOwnProperty.call(totals, column.key);
   if (!columns.some(totalled)) return null;
   const { locale } = options;

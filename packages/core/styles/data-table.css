@@ -308,6 +308,57 @@
   );
 }
 
+/* Selected row (0.22): a tinted background and a left mark that also reads in dark mode. */
+.kc-data-table__row--selected > td {
+  background: var(--kc-table-selected-bg, color-mix(in srgb, var(--kc-color-1, #4f46e5) 12%, transparent));
+}
+
+.kc-data-table__row--selected > td:first-child {
+  box-shadow: inset 3px 0 0 var(--kc-table-selected-mark, var(--kc-color-1, #4f46e5));
+}
+
+/* Progress columns (0.22): a bar from 0 to max, an optional warning tick and the number at its right. */
+.kc-data-table__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: var(--kc-progress-min-width, 7rem);
+}
+
+.kc-data-table__progress-track {
+  position: relative;
+  flex: 1;
+  height: var(--kc-progress-height, 6px);
+  border-radius: var(--kc-progress-radius, 3px);
+  background: var(--kc-track, color-mix(in srgb, currentColor 10%, transparent));
+  overflow: visible;
+}
+
+.kc-data-table__progress-fill {
+  display: block;
+  height: 100%;
+  min-width: 1px;
+  border-radius: inherit;
+  background: var(--kc-progress-color, var(--kc-color-1, #4f46e5));
+}
+
+.kc-data-table__progress-marker {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: calc(100% + 6px);
+  margin-left: -1px;
+  background: var(--kc-progress-marker, var(--kc-text, currentColor));
+}
+
+.kc-data-table__progress-text {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+  text-align: right;
+}
+
 /* Table customisation (0.18): header case and size, cell size, zebra rows and bold numbers. */
 .kc-data-table--header-normal .kc-data-table__table thead th {
   text-transform: none;

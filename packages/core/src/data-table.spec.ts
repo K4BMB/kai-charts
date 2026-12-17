@@ -197,3 +197,47 @@ describe('dataTableCsv', () => {
     expect(csv).toBe('"A, B"\r\n"Dijo ""hola"""\r\n');
   });
 });
+
+describe('progress columns (Fleto §11)', () => {
+  const columns = [
+    { key: 'unit', header: 'Unidad' },
+    {
+      key: 'used',
+      header: 'Consumo',
+      type: 'progress' as const,
+      progress: { max: 'quota', marker: 'warnAt', colorBy: 'state' },
+      total: true,
+    },
+  ];
+  const rows = [
+    { unit: 'A', used: 80, quota: 100, warnAt: 80, state: 'warning' },
+    { unit: 'B', used: 150, quota: 120, warnAt: 80, state: 'danger' },
+    { unit: 'C', used: null, quota: 100, warnAt: 80, state: 'success' },
+    { unit: 'D', used: 30, quota: 0, warnAt: 50 },
+  ];
+
+  it('ratio against the row max, warning tick, tone per row; number formatted and sortable', () => {
+    const m = buildDataTableModel(columns, rows, { locale: 'es-VE' });
+    const p = (i: number) => m.rows[i].cells[1].progress!;
+    expect(p(0)).toMatchObject({ ratio: 0.8, marker: 0.8, max: 100, ariaLabel: '80 de 100' });
+    expect(p(0).color).toContain('--kc-warning');
+    expect(p(1)).toMatchObject({ ratio: 1, max: 120 });
+    expect(p(1).color).toContain('--kc-danger');
+    expect(p(2)).toMatchObject({ ratio: 0, ariaLabel: '0 de 100' });
+    expect(m.rows[2].cells[1].text).toBe('—');
+    // Invalid max falls back to 100; no tone → first palette color.
+    expect(p(3)).toMatchObject({ ratio: 0.3, max: 100, marker: 0.5 });
+    expect(m.rows[0].cells[1].text).toBe('80');
+    const sorted = buildDataTableModel(columns, rows, {
+      locale: 'es-VE',
+      sort: { key: 'used', direction: 'desc' },
+    });
+    expect(sorted.rows.map((r) => r.cells[0].text)).toEqual(['B', 'A', 'D', 'C']);
+    expect(m.totals?.[1].text).toBe('260');
+  });
+
+  it('the CSV exports the number', () => {
+    const csv = dataTableCsv(columns, rows, null, 'es-VE');
+    expect(csv.split(/\r?\n/)[1]).toBe('A,80');
+  });
+});

@@ -280,6 +280,8 @@ export {
   type DataTableSort,
   type DataTableSortDirection,
   type DataTableTextSegment,
+  type DataTableProgress,
+  type DataTableCellProgress,
 } from './data-table.js';
 export {
   WATERFALL_COLORS,
