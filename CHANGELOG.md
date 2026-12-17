@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.23 (for apps that skip several minors)
+## Migration 0.12 → 0.24 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,33 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.23.0          # React
-pnpm add kai-charts@^0.23.0 kai-charts-core@^0.23.0   # Angular
+pnpm add kai-charts-react@^0.24.0          # React
+pnpm add kai-charts@^0.24.0 kai-charts-core@^0.24.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.24.0] - 2026-12-17
+
+### Added
+
+- **Selection that can be dropped** (`kc-data-table` / `DataTable`, C18): a click on the selected
+  row drops it (`toggleable`, default true), Esc drops it, Enter/Space on a focused row select it.
+  New `selectionChange` / `onSelectionChange` with the next selection `{ key, row, keys, rows }`
+  (0 or 1 entries): the app writes `key` back into `selectedKey`. The selected row carries
+  `aria-description="Fila elegida"` (`KcTexts.selectedRow`; `clearSelection` is also available).
+- **Charts as filters**: `selectedIndex: number | null` on `kc-bar-chart` (category),
+  `kc-ranking-list` (item, input order) and `kc-ring-chart` (ring, arcs and legend). The selected
+  one stays normal and the others take `kc-dim` (`--kc-dim-opacity`, 0.35). The component never
+  changes the value: `selectedIndexChange` / `onSelectedIndexChange` sends the next one (a second
+  click on the selected → `null`; Esc → `null`).
+- **Maps**: `dimOthers` fades the regions that are not in `highlight` with the same token.
+
+### Breaking
+
+- None.
 
 ## [0.23.0] - 2026-12-17
 

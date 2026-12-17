@@ -2907,3 +2907,18 @@ columns`.
 - Verified with Chrome at 1280/1366/1920/390: header, value and notes centred at 0 px; rows of
   three cards with `reserveSlots` aligned at 0 px; no ellipsis; «36 de 38» bar 94.7 %, over the
   top 100 %; last dot round; no horizontal overflow. Script: `scratch/web-tools/check-c19.mjs`.
+
+## Selection and cross filter (v0.24, C18)
+
+- `kc-data-table` / `DataTable`: `selectedKey` + `toggleable` (true) + `selectionChange`
+  (`{ key, row, keys, rows }`). The component owns no state: on click it emits the next selection
+  (the same row again → `key: null`); Esc anywhere inside emits `null` when something is selected.
+  The selected `tr` carries `aria-selected="true"` and `aria-description` = `texts.selectedRow`.
+- `kc-bar-chart`, `kc-ranking-list`, `kc-ring-chart`: `selectedIndex: number | null` (category /
+  input item index / ring index) and `selectedIndexChange` with the next value (toggle on the
+  selected one, `null` on Esc). The other items get `.kc-dim { opacity: var(--kc-dim-opacity, 0.35) }`
+  (bars, ranking rows, arcs and legend items). Click outputs (`barClick`, `itemClick`, `ringClick`)
+  keep firing first.
+- Maps: `dimOthers` + `highlight` → regions not highlighted get `kc-dim`.
+- Texts: `selectedRow` («Fila elegida»), `clearSelection` («Quitar selección»).
+- Tests: `selection.spec` in Angular and React.
