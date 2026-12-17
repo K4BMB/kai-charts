@@ -196,6 +196,7 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'page-button',
     'page-info',
     'pager',
+    'progress',
     'row',
     'scroll',
     'search',
@@ -239,6 +240,7 @@ class Data {
     { key: 'name', header: 'Oficina' },
     { key: 'state', header: 'Estado', type: 'badge' as const, badgeColors: { Activa: 'success' } },
     { key: 'n', header: 'Cantidad', type: 'number' as const, total: true, bar: true },
+    { key: 'n', header: 'Avance', type: 'progress' as const, progress: { max: 12 } },
   ];
   dtRows = Array.from({ length: 12 }, (_, i) => ({
     id: i,

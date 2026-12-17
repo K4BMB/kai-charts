@@ -122,6 +122,8 @@
         @for (row of m.rows; track row.key) {
           <tr
             class="kc-data-table__row kc-data-table__row--clickable"
+            [class.kc-data-table__row--selected]="isSelected(row)"
+            [attr.aria-selected]="isSelected(row) ? true : null"
             tabindex="0"
             data-kc-part="row"
             [attr.data-key]="row.key"
@@ -154,6 +156,30 @@
                       }
                     "
                   />
+                } @else if (cell.progress; as progress) {
+                  <span
+                    class="kc-data-table__progress"
+                    data-kc-part="progress"
+                    role="img"
+                    [attr.aria-label]="progress.ariaLabel"
+                  >
+                    <span
+                      class="kc-data-table__progress-track"
+                      [style.--kc-progress-color]="progress.color"
+                    >
+                      <span
+                        class="kc-data-table__progress-fill"
+                        [style.width.%]="progress.ratio * 100"
+                      ></span>
+                      @if (progress.marker !== null) {
+                        <i
+                          class="kc-data-table__progress-marker"
+                          [style.left.%]="progress.marker * 100"
+                        ></i>
+                      }
+                    </span>
+                    <span class="kc-data-table__progress-text">{{ cell.text }}</span>
+                  </span>
                 } @else if (cell.badgeColor) {
                   <span
                     class="kc-data-table__badge"

@@ -193,6 +193,22 @@ export class KcDataTable {
 
   /** Click, Enter or Space over a row: the original row and its index in `rows`. */
   readonly rowClick = output<ItemClickEvent<DataTableRow>>();
+  /**
+   * Key (`rowKey` field) of the selected row: `aria-selected`, `kc-data-table__row--selected` and
+   * `--kc-table-selected-bg`. By key, so it survives sorting, paging and search. `null` = none.
+   */
+  readonly selectedKey = input<string | number | null | undefined>(null);
+  /** Functional alternative to `selectedKey` (wins when both are given). */
+  readonly isRowSelected = input<((row: DataTableRow, index: number) => boolean) | undefined>(
+    undefined,
+  );
+
+  protected isSelected(row: DataTableRowView): boolean {
+    const fn = this.isRowSelected();
+    if (fn) return fn(row.row, row.index);
+    const key = this.selectedKey();
+    return key !== null && key !== undefined && String(key) === row.key;
+  }
   /** The new sort after a header click. */
   readonly sortChange = output<DataTableSortChangeEvent>();
   /** The new page, 1-based. */
