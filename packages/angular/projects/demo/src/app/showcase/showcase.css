@@ -300,3 +300,32 @@ code {
   margin: 0 0 8px;
   font-size: 0.9rem;
 }
+
+/* C19: six stacked KPI cards, three per row (one on a phone); the dark copy sets the tokens. */
+.card--wide {
+  grid-column: 1 / -1;
+}
+
+.stacked-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stacked-kpis--dark {
+  padding: 12px;
+  border-radius: 12px;
+  background: #0f172a;
+  --kc-surface: #1e293b;
+  --kc-text: #e2e8f0;
+  --kc-muted: #94a3b8;
+  --kc-border: #334155;
+  --kc-track: #334155;
+}
+
+@media (max-width: 720px) {
+  .stacked-kpis {
+    grid-template-columns: 1fr;
+  }
+}

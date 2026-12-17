@@ -113,9 +113,9 @@ describe('Showcase', () => {
     const { everyPage } = await openShowcase();
     const compiled = await everyPage();
     expect(cardTitles(compiled)).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
-    expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(11);
-    expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(23);
+    expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(21);
+    expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(13);
     expect(compiled.querySelectorAll('kc-kpi-card.kc-kpi--compact.kc-kpi--truncate')).toHaveLength(
       3,
     );
@@ -401,7 +401,7 @@ describe('Showcase', () => {
     loading.click();
     await harness.fixture.whenStable();
     compiled = await everyPage();
-    expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(11);
+    expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(23);
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(3);
@@ -478,7 +478,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the sixty cards over the pages without dropping or repeating one', async () => {
+  it('spreads the sixty-one cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -488,8 +488,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(60);
-    expect(new Set(seen).size).toBe(60);
+    expect(seen).toHaveLength(61);
+    expect(new Set(seen).size).toBe(61);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);
@@ -514,7 +514,7 @@ describe('Vitrina pages', () => {
     expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
     expect(text(pager().querySelector('.pager__position'))).toBe('1 de 12');
     expect(pager().querySelector('.pager__prev')).toBeNull();
-    expect(text(compiled.querySelector('nav.pages [aria-current="page"]'))).toBe('Indicadores 3');
+    expect(text(compiled.querySelector('nav.pages [aria-current="page"]'))).toBe('Indicadores 4');
 
     await go('/vitrina/mapas');
     expect(text(pager().querySelector('.pager__position'))).toBe('2 de 12');
@@ -868,5 +868,32 @@ describe('Playground', () => {
       'kc-gauge--no-data',
     );
     expect(compiled.querySelector('.panel pre code')?.textContent).toContain('[value]="null"');
+  });
+});
+
+describe('stacked KPI cards (C19)', () => {
+  it('six cards twice (light and dark), header before value, slots on the cards without spark or bar', async () => {
+    const { compiled } = await openShowcase();
+    const cards = compiled.querySelectorAll<HTMLElement>('.stacked-kpis kc-kpi-card');
+    expect(cards).toHaveLength(12);
+    expect(compiled.querySelectorAll('.stacked-kpis--dark kc-kpi-card')).toHaveLength(6);
+    for (const card of Array.from(cards)) {
+      expect(card.classList.contains('kc-kpi--stacked')).toBe(true);
+      expect(card.getAttribute('role')).toBe('group');
+      const parts = Array.from(card.querySelectorAll('[data-kc-part]')).map((e) =>
+        e.getAttribute('data-kc-part'),
+      );
+      expect(parts.slice(0, 4)).toEqual(['header', 'icon', 'label', 'value']);
+      expect(card.querySelector('.kc-kpi__spark, .kc-kpi__slot--spark')).not.toBeNull();
+      expect(card.querySelector('.kc-kpi__target, .kc-kpi__slot--target')).not.toBeNull();
+    }
+    const stations = cards[1];
+    expect(stations.querySelector('.kc-kpi__value')!.textContent).toBe('36 de 38');
+    expect(stations.querySelector<HTMLElement>('.kc-kpi__target-bar')!.style.width).toBe(
+      '94.73684210526315%',
+    );
+    expect(compiled.querySelectorAll('.stacked-kpis .kc-kpi__spark-area').length).toBeGreaterThan(
+      0,
+    );
   });
 });

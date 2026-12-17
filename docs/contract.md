@@ -2885,3 +2885,25 @@ Tests (demo specs):
 - Tests: `data-table-selection.spec` in Angular and React (mark by key, aria, kept after sort and
   page change, `isRowSelected` precedence; progress ratio/marker/tone/text) and core `progress
 columns`.
+
+## KPI card: stacked layout (v0.23, C19)
+
+| Input                        | Default                                | Meaning                                                                            |
+| ---------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| `layout`                     | `'side'`                               | `'stacked'`: header (icon + title), value, spark, bar, notes, one under the other. |
+| `align`                      | `center` in stacked, `start` otherwise | Alignment of the block (`--kc-kpi-align`).                                         |
+| `sparkArea`                  | `false`                                | Shaded area under the mini trend, one `path.kc-kpi__spark-area` per run.           |
+| `sparkWidth` / `sparkHeight` | 200×32 stacked, 100×28 side            | Drawing size (viewBox); `preserveAspectRatio="xMidYMid meet"`.                     |
+| `targetValue`                | —                                      | Number for the bar when `value` is a text.                                         |
+| `metaSeparator`              | `·`                                    | Between the target text and `subtext` in stacked.                                  |
+| `reserveSlots`               | `false`                                | Empty `div.kc-kpi__slot--spark` / `--target` when the card has no spark / bar.     |
+
+- DOM in stacked: `div.kc-kpi__header[data-kc-part=header]` > `.kc-kpi__icon?` + `.kc-kpi__label`;
+  then `.kc-kpi__body` > value, spark | slot, target (track only) | slot, meta (`kc-trend-chip?` +
+  `span.kc-kpi__subtext` = «96% de la meta · Meta al corte: 963»). In `side` the header div is
+  present with `kc-kpi__header--side` (`display: contents`) and no `data-kc-part`, so the DOM of
+  the side layout keeps its parts in the same order as before.
+- Host: `role="group"`, `aria-label` = title or the summary with target/trend.
+- Verified with Chrome at 1280/1366/1920/390: header, value and notes centred at 0 px; rows of
+  three cards with `reserveSlots` aligned at 0 px; no ellipsis; «36 de 38» bar 94.7 %, over the
+  top 100 %; last dot round; no horizontal overflow. Script: `scratch/web-tools/check-c19.mjs`.

@@ -120,6 +120,7 @@ import {
   WEEKDAY_DATES,
   WEEKDAYS_2W,
   kmByPeriod,
+  STACKED_KPIS,
 } from './sample-data';
 import { SHOWCASE_PAGES, type ShowcasePageId } from './showcase-pages';
 import './showcase.css';
@@ -500,6 +501,45 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                       variant="card"
                     />
                   </div>
+                </section>
+                <section className="card card--wide">
+                  <h2>Indicadores apilados y centrados (C19)</h2>
+                  <p className="hint">
+                    <code>layout="stacked"</code>: ícono junto al título y, centrados, el número, la
+                    minitendencia con área (<code>sparkArea</code>), la barra hasta el tope y las
+                    notas en una línea. <code>reserveSlots</code> guarda el lugar de la línea y de
+                    la barra para que las seis tarjetas queden parejas; <code>targetValue</code>{' '}
+                    mueve la barra de «36 de 38». Abajo, lo mismo en tema oscuro.
+                  </p>
+                  {(['light', 'dark'] as const).map((theme) => (
+                    <div
+                      key={theme}
+                      className={
+                        theme === 'dark' ? 'stacked-kpis stacked-kpis--dark' : 'stacked-kpis'
+                      }
+                    >
+                      {STACKED_KPIS.map((k) => (
+                        <KpiCard
+                          key={k.label}
+                          layout="stacked"
+                          variant="card"
+                          sparkArea
+                          reserveSlots
+                          label={k.label}
+                          value={k.value}
+                          targetValue={k.targetValue}
+                          target={k.target}
+                          spark={k.spark}
+                          sparkPartialLast={k.sparkPartialLast ?? false}
+                          trend={k.trend}
+                          subtext={k.subtext}
+                          color={k.color}
+                          loading={loading}
+                          icon={<KpiIcon name={k.icon} />}
+                        />
+                      ))}
+                    </div>
+                  ))}
                 </section>
                 <section className="card">
                   <h2>Indicador compacto</h2>

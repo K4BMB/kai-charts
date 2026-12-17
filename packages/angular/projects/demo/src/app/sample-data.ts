@@ -1240,3 +1240,67 @@ export const WEEKDAY_DATES = [
 export const WEEKDAY_PROCEDURES: ChartSeries[] = [
   { name: 'Trámites creados', data: [112, 128, 121, 135, 98, 117, 131, 126, 140, 104] },
 ];
+
+/** C19: the six Monitoreo cards of Central, `layout="stacked"` (with/without spark, with/without bar, text value). */
+export interface StackedKpiSample {
+  label: string;
+  icon: KpiIcon;
+  value: number | string;
+  targetValue?: number;
+  target?: number;
+  spark?: (number | null)[];
+  sparkPartialLast?: boolean;
+  trend?: number;
+  subtext?: string;
+  color?: string;
+}
+
+export const STACKED_KPIS: StackedKpiSample[] = [
+  {
+    label: 'Trámites',
+    icon: 'file',
+    value: 928,
+    target: 963,
+    spark: [610, 702, 688, null, 804, 871, 928],
+    sparkPartialLast: true,
+    trend: 0.04,
+    subtext: 'Meta al corte: 963',
+  },
+  {
+    label: 'Estaciones activas',
+    icon: 'users',
+    value: '36 de 38',
+    targetValue: 36,
+    target: 38,
+    subtext: 'Dos sin lector',
+    color: '#0f766e',
+  },
+  {
+    label: 'Ciudadanos atendidos',
+    icon: 'user-plus',
+    value: 1412,
+    spark: [900, 1010, 1180, 1220, 1305, 1370, 1412],
+    trend: 0.03,
+    subtext: 'Hoy, en proporción a las horas',
+    color: '#7c3aed',
+  },
+  {
+    label: 'Cédulas entregadas',
+    icon: 'card',
+    value: 1046,
+    target: 1000,
+    trend: 0.09,
+    subtext: 'Meta del día: 1.000',
+    color: '#b45309',
+  },
+  {
+    label: 'Incidencias abiertas',
+    icon: 'alert',
+    value: 3,
+    spark: [1, 2, 2, 4, 3, 3, 3],
+    trend: 0,
+    subtext: 'Una con más de 2 h',
+    color: '#dc2626',
+  },
+  { label: 'Jornadas en curso', icon: 'calendar', value: 12, subtext: 'De 14 programadas' },
+];

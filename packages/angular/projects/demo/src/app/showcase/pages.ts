@@ -8,7 +8,12 @@ export const SHOWCASE_PAGES = [
     id: 'indicadores',
     title: 'Indicadores',
     components: ['kc-kpi-card'],
-    cards: ['Indicadores', 'Indicador con tendencia y meta', 'Indicador compacto'],
+    cards: [
+      'Indicadores',
+      'Indicador con tendencia y meta',
+      'Indicadores apilados y centrados (C19)',
+      'Indicador compacto',
+    ],
   },
   {
     id: 'mapas',

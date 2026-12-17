@@ -138,6 +138,7 @@ import {
   WEEKDAY_DATES,
   WEEKDAY_PROCEDURES,
   kmByPeriod,
+  STACKED_KPIS,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
@@ -233,6 +234,7 @@ export class Showcase {
   protected readonly gaugeBands = GAUGE_BANDS;
   protected readonly gaugeTarget = GAUGE_TARGET;
   protected readonly compactKpis = KPIS.slice(0, 3);
+  protected readonly stackedKpis = STACKED_KPIS;
   protected readonly densityTop = DENSITY.slice(0, 3);
   protected readonly calendarKinds = CALENDAR_KINDS;
   protected readonly calendarEvents = CALENDAR_EVENTS;

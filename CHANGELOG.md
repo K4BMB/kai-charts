@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.22 (for apps that skip several minors)
+## Migration 0.12 → 0.23 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,41 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.22.0          # React
-pnpm add kai-charts@^0.22.0 kai-charts-core@^0.22.0   # Angular
+pnpm add kai-charts-react@^0.23.0          # React
+pnpm add kai-charts@^0.23.0 kai-charts-core@^0.23.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.23.0] - 2026-12-17
+
+### Added
+
+- **KPI card `layout="stacked"`** (`kc-kpi-card` / `KpiCard`, C19): icon and title together
+  (`data-kc-part="header"`), then value, mini trend, bar and notes, aligned with
+  `align: 'start' | 'center'` (center by default); nothing truncates (title and notes wrap,
+  `text-wrap: balance`). `layout="side"` (default) is unchanged.
+- **`sparkArea`**: a shaded area under the mini trend, one shape per run of values (`null`
+  cuts line and area), opacity `--kc-kpi-spark-area-opacity` (0.22). Core: `SparklineLayout.areas`.
+- **`targetValue`**: the number behind a text `value` («36 de 38» → 36) for the bar against
+  `target`; the bar stops at 100 % and the text turns into «+8% sobre la meta».
+- **`reserveSlots`**: keeps the place of the mini trend and of the bar on cards without them
+  (`data-kc-part="slot"`, no empty track), so numbers, lines, bars and notes line up in a row.
+- **`metaSeparator`** (default « · »): in `stacked` the target text and `subtext` go on one line.
+- `sparkWidth` / `sparkHeight` inputs; the svg uses `preserveAspectRatio="xMidYMid meet"`, so
+  the dot stays round at any width. New tokens: `--kc-kpi-label-weight`, `--kc-kpi-value-weight`,
+  `--kc-kpi-meta-line-height`, `--kc-kpi-stack-gap`, `--kc-kpi-header-gap`, `--kc-kpi-spark-stroke`,
+  `--kc-kpi-spark-dot-radius`, `--kc-kpi-target-over-color`, `--kc-kpi-target-width`; in `stacked`
+  the defaults are icon 36/18, label 15/600, value 30/700, meta 12/1.375, spark 200×32, bar 200.
+- The host carries `role="group"` and `aria-label` = the title (the summary «Trámites: 928; 96%
+  de la meta; tendencia en alza» stays when `spark`/`target` are given).
+- Showcase: «Indicadores apilados y centrados (C19)» — the six Monitoreo cards in light and dark.
+
+### Breaking
+
+- None. (`aria-label` is now set on every KPI card — before, only with `spark`/`target`.)
 
 ## [0.22.0] - 2026-12-16
 

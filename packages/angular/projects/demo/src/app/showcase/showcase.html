@@ -89,6 +89,40 @@
                 />
               </div>
             </section>
+            <section class="card card--wide">
+              <h2>Indicadores apilados y centrados (C19)</h2>
+              <p class="hint">
+                <code>layout="stacked"</code>: ícono junto al título y, centrados, el número, la
+                minitendencia con área (<code>sparkArea</code>), la barra hasta el tope y las notas
+                en una línea. <code>reserveSlots</code> guarda el lugar de la línea y de la barra
+                para que las seis tarjetas queden parejas; <code>targetValue</code> mueve la barra
+                de «36 de 38». Abajo, lo mismo en tema oscuro.
+              </p>
+              @for (theme of ['light', 'dark']; track theme) {
+                <div class="stacked-kpis" [class.stacked-kpis--dark]="theme === 'dark'">
+                  @for (k of stackedKpis; track k.label) {
+                    <kc-kpi-card
+                      layout="stacked"
+                      variant="card"
+                      sparkArea
+                      reserveSlots
+                      [label]="k.label"
+                      [value]="k.value"
+                      [targetValue]="k.targetValue"
+                      [target]="k.target"
+                      [spark]="k.spark"
+                      [sparkPartialLast]="k.sparkPartialLast ?? false"
+                      [trend]="k.trend"
+                      [subtext]="k.subtext"
+                      [color]="k.color"
+                      [loading]="loading()"
+                    >
+                      <app-kpi-icon kcIcon [name]="k.icon" />
+                    </kc-kpi-card>
+                  }
+                </div>
+              }
+            </section>
             <section class="card">
               <h2>Indicador compacto</h2>
               <p class="hint">
