@@ -26,6 +26,10 @@ export interface KcTexts {
   targetLabel: string;
   /** KPI: after the percentage of the goal (`90% de la meta`). */
   ofTarget: string;
+  /** Data table: read by screen readers on the selected row (C18). */
+  selectedRow: string;
+  /** Data table / charts: the action that drops the selection (Esc, second click). */
+  clearSelection: string;
   /** KPI: after the excess over the goal (`+8% sobre la meta`). */
   overTarget: string;
   /** KPI accessible name: the trend in words. */
@@ -147,6 +151,8 @@ export const KC_TEXTS: KcTexts = {
   partialRowName: 'Estado',
   targetLabel: 'Meta',
   ofTarget: 'de la meta',
+  selectedRow: 'Fila elegida',
+  clearSelection: 'Quitar selección',
   overTarget: 'sobre la meta',
   trendUp: 'tendencia en alza',
   trendDown: 'tendencia a la baja',

@@ -133,3 +133,9 @@
     transition: none;
   }
 }
+
+/* C18: when a `selectedIndex` is set, the other items fade (`--kc-dim-opacity`), like a cross filter. */
+.kc-dim {
+  opacity: var(--kc-dim-opacity, 0.35);
+  transition: opacity 0.15s ease;
+}
