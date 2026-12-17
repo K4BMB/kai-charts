@@ -259,6 +259,26 @@ export class Showcase {
   protected readonly officeColumns = OFFICE_COLUMNS;
   protected readonly officeRows = OFFICE_ROWS;
   protected readonly officeSearchColumns = OFFICE_SEARCH_COLUMNS;
+  /** C18: the office chosen in the table; the bar chart dims the others. */
+  protected readonly selectedOffice = signal<string | null>(null);
+  protected readonly officeBars = {
+    categories: OFFICE_ROWS.map((r) =>
+      String(r['oficina']).replace(/^(Unidad de |Oficina |Registro Civil )/, ''),
+    ),
+    series: [{ name: 'Recibidas', data: OFFICE_ROWS.map((r) => Number(r['recibidas'])) }],
+  };
+  protected readonly selectedOfficeIndex = computed(() => {
+    const key = this.selectedOffice();
+    const i = OFFICE_ROWS.findIndex((r) => r['id'] === key);
+    return i >= 0 ? i : null;
+  });
+  protected readonly selectedOfficeLabel = computed(() => {
+    const i = this.selectedOfficeIndex();
+    return i === null ? '' : this.officeBars.categories[i];
+  });
+  protected selectOfficeByIndex(index: number | null): void {
+    this.selectedOffice.set(index === null ? null : String(OFFICE_ROWS[index]['id']));
+  }
   /** What the app received from the export button (`exportMode="event"`). */
   protected readonly exportSummary = signal('ninguna todavía');
   protected readonly balanceSteps = BALANCE_STEPS;

@@ -128,7 +128,7 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(19);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(20);
     // «Tu estilo»: one gradient for the 28 px columns, one gradient list.
     expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(2);
@@ -215,12 +215,12 @@ describe('Showcase', () => {
     expect(endLabels(compiled)).toHaveLength(12);
     expect(compiled.querySelectorAll('.kc-waterfall__bar--zero')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart')).toHaveLength(4);
-    expect(compiled.querySelectorAll('kc-data-table.kc-data-table--wrap')).toHaveLength(6);
+    expect(compiled.querySelectorAll('kc-data-table.kc-data-table--wrap')).toHaveLength(7);
     // + the search card (5 rows and its totals cell) and the brand card of «Temas» (4 + 1).
-    expect(compiled.querySelectorAll('td.kc-data-table__cell--wrap')).toHaveLength(55);
+    expect(compiled.querySelectorAll('td.kc-data-table__cell--wrap')).toHaveLength(60);
     // Search card (0.17): one box; bars under «Avance» in its 5 rows and the 4 of «Temas».
     expect(compiled.querySelectorAll('input.kc-data-table__search')).toHaveLength(1);
-    expect(compiled.querySelectorAll('[data-kc-part="cell-bar"]')).toHaveLength(9);
+    expect(compiled.querySelectorAll('[data-kc-part="cell-bar"]')).toHaveLength(13);
     // 0.16: both office tables fix their first column (header, rows and totals).
     expect(compiled.querySelectorAll('.kc-data-table--sticky-columns')).toHaveLength(3);
     expect(compiled.querySelectorAll('[data-kc-part~="sticky-cell"]')).toHaveLength(36);
@@ -389,7 +389,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(4);
-    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(8);
+    expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(3);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
@@ -412,7 +412,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(4);
-    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(8);
+    expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(3);
   });
 
@@ -478,7 +478,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the sixty-one cards over the pages without dropping or repeating one', async () => {
+  it('spreads the sixty-two cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -488,8 +488,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(61);
-    expect(new Set(seen).size).toBe(61);
+    expect(seen).toHaveLength(62);
+    expect(new Set(seen).size).toBe(62);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);

@@ -165,6 +165,13 @@ const CALENDAR_DAY = '2026-10-09';
 const TABLE_SORT: SortChangeEvent = { key: 'procedures', direction: 'desc' };
 
 /** Adds the next state of the arrival sequence; returns the same array when complete. */
+const OFFICE_BARS = {
+  categories: OFFICE_ROWS.map((r) =>
+    String(r.oficina).replace(/^(Unidad de |Oficina |Registro Civil )/, ''),
+  ),
+  series: [{ name: 'Recibidas', data: OFFICE_ROWS.map((r) => Number(r.recibidas)) }],
+};
+
 function nextArrival(current: MapDatum[]): MapDatum[] {
   const next = ARRIVAL_SEQUENCE[current.length];
   return next ? [...current, next] : current;
@@ -278,6 +285,12 @@ const seriesShare = new Map<string, string>(
 
 export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
+  // C18: the office chosen in the table; the bar chart dims the others.
+  const [selectedOffice, setSelectedOffice] = useState<string | null>(null);
+  const selectedOfficeIndex = useMemo(() => {
+    const i = OFFICE_ROWS.findIndex((r) => r.id === selectedOffice);
+    return i >= 0 ? i : null;
+  }, [selectedOffice]);
   /** Trips outside the band, from `onOutsideChange`. */
   const [outsideTrips, setOutsideTrips] = useState<string[]>([]);
   /** What the last click on the catalog map returned in `datum`. */
@@ -1748,6 +1761,51 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     loading={loading}
                     caption="Oficinas"
                   />
+                </section>
+                <section className="card">
+                  <h2>Elegir una oficina y quitarla (C18)</h2>
+                  <p className="hint">
+                    Un clic marca la fila (<code>selectedKey</code>); el mismo clic la suelta, Esc
+                    también. La tabla llama <code>onSelectionChange</code> y la app decide: aquí la
+                    barra de la oficina elegida se queda normal y las demás se atenúan (
+                    <code>selectedIndex</code>). La ficha de abajo es de la app.
+                  </p>
+                  <DataTable
+                    columns={OFFICE_SEARCH_COLUMNS}
+                    rows={empty ? [] : OFFICE_ROWS}
+                    pageSize={4}
+                    loading={loading}
+                    selectedKey={selectedOffice}
+                    onSelectionChange={(e) => setSelectedOffice(e.key)}
+                    caption="Oficinas"
+                  />
+                  <BarChart
+                    categories={OFFICE_BARS.categories}
+                    series={empty ? NO_DATA : OFFICE_BARS.series}
+                    orientation="horizontal"
+                    height={220}
+                    showLegend={false}
+                    label="Actas recibidas por oficina"
+                    loading={loading}
+                    showTable={showTable}
+                    selectedIndex={selectedOfficeIndex}
+                    onSelectedIndexChange={(i) =>
+                      setSelectedOffice(i === null ? null : String(OFFICE_ROWS[i].id))
+                    }
+                  />
+                  <p className="status" aria-live="polite">
+                    {selectedOffice ? (
+                      <>
+                        Elegida en la tabla:{' '}
+                        <strong>{OFFICE_BARS.categories[selectedOfficeIndex ?? 0]}</strong>{' '}
+                        <button type="button" onClick={() => setSelectedOffice(null)}>
+                          Quitar selección ×
+                        </button>
+                      </>
+                    ) : (
+                      'Sin selección'
+                    )}
+                  </p>
                 </section>
               </div>
             </>

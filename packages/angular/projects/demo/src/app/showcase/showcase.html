@@ -1303,6 +1303,46 @@
                 caption="Oficinas"
               />
             </section>
+            <section class="card">
+              <h2>Elegir una oficina y quitarla (C18)</h2>
+              <p class="hint">
+                Un clic marca la fila (<code>selectedKey</code>); el mismo clic la suelta, Esc
+                también. La tabla emite <code>selectionChange</code> y la app decide: aquí la barra
+                de la oficina elegida se queda normal y las demás se atenúan
+                (<code>selectedIndex</code>). La ficha de abajo es de la app.
+              </p>
+              <kc-data-table
+                [columns]="officeSearchColumns"
+                [rows]="empty() ? [] : officeRows"
+                [pageSize]="4"
+                [loading]="loading()"
+                [selectedKey]="selectedOffice()"
+                (selectionChange)="selectedOffice.set($event.key)"
+                caption="Oficinas"
+              />
+              <kc-bar-chart
+                [categories]="officeBars.categories"
+                [series]="empty() ? noData : officeBars.series"
+                orientation="horizontal"
+                [height]="220"
+                [showLegend]="false"
+                label="Actas recibidas por oficina"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                [selectedIndex]="selectedOfficeIndex()"
+                (selectedIndexChange)="selectOfficeByIndex($event)"
+              />
+              <p class="status" aria-live="polite">
+                @if (selectedOffice(); as key) {
+                  Elegida en la tabla: <strong>{{ selectedOfficeLabel() }}</strong>
+                  <button type="button" (click)="selectedOffice.set(null)">
+                    Quitar selección ×
+                  </button>
+                } @else {
+                  Sin selección
+                }
+              </p>
+            </section>
           </div>
         }
         @case ('reporte') {

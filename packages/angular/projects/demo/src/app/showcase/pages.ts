@@ -119,6 +119,7 @@ export const SHOWCASE_PAGES = [
       'Nombre fijo al deslizar',
       'El botón de la tabla, tu propio archivo',
       'Buscar una oficina y ver su avance',
+      'Elegir una oficina y quitarla (C18)',
     ],
   },
   {
