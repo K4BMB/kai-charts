@@ -5,7 +5,85 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
+## Migration 0.12 → 0.22 (for apps that skip several minors)
+
+Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
+(`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
+`kc-*` classes). Angular and React are the same library over the same core, so this applies to both.
+
+**Props renamed or removed:** none. Every prop of 0.12 keeps its name and type. Additions only:
+`DataTable` (`searchable`, `highlightMatches`, `stickyColumns`, `exportPreset`, `exportMode`,
+`renderCell`/`kcCell`, `renderHeader`, `toolbar`, `renderEmpty`, `headerCase`, `headerSize`,
+`cellSize`, `zebra`, `boldValues`, `selectedKey`, `isRowSelected`, column `type: 'progress'`),
+`PeriodPicker` (`customPresets`, `min`, `max`, `value` also accepts the emitted `PeriodChange`),
+`BarChart`/`LineChart` (`annotations`, `tooltipShared`, `tooltipRows`, `legendFormat`, `dash`,
+`forecastFrom`, theme inputs), `WaterfallChart` (`horizontal`), `KpiCard` (`variant="compact"`,
+`spark`, `target`, `accentSurface`).
+
+**Breaking (one, 0.17.0):** `data-kc-part` is a space-separated list, like the `part` attribute.
+Only CSS or tests that select `[data-kc-part="sticky-cell"]` must change to
+`[data-kc-part~="sticky-cell"]`. Apps that do not read `data-kc-part` are not affected.
+
+**CSS, tokens and classes:** nothing removed. `.kc-data-table__table`, `.kc-align--right`,
+`.kc-data-table__row`, `--kc-color-1…10`, `--kc-positive`/`--kc-negative`, `--kc-surface` keep
+their names and meaning. New tokens are additive (`--kc-table-*`, `--kc-tooltip-*`,
+`--kc-table-selected-bg`…). Two visual details changed by default: the table header font size is
+now `var(--kc-table-header-size, 0.85em)` (same value) and the ring track uses `color-mix` instead
+of `stroke-opacity` (same look). A theme can now be given once with `provideKaiCharts({ theme })`
+/ `<KaiChartsProvider config={{ theme }}>` (0.17); it is optional.
+
+**Default behaviour that changed:**
+
+- Never «-0»: formatters, table cells, totals and CSV print `0` (0.13).
+- Vertical bar and line tooltips of the first/last categories open sideways so they stay inside
+  the card on a phone (0.14).
+- End labels that collide are spread apart instead of overlapping (0.13, 0.16).
+- Dense category axes draw one label of every N instead of overlapping; tooltips and tables keep
+  every category (0.12→0.13).
+- Waterfall: a step of 0 is a neutral line labelled «0» instead of a 1 px bar; long step names go
+  in two lines (0.13); horizontal waterfall tooltips stay inside the chart (0.21.1).
+- Period picker: after ‹ ›, a chip counted from today («Últimos 30 días») is no longer shown
+  pressed because the range is not that one any more (0.21.1); `presets` default list unchanged.
+- Sorting, paging, locale (`es-VE`), money/percent/date formats and the CSV: unchanged.
+
+**Styles import:** unchanged. React: `import 'kai-charts-react/styles.css'` (one file, every
+component). Angular: the components ship their styles; `kai-charts-core/styles/all.css` is still
+the single global sheet if you import it.
+
+**Minimum versions:** unchanged — React ≥ 18 (`react`, `react-dom` peers), Angular ≥ 20
+(`@angular/core`, `@angular/common` peers). `kai-charts-core` is pulled by both packages.
+
+**How to update (0.x needs the version, `update` does not jump minors):**
+
+```bash
+pnpm add kai-charts-react@^0.22.0          # React
+pnpm add kai-charts@^0.22.0 kai-charts-core@^0.22.0   # Angular
+```
+
+Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
+
 ## [Unreleased]
+
+## [0.22.0] - 2026-12-16
+
+### Added
+
+- **Selected row** (`kc-data-table` / `DataTable`): `selectedKey` (compared with the `rowKey`
+  field, so it survives sorting, paging and search) or `isRowSelected(row, index)`. The row gets
+  `aria-selected="true"`, `kc-data-table__row--selected`, the background `--kc-table-selected-bg`
+  (default: 12 % of `--kc-color-1`) and a left mark `--kc-table-selected-mark` visible in dark
+  mode. Single selection; the app owns the state (`rowClick` / `onRowClick` → `selectedKey`).
+- **Progress column** (`type: 'progress'`): a bar from 0 to `progress.max` (a number or a row
+  field), an optional warning tick (`progress.marker`: row field with the percent) and a tone per
+  row (`progress.colorBy`: row field with `success`/`warning`/`danger`/`info`/`neutral`, or
+  `tone`/`color`), with the number at the right. Sorting, totals and CSV use the number. Core:
+  `DataTableProgress`, `DataTableCellProgress`; part `progress`; tokens `--kc-progress-height`,
+  `--kc-progress-radius`, `--kc-progress-color`, `--kc-progress-marker`, `--kc-progress-min-width`.
+- **Migration note 0.12 → 0.22** at the top of this file for apps that skip several minors.
+
+### Breaking
+
+- None.
 
 ## [0.21.1] - 2026-12-15
 

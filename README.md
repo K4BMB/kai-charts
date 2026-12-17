@@ -276,6 +276,12 @@ is readable without extra work. The full token list with defaults lives in
 `kai-charts-core/styles/tokens.css` and `kai-charts/styles/tokens.css`). Tailwind 4 users can
 map tokens from `@theme` variables: `--kc-color-1: var(--color-primary)`.
 
+## Upgrading from an older 0.x
+
+See «Migration 0.12 → 0.22» at the top of [CHANGELOG.md](CHANGELOG.md): no prop was renamed or
+removed, one `data-kc-part` selector change (0.17), the defaults that moved, and the minimum
+React/Angular versions.
+
 ## Using the core without components
 
 `kai-charts-core` has no DOM dependency: every layout is a pure function that takes data and a

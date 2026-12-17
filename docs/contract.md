@@ -2865,3 +2865,23 @@ Tests (demo specs):
   `orientation="horizontal"` when chosen.
 - `line`: check «Fila con la posición (`tooltipRows`)» → `tooltipRows = ({ rows, index }) =>
 [...rows, { name: 'Posición', value: String((index ?? 0) + 1) }]`; the snippet shows it.
+
+## Data table: selected row and progress column (v0.22)
+
+- `selectedKey: string | number | null` — compared with the row key (`rowKey` field, `id` by
+  default) as a string; `isRowSelected(row, index)` is the functional alternative and wins. The
+  selected `tr` carries `aria-selected="true"` and `kc-data-table__row--selected`; its cells take
+  `--kc-table-selected-bg` and the first cell an inset left mark `--kc-table-selected-mark`.
+  Selection is by key, so it survives sorting, paging and search; a selected row on another page
+  is simply not visible. Single selection; the component never changes it (the app sets
+  `selectedKey` from `rowClick` / `onRowClick`). Rows are focusable and Enter/Space emit as before.
+- `type: 'progress'` with `progress: { max?, marker?, colorBy?, tone?, color? }`: cell =
+  `span.kc-data-table__progress[role=img][aria-label="80 de 100"]` > `span.kc-data-table__progress-track`
+  (`--kc-progress-color` set per cell) > `span.kc-data-table__progress-fill` (width = ratio) +
+  `i.kc-data-table__progress-marker` (left = marker %) ; `span.kc-data-table__progress-text` = the
+  formatted number (`decimals`, default 0). `max` as a row field (`'quota'`) falls back to 100 when
+  missing or ≤ 0; values below 0 or `null` draw an empty bar and `—`. The column is numeric: sorts,
+  totals (`total: true`) and CSV use the number.
+- Tests: `data-table-selection.spec` in Angular and React (mark by key, aria, kept after sort and
+  page change, `isRowSelected` precedence; progress ratio/marker/tone/text) and core `progress
+columns`.
