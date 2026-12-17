@@ -23,6 +23,8 @@ export interface SparklineLayout {
   height: number;
   /** `M…` runs, one per stretch of consecutive values (empty when fewer than 2 values). */
   d: string;
+  /** One closed path per run, from the line down to the bottom edge (`sparkArea`). */
+  areas: string[];
   points: SparklinePoint[];
   /** The last real value (`null` without data). */
   last: SparklinePoint | null;
@@ -45,7 +47,7 @@ export function computeSparkline(
   const curve = options.curve ?? 'smooth';
   const present = values.filter(isFinite);
   if (present.length === 0) {
-    return { width, height, d: '', points: [], last: null, min: 0, max: 0, empty: true };
+    return { width, height, d: '', areas: [], points: [], last: null, min: 0, max: 0, empty: true };
   }
   const min = Math.min(...present);
   const max = Math.max(...present);
@@ -69,11 +71,25 @@ export function computeSparkline(
     if (run && point.index === run[run.length - 1].index + 1) run.push(point);
     else runs.push([point]);
   }
-  const d = runs
-    .filter((run) => run.length > 1)
-    .map((run) => linePath(run, curve))
-    .join('');
-  return { width, height, d, points, last: points[points.length - 1], min, max, empty: false };
+  const longRuns = runs.filter((run) => run.length > 1);
+  const d = longRuns.map((run) => linePath(run, curve)).join('');
+  const bottom = round2(height - padding);
+  const areas = longRuns.map((run) => {
+    const first = run[0];
+    const last = run[run.length - 1];
+    return `${linePath(run, curve)}L${last.x} ${bottom}L${first.x} ${bottom}Z`;
+  });
+  return {
+    width,
+    height,
+    d,
+    areas,
+    points,
+    last: points[points.length - 1],
+    min,
+    max,
+    empty: false,
+  };
 }
 
 /** Progress of a KPI against its goal, for the thin bar and its text. */

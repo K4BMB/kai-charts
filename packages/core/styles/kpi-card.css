@@ -50,6 +50,7 @@
 
 .kc-kpi__label {
   font-size: var(--kc-kpi-label-size, 1em);
+  font-weight: var(--kc-kpi-label-weight, inherit);
   color: var(
     --kc-kpi-label-color,
     var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
@@ -59,7 +60,7 @@
 .kc-kpi__value {
   margin-top: 2px;
   font-size: var(--kc-kpi-value-size, 1.7rem);
-  font-weight: var(--kc-font-weight-strong, 700);
+  font-weight: var(--kc-kpi-value-weight, var(--kc-font-weight-strong, 700));
   line-height: 1.15;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -74,6 +75,7 @@
   gap: 6px;
   margin-top: 4px;
   font-size: var(--kc-kpi-meta-size, 1em);
+  line-height: var(--kc-kpi-meta-line-height, inherit);
   color: var(
     --kc-kpi-meta-color,
     var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
@@ -161,7 +163,7 @@
 .kc-kpi__spark-line {
   fill: none;
   stroke: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
-  stroke-width: var(--kc-kpi-spark-width-px, 1.5);
+  stroke-width: var(--kc-kpi-spark-stroke, var(--kc-kpi-spark-width-px, 1.5));
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -201,7 +203,7 @@
 }
 
 .kc-kpi__target--over .kc-kpi__target-bar {
-  background: var(--kc-success, #16a34a);
+  background: var(--kc-kpi-target-over-color, var(--kc-success, #16a34a));
 }
 
 .kc-kpi__target-text {
@@ -210,4 +212,114 @@
     --kc-kpi-meta-color,
     var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
   );
+}
+
+/* Area under the mini trend (`sparkArea`): a gradient of the accent, one shape per run. */
+.kc-kpi__spark-area {
+  fill: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
+  opacity: var(--kc-kpi-spark-area-opacity, 0.22);
+  stroke: none;
+}
+
+/* The header wraps icon and title; in the side layout it is transparent to the flex row. */
+.kc-kpi__header--side {
+  display: contents;
+}
+
+/* layout="stacked" (C19): icon and title together, then value, mini trend, bar and notes, all
+   aligned with `align` (centered by default). Nothing truncates: title and notes wrap. */
+.kc-kpi--stacked {
+  flex-direction: column;
+  align-items: var(--kc-kpi-align, center);
+  gap: 0;
+  --kc-kpi-icon-circle-size: var(--kc-kpi-stacked-icon-circle-size, 36px);
+  --kc-kpi-icon-size: var(--kc-kpi-stacked-icon-size, 18px);
+  --kc-kpi-spark-width: var(--kc-kpi-stacked-spark-width, 200px);
+  --kc-kpi-spark-height: var(--kc-kpi-stacked-spark-height, 32px);
+  --kc-kpi-target-width: var(--kc-kpi-stacked-target-width, 200px);
+}
+
+.kc-kpi--stacked .kc-kpi__body {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--kc-kpi-align, center);
+  gap: var(--kc-kpi-stack-gap, 6px);
+  width: 100%;
+  text-align: var(--kc-kpi-text-align, center);
+}
+
+.kc-kpi--stacked .kc-kpi__header {
+  display: inline-flex;
+  align-items: center;
+  justify-content: inherit;
+  gap: var(--kc-kpi-header-gap, 10px);
+  max-width: 100%;
+}
+
+.kc-kpi--stacked .kc-kpi__icon {
+  flex: none;
+}
+
+.kc-kpi--stacked .kc-kpi__label {
+  font-size: var(--kc-kpi-label-size, 15px);
+  font-weight: var(--kc-kpi-label-weight, 600);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.kc-kpi--stacked .kc-kpi__value {
+  margin-top: 0;
+  font-size: var(--kc-kpi-value-size, 30px);
+}
+
+.kc-kpi--stacked .kc-kpi__spark {
+  margin-top: 0;
+  width: var(--kc-kpi-spark-width, 200px);
+  height: var(--kc-kpi-spark-height, 32px);
+}
+
+.kc-kpi--stacked .kc-kpi__spark-dot {
+  r: var(--kc-kpi-spark-dot-radius, 3.5px);
+}
+
+.kc-kpi--stacked .kc-kpi__target {
+  margin-top: 0;
+  width: 100%;
+  max-width: var(--kc-kpi-target-width, 200px);
+}
+
+.kc-kpi--stacked .kc-kpi__meta {
+  margin-top: 0;
+  justify-content: inherit;
+  font-size: var(--kc-kpi-meta-size, 12px);
+  line-height: var(--kc-kpi-meta-line-height, 1.375);
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.kc-kpi--stacked .kc-kpi__subtext {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.kc-kpi--stacked.kc-kpi--align-start {
+  --kc-kpi-align: flex-start;
+  --kc-kpi-text-align: start;
+}
+
+/* `reserveSlots`: an empty box the size of the mini trend or of the bar keeps rows even. No
+   track is drawn — an empty track would read as 0 %. */
+.kc-kpi__slot {
+  display: block;
+  width: 100%;
+}
+
+.kc-kpi__slot--spark {
+  height: var(--kc-kpi-spark-height, 28px);
+}
+
+.kc-kpi__slot--target {
+  height: var(--kc-kpi-target-height, 4px);
 }

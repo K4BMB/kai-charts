@@ -55,3 +55,17 @@ describe('describeTarget (C6)', () => {
     expect(describeTarget(NaN, 100)).toBeNull();
   });
 });
+
+describe('sparkline areas (C19)', () => {
+  it('one closed area per run, down to the bottom edge; a null splits line and areas', () => {
+    const l = computeSparkline([1, 3, 2, null, 4, 5], { width: 100, height: 28, padding: 3 });
+    expect(l.areas).toHaveLength(2);
+    expect(l.d.split('M')).toHaveLength(3);
+    for (const area of l.areas) {
+      expect(area.startsWith('M')).toBe(true);
+      expect(area.endsWith(' 25Z')).toBe(true);
+    }
+    expect(computeSparkline([7], { width: 100, height: 28 }).areas).toEqual([]);
+    expect(computeSparkline([]).areas).toEqual([]);
+  });
+});
