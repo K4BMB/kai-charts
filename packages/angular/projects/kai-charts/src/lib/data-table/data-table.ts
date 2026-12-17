@@ -70,6 +70,14 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
  *   (rowClick)="open($event.item)" />
  * ```
  */
+/** `selectionChange` payload (C18): the next selection, 0 or 1 row. */
+export interface DataTableSelectionChange {
+  key: string | null;
+  row: DataTableRow | null;
+  keys: string[];
+  rows: DataTableRow[];
+}
+
 @Component({
   selector: 'kc-data-table',
   hostDirectives: [KcThemed],
@@ -85,6 +93,7 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'kc-chart kc-data-table',
+    '(keydown.escape)': 'onEscape($event)',
     '[class.kc-data-table--sticky]': 'stickyHeader()',
     '[class.kc-data-table--sticky-columns]': 'stickyCount() > 0',
     '[class.kc-data-table--dense]': 'dense()',
@@ -97,7 +106,7 @@ const SORT_GLYPH = { asc: '▴', desc: '▾' } as const;
   },
 })
 export class KcDataTable {
-  private readonly config = inject(KC_CONFIG);
+  protected readonly config = inject(KC_CONFIG);
 
   private readonly themed = inject(KcThemed);
   /** Value of a token bound from an input (input → the element's own style → theme). */
@@ -202,6 +211,31 @@ export class KcDataTable {
   readonly isRowSelected = input<((row: DataTableRow, index: number) => boolean) | undefined>(
     undefined,
   );
+  /** A click on the selected row drops the selection (C18). Esc always does. */
+  readonly toggleable = input(true, { transform: booleanAttribute });
+  /**
+   * The next selection after a click (or Esc), for the app to write back into `selectedKey`:
+   * `{ key, row }` (and `keys`/`rows` with 0 or 1 entries). Emitted after `rowClick`.
+   */
+  readonly selectionChange = output<DataTableSelectionChange>();
+
+  protected readonly hasSelection = computed(() =>
+    this.rows().some((row, i) =>
+      this.isSelected({ row, index: i, key: this.keyOf(row) } as DataTableRowView),
+    ),
+  );
+
+  private keyOf(row: DataTableRow): string {
+    const key = this.rowKey();
+    return String(row[key] ?? '');
+  }
+
+  /** Esc anywhere in the table drops the selection. */
+  protected onEscape(event: Event): void {
+    if (!this.hasSelection()) return;
+    event.preventDefault();
+    this.selectionChange.emit({ key: null, row: null, keys: [], rows: [] });
+  }
 
   protected isSelected(row: DataTableRowView): boolean {
     const fn = this.isRowSelected();
@@ -324,6 +358,12 @@ export class KcDataTable {
     if (event && fromInteractiveTemplate(event)) return;
     event?.preventDefault();
     this.rowClick.emit({ item: row.row, index: row.index });
+    const drop = this.toggleable() && this.isSelected(row);
+    this.selectionChange.emit(
+      drop
+        ? { key: null, row: null, keys: [], rows: [] }
+        : { key: row.key, row: row.row, keys: [row.key], rows: [row.row] },
+    );
   }
 
   /** A fixed wrap column with `maxWidth` takes it as its width, so the text wraps inside it. */

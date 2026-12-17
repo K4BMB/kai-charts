@@ -86,6 +86,12 @@ export abstract class KcRegionMapBase {
   readonly color = input(seriesColor(0));
   /** Ids (or names) drawn with a strong outline. */
   readonly highlight = input<string | readonly string[]>([]);
+  /** With `highlight`, the other regions fade (`kc-dim`, `--kc-dim-opacity`) (C18). */
+  readonly dimOthers = input(false, { transform: booleanAttribute });
+  protected readonly dimming = computed(() => {
+    const h = this.highlight();
+    return this.dimOthers() && (typeof h === 'string' ? h !== '' : h.length > 0);
+  });
   /** Gradient min→max, empty swatch and `filled/total`. */
   readonly showLegend = input(true, { transform: booleanAttribute });
   /** Short region names at their label points. */

@@ -13,6 +13,7 @@
       data-kc-part="item"
       class="kc-ranking__item kc-ranking__item--clickable"
       [class.kc-ranking__item--first]="row.rank === 1"
+      [class.kc-dim]="isDim(row)"
       [style.--kc-row-color]="row.color"
       tabindex="0"
       [attr.aria-label]="row.ariaLabel"

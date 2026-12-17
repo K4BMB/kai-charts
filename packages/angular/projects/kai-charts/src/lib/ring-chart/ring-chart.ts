@@ -60,6 +60,7 @@ const RING_FORMAT: Intl.NumberFormatOptions = { style: 'percent', maximumFractio
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '(keydown.escape)': 'onEscape($event)',
     class: 'kc-chart kc-ring',
     '[class.kc-ring--partial]': 'layout().partial',
     '[class.kc-ring--legend-right]': "legendPosition() === 'right'",
@@ -153,6 +154,21 @@ export class KcRingChart {
 
   /** Emitted on click, Enter or Space over a ring with the original item and its index. */
   readonly ringClick = output<ItemClickEvent<RingItem>>();
+  /** Ring used as a filter (C18): the others (arcs and legend items) fade (`kc-dim`). */
+  readonly selectedIndex = input<number | null | undefined>(null);
+  readonly selectedIndexChange = output<number | null>();
+
+  protected isDim(index: number): boolean {
+    const s = this.selectedIndex();
+    return s !== null && s !== undefined && s !== index;
+  }
+
+  protected onEscape(event: Event): void {
+    const s = this.selectedIndex();
+    if (s === null || s === undefined) return;
+    event.preventDefault();
+    this.selectedIndexChange.emit(null);
+  }
 
   protected readonly tooltip = signal<TooltipState | null>(null);
 
@@ -226,6 +242,9 @@ export class KcRingChart {
   protected activate(ring: RingShape, event?: Event): void {
     event?.preventDefault();
     const item = this.items()[ring.index];
-    if (item) this.ringClick.emit({ item, index: ring.index });
+    if (item) {
+      this.ringClick.emit({ item, index: ring.index });
+      this.selectedIndexChange.emit(this.selectedIndex() === ring.index ? null : ring.index);
+    }
   }
 }

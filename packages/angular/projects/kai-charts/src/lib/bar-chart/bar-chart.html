@@ -125,6 +125,7 @@
             bar.gradient ? 'url(#' + gradientPrefix + '-' + bar.gradient + ')' : bar.color
           "
           [style.stroke]="bar.partial ? bar.color : null"
+          [class.kc-dim]="isDim(bar.categoryIndex)"
           [attr.data-series]="bar.seriesIndex"
           [attr.data-category]="bar.categoryIndex"
           role="img"

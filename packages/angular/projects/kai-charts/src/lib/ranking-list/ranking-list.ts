@@ -55,6 +55,7 @@ import { KcEmptyTpl } from '../core/templates';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '(keydown.escape)': 'onEscape($event)',
     class: 'kc-chart kc-ranking',
     '[class.kc-ranking--gradient]': "barFill() === 'gradient'",
     '[style.--kc-gradient-from-opacity]': 'gradientFromToken()',
@@ -167,6 +168,26 @@ export class KcRankingList {
 
   /** Emitted on click, Enter or Space over a row with the original item and its index. */
   readonly itemClick = output<ItemClickEvent<RankingItem>>();
+  /** Item used as a filter (C18): the others fade (`kc-dim`). Emits the next value on click/Esc. */
+  readonly selectedIndex = input<number | null | undefined>(null);
+  readonly selectedIndexChange = output<number | null>();
+
+  /** Input index of a row (`items` order, not the sorted one). */
+  protected indexOf(row: RankingRowView): number {
+    return this.items().findIndex((item) => (item.id ?? item.label) === row.id);
+  }
+
+  protected isDim(row: RankingRowView): boolean {
+    const s = this.selectedIndex();
+    return s !== null && s !== undefined && s !== this.indexOf(row);
+  }
+
+  protected onEscape(event: Event): void {
+    const s = this.selectedIndex();
+    if (s === null || s === undefined) return;
+    event.preventDefault();
+    this.selectedIndexChange.emit(null);
+  }
 
   private readonly formatter = computed(() =>
     createValueFormatter(this.locale() ?? this.config.locale, this.valueFormat()),
@@ -189,6 +210,9 @@ export class KcRankingList {
     event?.preventDefault();
     const items = this.items();
     const index = items.findIndex((item) => (item.id ?? item.label) === row.id);
-    if (index >= 0) this.itemClick.emit({ item: items[index], index });
+    if (index >= 0) {
+      this.itemClick.emit({ item: items[index], index });
+      this.selectedIndexChange.emit(this.selectedIndex() === index ? null : index);
+    }
   }
 }

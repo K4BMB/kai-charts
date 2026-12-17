@@ -51,6 +51,7 @@
               class="kc-map__region kc-map__region--clickable"
               [class.kc-map__region--empty]="!r.hasData"
               [class.kc-map__region--highlighted]="r.highlighted"
+              [class.kc-dim]="dimming() && !r.highlighted"
               [attr.d]="r.path"
               [style.fill]="r.hasData ? (r.fill ?? color()) : null"
               [attr.fill-opacity]="r.hasData ? r.opacity : null"

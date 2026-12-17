@@ -27,7 +27,11 @@ export { KcRingChart } from './ring-chart/ring-chart';
 export { KcGaugeChart } from './gauge-chart/gauge-chart';
 export { KcMonthCalendar, type MonthChangeEvent } from './month-calendar/month-calendar';
 export { KcRankingTable, type SortChangeEvent } from './ranking-table/ranking-table';
-export { KcDataTable, type DataTableSortChangeEvent } from './data-table/data-table';
+export {
+  KcDataTable,
+  type DataTableSortChangeEvent,
+  type DataTableSelectionChange,
+} from './data-table/data-table';
 export { KcWaterfallChart, type WaterfallStepEvent } from './waterfall-chart/waterfall-chart';
 export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcScatterChart, type ScatterPointEvent } from './scatter-chart/scatter-chart';

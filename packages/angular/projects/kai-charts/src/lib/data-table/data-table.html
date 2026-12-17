@@ -124,6 +124,7 @@
             class="kc-data-table__row kc-data-table__row--clickable"
             [class.kc-data-table__row--selected]="isSelected(row)"
             [attr.aria-selected]="isSelected(row) ? true : null"
+            [attr.aria-description]="isSelected(row) ? config.texts.selectedRow : null"
             tabindex="0"
             data-kc-part="row"
             [attr.data-key]="row.key"

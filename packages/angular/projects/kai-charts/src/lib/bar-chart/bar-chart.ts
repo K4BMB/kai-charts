@@ -85,6 +85,7 @@ let nextPatternId = 0;
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '(keydown.escape)': 'onEscape($event)',
     class: 'kc-chart kc-bar-chart',
     '[style.--kc-tick-font-size]': 'tickFontSizeToken()',
     '[style.--kc-value-font-size]': 'valueFontSizeToken()',
@@ -226,6 +227,25 @@ export class KcBarChart {
 
   /** Emitted on click, Enter or Space over a bar. */
   readonly barClick = output<ChartPointEvent>();
+  /**
+   * Category used as a filter (C18): its bars stay normal, the others fade (`kc-dim`,
+   * `--kc-dim-opacity`). `null` = no filter. The component never changes it: it emits
+   * `selectedIndexChange` with the next value (a click on the selected category → `null`; Esc → `null`).
+   */
+  readonly selectedIndex = input<number | null | undefined>(null);
+  readonly selectedIndexChange = output<number | null>();
+
+  protected isDim(categoryIndex: number): boolean {
+    const s = this.selectedIndex();
+    return s !== null && s !== undefined && s !== categoryIndex;
+  }
+
+  protected onEscape(event: Event): void {
+    const s = this.selectedIndex();
+    if (s === null || s === undefined) return;
+    event.preventDefault();
+    this.selectedIndexChange.emit(null);
+  }
 
   protected readonly tooltip = signal<TooltipState | null>(null);
   private readonly hiddenSeries = signal<ReadonlySet<string>>(new Set());
@@ -402,5 +422,8 @@ export class KcBarChart {
       category: bar.category,
       value: bar.value,
     });
+    this.selectedIndexChange.emit(
+      this.selectedIndex() === bar.categoryIndex ? null : bar.categoryIndex,
+    );
   }
 }

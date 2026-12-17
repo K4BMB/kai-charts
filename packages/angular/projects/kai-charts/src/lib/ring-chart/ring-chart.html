@@ -33,6 +33,7 @@
           data-kc-part="arc"
           class="kc-ring__arc"
           [class.kc-ring__arc--empty]="ring.dash === 0"
+          [class.kc-dim]="isDim(ring.index)"
           [attr.cx]="l.cx"
           [attr.cy]="l.cy"
           [attr.r]="ring.r"
@@ -92,7 +93,11 @@
   @if (showLegend() && legendPosition() !== 'none') {
     <ul data-kc-part="legend" class="kc-ring__legend">
       @for (ring of l.rings; track ring.key) {
-        <li data-kc-part="legend-item" class="kc-ring__legend-item">
+        <li
+          data-kc-part="legend-item"
+          class="kc-ring__legend-item"
+          [class.kc-dim]="isDim(ring.index)"
+        >
           <i
             data-kc-part="legend-marker"
             class="kc-ring__legend-swatch"
