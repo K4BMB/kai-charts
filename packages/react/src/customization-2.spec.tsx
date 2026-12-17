@@ -241,14 +241,14 @@ describe('KPI spark and target (C6)', () => {
     new Intl.NumberFormat('es-VE', { style: 'percent', maximumFractionDigits: 0 }).format(v);
   const spark = [3100, 3350, null, 3900, 4100, 4400, 4672];
 
-  it('without the props: no spark, no target, no aria-label', () => {
+  it('without the props: no spark, no target; the aria-label is the title (C19)', () => {
     const { container } = render(
       <KpiCard label="Trámites registrados" value={4672} trend={0.04} />,
     );
     const root = container.querySelector('.kc-kpi')!;
     expect(root.querySelector('.kc-kpi__spark')).toBeNull();
     expect(root.querySelector('.kc-kpi__target')).toBeNull();
-    expect(root.getAttribute('aria-label')).toBeNull();
+    expect(root.getAttribute('aria-label')).toBe('Trámites registrados');
   });
 
   it('spark with a gap and a hollow last dot, target bar and text, aria-label', () => {

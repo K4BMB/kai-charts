@@ -61,6 +61,25 @@ export interface KpiCardProps {
   truncate?: boolean;
   /** Icon rendered inside the tinted circle (any node, typically an inline `<svg>`). */
   icon?: ReactNode;
+  /**
+   * `side` (default): icon at the left of the texts. `stacked` (C19): icon and title together,
+   * then value, mini trend, bar and notes, aligned with `align` (centered by default), nothing
+   * truncated.
+   */
+  layout?: 'side' | 'stacked';
+  /** Alignment of the stacked block; default `center` in `stacked`, `start` otherwise. */
+  align?: 'start' | 'center';
+  /** Shade the area under the mini trend (one shape per run, gradient of the accent). */
+  sparkArea?: boolean;
+  /** Size of the mini trend drawing, px (also `--kc-kpi-spark-width/-height`). */
+  sparkWidth?: number;
+  sparkHeight?: number;
+  /** Number behind a text `value` («36 de 38» → 36) for the bar against `target`. */
+  targetValue?: number;
+  /** Between the target text and `subtext` in `stacked` (default ` · `). */
+  metaSeparator?: string;
+  /** Keep the place of the mini trend and of the bar even without them (even rows). */
+  reserveSlots?: boolean;
   /** Extra classes for the root element (which always carries `kc-chart kc-kpi`). */
   className?: string;
   style?: CSSProperties;
@@ -100,9 +119,19 @@ export function KpiCard({
   metaSize,
   truncate,
   icon,
+  layout = 'side',
+  align,
+  sparkArea = false,
+  sparkWidth,
+  sparkHeight,
+  targetValue,
+  metaSeparator,
+  reserveSlots = false,
   className,
   style: styleProp,
 }: KpiCardProps) {
+  const stacked = layout === 'stacked';
+  const resolvedAlign = align ?? (stacked ? 'center' : 'start');
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
   const resolvedLocale = locale ?? config.locale;
@@ -126,9 +155,22 @@ export function KpiCard({
       ['--kc-kpi-label-size', labelSize, 'px'],
       ['--kc-kpi-value-size', valueSize, 'px'],
       ['--kc-kpi-meta-size', metaSize, 'px'],
+      ['--kc-kpi-spark-width', sparkWidth, 'px'],
+      ['--kc-kpi-spark-height', sparkHeight, 'px'],
     ]);
     return Object.keys(tokens).length ? ({ ...style, ...tokens } as CSSProperties) : style;
-  }, [style, color, accentSurface, iconCircleSize, iconSize, labelSize, valueSize, metaSize]);
+  }, [
+    style,
+    color,
+    accentSurface,
+    iconCircleSize,
+    iconSize,
+    labelSize,
+    valueSize,
+    metaSize,
+    sparkWidth,
+    sparkHeight,
+  ]);
   const truncated = truncate ?? variant === 'compact';
 
   const classes = ['kc-chart', 'kc-kpi'];
@@ -136,27 +178,38 @@ export function KpiCard({
   if (variant === 'card') classes.push('kc-kpi--card');
   if (variant === 'compact') classes.push('kc-kpi--compact');
   if (truncated) classes.push('kc-kpi--truncate');
+  if (stacked) classes.push('kc-kpi--stacked');
+  if (stacked && resolvedAlign === 'start') classes.push('kc-kpi--align-start');
   if (className) classes.push(className);
   const valueText = typeof value === 'number' ? formatter(value) : value;
   const hasMeta = trendView !== null || subtext !== '';
   const sparkline = useMemo(() => {
     if (!spark || spark.length === 0) return null;
-    const layout = computeSparkline(spark);
-    return layout.empty ? null : layout;
-  }, [spark]);
+    const result = computeSparkline(spark, {
+      width: sparkWidth ?? (stacked ? 200 : 100),
+      height: sparkHeight ?? (stacked ? 32 : 28),
+      padding: stacked ? 4 : 3,
+    });
+    return result.empty ? null : result;
+  }, [spark, sparkWidth, sparkHeight, stacked]);
   const texts = config.texts;
+  const targetNumber = targetValue ?? value;
   const targetView =
-    target !== undefined && typeof value === 'number'
+    target !== undefined && typeof targetNumber === 'number'
       ? describeTarget(
-          value,
+          targetNumber,
           target,
           resolvedLocale,
           targetLabel ?? texts.ofTarget,
           texts.overTarget,
         )
       : null;
-  // `Trámites: 4.672; 90% de la meta; tendencia en alza` — only with `spark` or `target`.
-  let ariaLabel: string | undefined;
+  const metaLine = [targetView?.text, subtext]
+    .filter((t): t is string => !!t)
+    .join(metaSeparator ?? ' · ');
+  const hasStackedMeta = trendView !== null || metaLine !== '';
+  // `Trámites: 4.672; 90% de la meta; tendencia en alza` — the title alone without `spark`/`target`.
+  let ariaLabel: string | undefined = label || undefined;
   if (spark !== undefined || target !== undefined) {
     const parts = [`${label}: ${valueText ?? ''}`];
     if (targetView) parts.push(targetView.text);
@@ -175,9 +228,11 @@ export function KpiCard({
   // Loading keeps the geometry: the three text blocks become skeletons (painted by the CSS).
   const body = loading ? (
     <>
-      <div data-kc-part="label" className="kc-kpi__label">
-        {SKELETON_TEXT}
-      </div>
+      {!stacked && (
+        <div data-kc-part="label" className="kc-kpi__label">
+          {SKELETON_TEXT}
+        </div>
+      )}
       <div data-kc-part="value" className="kc-kpi__value">
         {SKELETON_TEXT}
       </div>
@@ -187,9 +242,11 @@ export function KpiCard({
     </>
   ) : (
     <>
-      <div data-kc-part="label" className="kc-kpi__label" title={truncated ? label : undefined}>
-        {label}
-      </div>
+      {!stacked && (
+        <div data-kc-part="label" className="kc-kpi__label" title={truncated ? label : undefined}>
+          {label}
+        </div>
+      )}
       <div data-kc-part="value" className="kc-kpi__value">
         {valueText}
       </div>
@@ -198,8 +255,13 @@ export function KpiCard({
           data-kc-part="spark"
           className="kc-kpi__spark"
           viewBox={`0 0 ${sparkline.width} ${sparkline.height}`}
+          preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
+          {sparkArea &&
+            sparkline.areas.map((area, i) => (
+              <path key={i} className="kc-kpi__spark-area" d={area} />
+            ))}
           <path className="kc-kpi__spark-line" d={sparkline.d} />
           {sparkline.last && (
             <circle
@@ -210,10 +272,13 @@ export function KpiCard({
               }
               cx={sparkline.last.x}
               cy={sparkline.last.y}
-              r="2.5"
+              r={stacked ? 3.5 : 2.5}
             />
           )}
         </svg>
+      )}
+      {!sparkline && reserveSlots && (
+        <div data-kc-part="slot" className="kc-kpi__slot kc-kpi__slot--spark" aria-hidden="true" />
       )}
       {targetView && (
         <div
@@ -223,10 +288,23 @@ export function KpiCard({
           <div className="kc-kpi__target-track" aria-hidden="true">
             <div className="kc-kpi__target-bar" style={{ width: `${targetView.ratio * 100}%` }} />
           </div>
-          <span className="kc-kpi__target-text">{targetView.text}</span>
+          {!stacked && <span className="kc-kpi__target-text">{targetView.text}</span>}
         </div>
       )}
-      {hasMeta && (
+      {!targetView && reserveSlots && (
+        <div data-kc-part="slot" className="kc-kpi__slot kc-kpi__slot--target" aria-hidden="true" />
+      )}
+      {stacked && hasStackedMeta && (
+        <div data-kc-part="meta" className="kc-kpi__meta">
+          {trendView && <Trend trend={trendView} />}
+          {metaLine !== '' && (
+            <span data-kc-part="caption" className="kc-kpi__subtext">
+              {metaLine}
+            </span>
+          )}
+        </div>
+      )}
+      {!stacked && hasMeta && (
         <div data-kc-part="meta" className="kc-kpi__meta">
           {trendView && <Trend trend={trendView} />}
           {subtext !== '' && (
@@ -247,15 +325,25 @@ export function KpiCard({
     <div
       className={classes.join(' ')}
       style={rootStyle}
-      role={loading ? 'status' : undefined}
+      role={loading ? 'status' : 'group'}
       aria-busy={loading ? 'true' : undefined}
       aria-label={ariaLabel}
     >
-      {icon !== undefined && icon !== null && (
-        <div data-kc-part="icon" className="kc-kpi__icon" aria-hidden="true">
-          {icon}
-        </div>
-      )}
+      <div
+        className={stacked ? 'kc-kpi__header' : 'kc-kpi__header kc-kpi__header--side'}
+        data-kc-part={stacked ? 'header' : undefined}
+      >
+        {icon !== undefined && icon !== null && (
+          <div data-kc-part="icon" className="kc-kpi__icon" aria-hidden="true">
+            {icon}
+          </div>
+        )}
+        {stacked && (
+          <div data-kc-part="label" className="kc-kpi__label">
+            {loading ? SKELETON_TEXT : label}
+          </div>
+        )}
+      </div>
       <div className="kc-kpi__body">{body}</div>
     </div>
   );
