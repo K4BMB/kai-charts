@@ -63,6 +63,10 @@ export class KcIcon {}
     '[class.kc-kpi--card]': "variant() === 'card'",
     '[class.kc-kpi--compact]': "variant() === 'compact'",
     '[class.kc-kpi--truncate]': 'truncated()',
+    '[class.kc-kpi--stacked]': "layout() === 'stacked'",
+    '[class.kc-kpi--align-start]': "layout() === 'stacked' && resolvedAlign() === 'start'",
+    '[style.--kc-kpi-spark-width]': "token('--kc-kpi-spark-width', sparkWidth(), 'px')",
+    '[style.--kc-kpi-spark-height]': "token('--kc-kpi-spark-height', sparkHeight(), 'px')",
     '[style.--kc-kpi-accent]': 'accentToken()',
     '[attr.aria-label]': 'ariaLabel()',
     '[style.--kc-kpi-accent-surface]': "token('--kc-kpi-accent-surface', accentSurface())",
@@ -72,7 +76,7 @@ export class KcIcon {}
     '[style.--kc-kpi-label-size]': "token('--kc-kpi-label-size', labelSize(), 'px')",
     '[style.--kc-kpi-value-size]': "token('--kc-kpi-value-size', valueSize(), 'px')",
     '[style.--kc-kpi-meta-size]': "token('--kc-kpi-meta-size', metaSize(), 'px')",
-    '[attr.role]': 'loading() ? "status" : null',
+    '[attr.role]': 'loading() ? "status" : "group"',
     '[attr.aria-busy]': 'loading() ? "true" : null',
   },
 })
@@ -122,6 +126,35 @@ export class KcKpiCard {
    * one row with a 46 px circle, a 14 px label, a 24 px value and the note in one line.
    */
   readonly variant = input<'plain' | 'card' | 'compact'>('plain');
+  /**
+   * `side` (default): icon at the left of the texts. `stacked` (C19): icon and title together,
+   * then value, mini trend, bar and notes, aligned with `align` (centered by default), nothing
+   * truncated.
+   */
+  readonly layout = input<'side' | 'stacked'>('side');
+  /** Alignment of the stacked block; default `center` in `stacked`, `start` otherwise. */
+  readonly align = input<'start' | 'center' | undefined>(undefined);
+  /** Shade the area under the mini trend (one shape per run, gradient of the accent). */
+  readonly sparkArea = input(false, { transform: booleanAttribute });
+  /** Size of the mini trend drawing (also `--kc-kpi-spark-width/-height`). */
+  readonly sparkWidth = input<number | undefined, unknown>(undefined, {
+    transform: (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v)),
+  });
+  readonly sparkHeight = input<number | undefined, unknown>(undefined, {
+    transform: (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v)),
+  });
+  /** Number behind a text `value` («36 de 38» → 36) for the bar against `target`. */
+  readonly targetValue = input<number | undefined, unknown>(undefined, {
+    transform: (v: unknown) => (v === undefined || v === null || v === '' ? undefined : Number(v)),
+  });
+  /** Between the target text and `subtext` in `stacked` (default ` · `). */
+  readonly metaSeparator = input<string | undefined>(undefined);
+  /** Keep the place of the mini trend and of the bar even without them (even rows). */
+  readonly reserveSlots = input(false, { transform: booleanAttribute });
+
+  protected readonly resolvedAlign = computed(
+    () => this.align() ?? (this.layout() === 'stacked' ? 'center' : 'start'),
+  );
   /** Side of the icon circle, px (`--kc-kpi-icon-circle-size`; 48, compact 46). */
   readonly iconCircleSize = input<number | undefined, unknown>(undefined, {
     transform: optionalNumberAttribute,
@@ -180,9 +213,16 @@ export class KcKpiCard {
   protected readonly sparkline = computed(() => {
     const values = this.spark();
     if (!values || values.length === 0) return null;
-    const layout = computeSparkline(values);
+    const stacked = this.layout() === 'stacked';
+    const layout = computeSparkline(values, {
+      width: this.sparkWidth() ?? (stacked ? 200 : 100),
+      height: this.sparkHeight() ?? (stacked ? 32 : 28),
+      padding: stacked ? 4 : 3,
+    });
     return layout.empty ? null : layout;
   });
+  /** Size of the last dot: `--kc-kpi-spark-dot-radius` is applied by CSS in `stacked`; 2.5 otherwise. */
+  protected readonly sparkDotRadius = computed(() => (this.layout() === 'stacked' ? 3.5 : 2.5));
   protected readonly sparkViewBox = computed(() => {
     const s = this.sparkline();
     return s ? `0 0 ${s.width} ${s.height}` : '';
@@ -190,7 +230,8 @@ export class KcKpiCard {
 
   protected readonly targetView = computed(() => {
     const target = this.target();
-    const value = this.value();
+    const raw = this.value();
+    const value = this.targetValue() ?? raw;
     if (target === undefined || typeof value !== 'number') return null;
     const texts = this.config.texts;
     return describeTarget(
@@ -202,9 +243,18 @@ export class KcKpiCard {
     );
   });
 
-  /** `Trámites: 4.672; 90% de la meta; tendencia en alza` — only with `spark` or `target`. */
+  /** In `stacked`, the target text and `subtext` on one line: `96% de la meta · Meta: 963`. */
+  protected readonly metaLine = computed(() => {
+    const parts = [this.targetView()?.text, this.subtext()].filter((t): t is string => !!t);
+    return parts.join(this.metaSeparator() ?? ' · ');
+  });
+  protected readonly hasStackedMeta = computed(
+    () => this.trendView() !== null || this.metaLine() !== '',
+  );
+
+  /** `Trámites: 4.672; 90% de la meta; tendencia en alza` — the title alone without `spark`/`target`. */
   protected readonly ariaLabel = computed(() => {
-    if (this.spark() === undefined && this.target() === undefined) return null;
+    if (this.spark() === undefined && this.target() === undefined) return this.label() || null;
     const parts = [`${this.label()}: ${this.valueText()}`];
     const target = this.targetView();
     if (target) parts.push(target.text);

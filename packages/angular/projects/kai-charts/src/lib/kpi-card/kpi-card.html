@@ -1,23 +1,44 @@
-@if (hasIcon()) {
-  <div data-kc-part="icon" class="kc-kpi__icon" aria-hidden="true">
-    <ng-content select="[kcIcon]" />
-  </div>
-}
+<div
+  class="kc-kpi__header"
+  [attr.data-kc-part]="layout() === 'stacked' ? 'header' : null"
+  [class.kc-kpi__header--side]="layout() !== 'stacked'"
+>
+  @if (hasIcon()) {
+    <div data-kc-part="icon" class="kc-kpi__icon" aria-hidden="true">
+      <ng-content select="[kcIcon]" />
+    </div>
+  }
+  @if (layout() === 'stacked') {
+    <div data-kc-part="label" class="kc-kpi__label">{{ loading() ? '\u00a0' : label() }}</div>
+  }
+</div>
 <div class="kc-kpi__body">
   @if (loading()) {
-    <div data-kc-part="label" class="kc-kpi__label">&nbsp;</div>
+    @if (layout() !== 'stacked') {
+      <div data-kc-part="label" class="kc-kpi__label">&nbsp;</div>
+    }
     <div data-kc-part="value" class="kc-kpi__value">&nbsp;</div>
     <div data-kc-part="meta" class="kc-kpi__meta">&nbsp;</div>
   } @else {
-    <div data-kc-part="label" class="kc-kpi__label" [attr.title]="labelTitle()">{{ label() }}</div>
+    @if (layout() !== 'stacked') {
+      <div data-kc-part="label" class="kc-kpi__label" [attr.title]="labelTitle()">
+        {{ label() }}
+      </div>
+    }
     <div data-kc-part="value" class="kc-kpi__value">{{ valueText() }}</div>
     @if (sparkline(); as s) {
       <svg
         data-kc-part="spark"
         class="kc-kpi__spark"
         [attr.viewBox]="sparkViewBox()"
+        preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
       >
+        @if (sparkArea()) {
+          @for (area of s.areas; track $index) {
+            <path class="kc-kpi__spark-area" [attr.d]="area" />
+          }
+        }
         <path class="kc-kpi__spark-line" [attr.d]="s.d" />
         @if (s.last; as last) {
           <circle
@@ -25,20 +46,37 @@
             [class.kc-kpi__spark-dot--partial]="sparkPartialLast()"
             [attr.cx]="last.x"
             [attr.cy]="last.y"
-            r="2.5"
+            [attr.r]="sparkDotRadius()"
           />
         }
       </svg>
+    } @else if (reserveSlots()) {
+      <div data-kc-part="slot" class="kc-kpi__slot kc-kpi__slot--spark" aria-hidden="true"></div>
     }
     @if (targetView(); as t) {
       <div data-kc-part="target" class="kc-kpi__target" [class.kc-kpi__target--over]="t.over">
         <div class="kc-kpi__target-track" aria-hidden="true">
           <div class="kc-kpi__target-bar" [style.width.%]="t.ratio * 100"></div>
         </div>
-        <span class="kc-kpi__target-text">{{ t.text }}</span>
+        @if (layout() !== 'stacked') {
+          <span class="kc-kpi__target-text">{{ t.text }}</span>
+        }
       </div>
+    } @else if (reserveSlots()) {
+      <div data-kc-part="slot" class="kc-kpi__slot kc-kpi__slot--target" aria-hidden="true"></div>
     }
-    @if (hasMeta()) {
+    @if (layout() === 'stacked') {
+      @if (hasStackedMeta()) {
+        <div data-kc-part="meta" class="kc-kpi__meta">
+          @if (trendView(); as t) {
+            <kc-trend-chip [trend]="t" />
+          }
+          @if (metaLine(); as text) {
+            <span data-kc-part="caption" class="kc-kpi__subtext">{{ text }}</span>
+          }
+        </div>
+      }
+    } @else if (hasMeta()) {
       <div data-kc-part="meta" class="kc-kpi__meta">
         @if (trendView(); as t) {
           <kc-trend-chip [trend]="t" />

@@ -393,12 +393,12 @@ describe('KPI spark and target (C6)', () => {
   const percent = (v: number) =>
     new Intl.NumberFormat('es-VE', { style: 'percent', maximumFractionDigits: 0 }).format(v);
 
-  it('without the inputs: no spark, no target, no aria-label', async () => {
+  it('without the inputs: no spark, no target; the aria-label is the title (C19)', async () => {
     const { root } = await mount(Kpis);
     const plain = root.querySelector('#kpi-plain')!;
     expect(plain.querySelector('.kc-kpi__spark')).toBeNull();
     expect(plain.querySelector('.kc-kpi__target')).toBeNull();
-    expect(plain.getAttribute('aria-label')).toBeNull();
+    expect(plain.getAttribute('aria-label')).toBe('Trámites registrados');
   });
 
   it('spark with a gap and a hollow last dot, target bar and text, aria-label', async () => {
