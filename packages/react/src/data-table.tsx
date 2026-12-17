@@ -102,6 +102,13 @@ export interface DataTableProps {
    * (not the rendered position). Rows are focusable and get `--clickable` only when provided.
    */
   onRowClick?: (row: DataTableRow, index: number) => void;
+  /**
+   * Key (`rowKey` field) of the selected row: `aria-selected`, `kc-data-table__row--selected` and
+   * `--kc-table-selected-bg`. By key, so it survives sorting, paging and search. `null` = none.
+   */
+  selectedKey?: string | number | null;
+  /** Functional alternative to `selectedKey` (wins when both are given). */
+  isRowSelected?: (row: DataTableRow, index: number) => boolean;
   /** Called after a header click with the new sort. */
   onSortChange?: (event: DataTableSortChangeEvent) => void;
   /** Called by the pager with the new page, 1-based. */
@@ -220,6 +227,8 @@ export function DataTable({
   locale,
   loading = false,
   onRowClick,
+  selectedKey = null,
+  isRowSelected,
   onSortChange,
   onPageChange,
   searchable = false,
@@ -561,76 +570,109 @@ export function DataTable({
                 </tr>
               )
             ) : (
-              model.rows.map((row) => (
-                <tr
-                  key={row.key}
-                  className={
-                    clickable
-                      ? 'kc-data-table__row kc-data-table__row--clickable'
-                      : 'kc-data-table__row'
-                  }
-                  tabIndex={clickable ? 0 : undefined}
-                  data-kc-part="row"
-                  data-key={row.key}
-                  onClick={clickable ? (event) => activate(row, event) : undefined}
-                  onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
-                >
-                  {row.cells.map((cell, i) => (
-                    <td
-                      key={cell.key}
-                      className={stickyClass(cellClass(cell, true), i)}
-                      style={stickyStyle(
-                        model.headers[i]?.maxWidth
-                          ? { maxWidth: model.headers[i].maxWidth }
-                          : undefined,
-                        i,
-                      )}
-                      data-kc-part={i < stickyCount ? 'cell sticky-cell' : 'cell'}
-                      data-kc-column={cell.key}
-                    >
-                      {renderCell?.[cell.key] ? (
-                        renderCell[cell.key](
-                          row.row[cell.key],
-                          row.row,
-                          columnOf(cell.key),
-                          row.index,
-                        )
-                      ) : cell.badgeColor ? (
-                        <span
-                          className="kc-data-table__badge"
-                          data-kc-part="badge"
-                          style={{ '--kc-badge-color': cell.badgeColor } as CSSProperties}
-                        >
-                          {cell.segments ? <Segments segments={cell.segments} /> : cell.text}
-                        </span>
-                      ) : cell.segments ? (
-                        <Segments segments={cell.segments} />
-                      ) : (
-                        cell.text
-                      )}
-                      {cell.bar && (
-                        <span
-                          className={
-                            cell.bar.hidden
-                              ? 'kc-data-table__cell-bar kc-data-table__cell-bar--hidden'
-                              : 'kc-data-table__cell-bar'
-                          }
-                          data-kc-part="cell-bar"
-                          aria-hidden="true"
-                          style={{ '--kc-cell-bar-color': cell.bar.color } as CSSProperties}
-                        >
-                          {cell.bar.ratio > 0 && !cell.bar.hidden && (
+              model.rows.map((row) => {
+                const selected = isRowSelected
+                  ? isRowSelected(row.row, row.index)
+                  : selectedKey !== null &&
+                    selectedKey !== undefined &&
+                    String(selectedKey) === row.key;
+                const rowClass = ['kc-data-table__row'];
+                if (clickable) rowClass.push('kc-data-table__row--clickable');
+                if (selected) rowClass.push('kc-data-table__row--selected');
+                return (
+                  <tr
+                    key={row.key}
+                    className={rowClass.join(' ')}
+                    tabIndex={clickable ? 0 : undefined}
+                    data-kc-part="row"
+                    data-key={row.key}
+                    aria-selected={selected ? true : undefined}
+                    onClick={clickable ? (event) => activate(row, event) : undefined}
+                    onKeyDown={clickable ? (event) => onRowKeyDown(row, event) : undefined}
+                  >
+                    {row.cells.map((cell, i) => (
+                      <td
+                        key={cell.key}
+                        className={stickyClass(cellClass(cell, true), i)}
+                        style={stickyStyle(
+                          model.headers[i]?.maxWidth
+                            ? { maxWidth: model.headers[i].maxWidth }
+                            : undefined,
+                          i,
+                        )}
+                        data-kc-part={i < stickyCount ? 'cell sticky-cell' : 'cell'}
+                        data-kc-column={cell.key}
+                      >
+                        {renderCell?.[cell.key] ? (
+                          renderCell[cell.key](
+                            row.row[cell.key],
+                            row.row,
+                            columnOf(cell.key),
+                            row.index,
+                          )
+                        ) : cell.progress ? (
+                          <span
+                            className="kc-data-table__progress"
+                            data-kc-part="progress"
+                            role="img"
+                            aria-label={cell.progress.ariaLabel}
+                          >
                             <span
-                              className="kc-data-table__cell-bar-fill"
-                              style={{ width: `${cell.bar.ratio * 100}%` }}
-                            />
-                          )}
-                        </span>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))
+                              className="kc-data-table__progress-track"
+                              style={
+                                { '--kc-progress-color': cell.progress.color } as CSSProperties
+                              }
+                            >
+                              <span
+                                className="kc-data-table__progress-fill"
+                                style={{ width: `${cell.progress.ratio * 100}%` }}
+                              />
+                              {cell.progress.marker !== null && (
+                                <i
+                                  className="kc-data-table__progress-marker"
+                                  style={{ left: `${cell.progress.marker * 100}%` }}
+                                />
+                              )}
+                            </span>
+                            <span className="kc-data-table__progress-text">{cell.text}</span>
+                          </span>
+                        ) : cell.badgeColor ? (
+                          <span
+                            className="kc-data-table__badge"
+                            data-kc-part="badge"
+                            style={{ '--kc-badge-color': cell.badgeColor } as CSSProperties}
+                          >
+                            {cell.segments ? <Segments segments={cell.segments} /> : cell.text}
+                          </span>
+                        ) : cell.segments ? (
+                          <Segments segments={cell.segments} />
+                        ) : (
+                          cell.text
+                        )}
+                        {cell.bar && (
+                          <span
+                            className={
+                              cell.bar.hidden
+                                ? 'kc-data-table__cell-bar kc-data-table__cell-bar--hidden'
+                                : 'kc-data-table__cell-bar'
+                            }
+                            data-kc-part="cell-bar"
+                            aria-hidden="true"
+                            style={{ '--kc-cell-bar-color': cell.bar.color } as CSSProperties}
+                          >
+                            {cell.bar.ratio > 0 && !cell.bar.hidden && (
+                              <span
+                                className="kc-data-table__cell-bar-fill"
+                                style={{ width: `${cell.bar.ratio * 100}%` }}
+                              />
+                            )}
+                          </span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })
             )}
           </tbody>
           {model.totals && model.rows.length > 0 && (

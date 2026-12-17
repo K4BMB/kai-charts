@@ -206,6 +206,7 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'page-button',
     'page-info',
     'pager',
+    'progress',
     'row',
     'scroll',
     'search',
@@ -388,6 +389,7 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
         { key: 'name', header: 'Oficina' },
         { key: 'state', header: 'Estado', type: 'badge', badgeColors: { Activa: 'success' } },
         { key: 'n', header: 'Cantidad', type: 'number', total: true, bar: true },
+        { key: 'n', header: 'Avance', type: 'progress', progress: { max: 12 } },
       ]}
       rows={Array.from({ length: 12 }, (_, i) => ({
         id: i,
