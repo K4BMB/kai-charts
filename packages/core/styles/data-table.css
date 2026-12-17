@@ -310,7 +310,10 @@
 
 /* Selected row (0.22): a tinted background and a left mark that also reads in dark mode. */
 .kc-data-table__row--selected > td {
-  background: var(--kc-table-selected-bg, color-mix(in srgb, var(--kc-color-1, #4f46e5) 12%, transparent));
+  background: var(
+    --kc-table-selected-bg,
+    color-mix(in srgb, var(--kc-color-1, #4f46e5) 12%, transparent)
+  );
 }
 
 .kc-data-table__row--selected > td:first-child {
