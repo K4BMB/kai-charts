@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import {
   computeSparkline,
   createValueFormatter,
@@ -183,6 +183,8 @@ export function KpiCard({
   if (className) classes.push(className);
   const valueText = typeof value === 'number' ? formatter(value) : value;
   const hasMeta = trendView !== null || subtext !== '';
+  // Unique id of the spark area gradient, one per card (C19.1).
+  const gradientId = `kc-grad-${useId().replace(/:/g, '')}`;
   const sparkline = useMemo(() => {
     if (!spark || spark.length === 0) return null;
     const result = computeSparkline(spark, {
@@ -258,9 +260,17 @@ export function KpiCard({
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
+          {sparkArea && (
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop className="kc-kpi__spark-grad-start" offset="0" />
+                <stop className="kc-kpi__spark-grad-end" offset="1" />
+              </linearGradient>
+            </defs>
+          )}
           {sparkArea &&
             sparkline.areas.map((area, i) => (
-              <path key={i} className="kc-kpi__spark-area" d={area} />
+              <path key={i} className="kc-kpi__spark-area" d={area} fill={`url(#${gradientId})`} />
             ))}
           <path className="kc-kpi__spark-line" d={sparkline.d} />
           {sparkline.last && (

@@ -80,4 +80,25 @@ describe('KpiCard', () => {
     fireEvent.click(root());
     expect(screen.queryByText('Jornadas ejecutadas')).toBeNull();
   });
+
+  it('spark area is a vertical gradient with a unique id per card (C19.1)', () => {
+    const { container } = render(
+      <>
+        <KpiCard layout="stacked" label="A" value={1} spark={[1, 2, 3]} sparkArea />
+        <KpiCard layout="stacked" label="B" value={2} spark={[1, 2, 3]} sparkArea />
+        <KpiCard label="Lado" value={3} spark={[1, 2]} />
+      </>,
+    );
+    const grads = Array.from(container.querySelectorAll('linearGradient'));
+    expect(grads).toHaveLength(2);
+    expect(grads[0].id).toMatch(/^kc-grad-/);
+    expect(grads[0].id).not.toBe(grads[1].id);
+    expect(grads[0].getAttribute('y2')).toBe('1');
+    expect(
+      grads[0].querySelectorAll('stop.kc-kpi__spark-grad-start, stop.kc-kpi__spark-grad-end'),
+    ).toHaveLength(2);
+    expect(container.querySelector('.kc-kpi__spark-area')!.getAttribute('fill')).toBe(
+      `url(#${grads[0].id})`,
+    );
+  });
 });
