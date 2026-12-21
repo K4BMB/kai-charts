@@ -2931,3 +2931,19 @@ columns`.
   `stop-color` from `--kc-kpi-spark-color` → `--kc-kpi-accent` → `--kc-color-1`. Each area path has
   `fill="url(#kc-grad-N)"`. The id is unique per card (counter in Angular, `useId` in React).
 - `.kc-kpi--stacked { gap: var(--kc-kpi-stack-gap, 6px) }` (header → value) matches the body gap.
+
+## Scrollable category axis (v0.26, C20)
+
+- Inputs (`kc-bar-chart` vertical, `kc-line-chart`; same names in React): `scrollable` (false),
+  `minBandPx` (40), `scrollStart` (`'end'`), `scrollButtons` (false); output `visibleRangeChange`
+  (`{ from, to }`). Nothing changes while the categories fit, in horizontal bars, or while printing.
+- DOM while scrolling: `[data-kc-part="plot"].kc-plot--scroll` (`--more-start` / `--more-end` while
+  content is hidden on that side; `--kc-scroll-axis-width` set inline) › `[data-kc-part="scroll"].kc-scroll`
+  (`.kc-scroll--dragging`) › `svg.kc-svg` with `width` = `scroll.contentWidth`; then
+  `svg[data-kc-part="value-axis"].kc-value-axis` (fixed, value ticks only), `.kc-scroll-fade--start/--end`,
+  and `button[data-kc-part="scroll-button"].kc-scroll-button--prev/--next` with `scrollButtons`.
+- Core: `BarLayoutOptions.minBandPx` / `LineLayoutOptions.minBandPx` → `layout.scroll?: ScrollLayout`
+  (`contentWidth`, `axisWidth` = `plot.x`, `viewportWidth`); `layout.width` = `contentWidth`.
+- Tokens: `--kc-scroll-fade-width` (24px), `--kc-scroll-fade-color` (`--kc-surface`), `--kc-scroll-button-size` (28px).
+- Texts: `scrollPrevious` («Ver anteriores»), `scrollNext` («Ver siguientes»).
+- Tests: `scroll-layout.spec` (core), `bar-scroll.spec` / `line-scroll.spec` (Angular), `scroll-axis.spec` (React).

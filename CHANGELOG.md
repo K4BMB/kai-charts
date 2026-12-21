@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.25 (for apps that skip several minors)
+## Migration 0.12 → 0.26 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,41 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.25.0          # React
-pnpm add kai-charts@^0.25.0 kai-charts-core@^0.25.0   # Angular
+pnpm add kai-charts-react@^0.26.0          # React
+pnpm add kai-charts@^0.26.0 kai-charts-core@^0.26.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.26.0] - 2026-12-21
+
+### Added
+
+- **Scrollable category axis** (C20) on `kc-bar-chart` (vertical) and `kc-line-chart` / `BarChart`,
+  `LineChart`: `scrollable` + `minBandPx` (40). When the categories do not fit, the drawing grows to
+  `count × minBandPx` and scrolls sideways inside `[data-kc-part="scroll"]`; the value axis is a
+  second, fixed SVG (`[data-kc-part="value-axis"]`) over the left edge. Grid, bars, points, goals,
+  annotations and the partial hatch scroll with the categories; labels stay upright and complete.
+  No visible scrollbar: fades (`--kc-scroll-fade-width`, `--kc-scroll-fade-color`) mark the side
+  with hidden content; `scrollButtons` adds ‹ › (`texts.scrollPrevious` / `scrollNext`,
+  `--kc-scroll-button-size`). `scrollStart` (`end`) is applied when the data changes.
+- Interaction: drag with mouse or pen (a click after a drag does not emit `barClick`/`pointClick`),
+  touch and Shift + wheel natively; keyboard on a focused bar/point: ← → category, PageUp/PageDown
+  one viewport, Home/End. Tooltips stay inside the card.
+- `visibleRangeChange` / `onVisibleRangeChange` `{ from, to }` (indexes of the first and last
+  category in view).
+- Print: `beforeprint` (and the `print` media query) drops `minBandPx`, so the whole axis prints as
+  before; `showTable` lists every category.
+- Core: `minBandPx` on `computeBarLayout` / `computeLineLayout`; `layout.scroll`
+  `{ contentWidth, axisWidth, viewportWidth }` only when scrolling (`ScrollLayout`). Without it the
+  layout is byte-for-byte the one of 0.25. 365 × 3 series lay out in < 20 ms.
+- Styles: `kai-charts-core/styles/scroll.css` (in `all.css` and `kai-charts-react/styles.css`).
+
+### Breaking
+
+- None.
 
 ## [0.25.0] - 2026-12-21
 
