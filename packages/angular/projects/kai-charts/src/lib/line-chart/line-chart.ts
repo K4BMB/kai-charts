@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +12,8 @@ import {
   output,
   signal,
   contentChild,
+  viewChild,
+  ElementRef,
 } from '@angular/core';
 import {
   LegendAlign,
@@ -52,7 +55,10 @@ import {
   forecastCellSuffix,
   nearestCategoryIndex,
   sharedCategoryTooltip,
+  edgeTooltipPlacement,
 } from 'kai-charts-core';
+import { ScrollController, type VisibleRange } from '../core/scroll';
+import { observePrinting } from '../core/printing';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
@@ -80,10 +86,19 @@ import { KcEmptyTpl, KcTooltipTpl, KcLegendItemTpl } from '../core/templates';
 @Component({
   selector: 'kc-line-chart',
   hostDirectives: [KcThemed],
-  imports: [KcChartState, KcChartTable, KcLegend, KcTooltip, KcAnnotations, KcAnnotationList],
+  imports: [
+    NgTemplateOutlet,
+    KcChartState,
+    KcChartTable,
+    KcLegend,
+    KcTooltip,
+    KcAnnotations,
+    KcAnnotationList,
+  ],
   templateUrl: './line-chart.html',
   styles: `
     @import 'kai-charts-core/styles/line-chart.css';
+    @import 'kai-charts-core/styles/scroll.css';
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -207,6 +222,92 @@ export class KcLineChart {
 
   /** Emitted on click, Enter or Space over a point. */
   readonly pointClick = output<ChartPointEvent>();
+
+  // --- Scrollable category axis (C20) ---------------------------------------------------------
+  /** When the categories do not fit with `minBandPx` each, the drawing scrolls; the value axis stays. */
+  readonly scrollable = input(false, { transform: booleanAttribute });
+  /** Minimum spacing per category, px (40: `DD/MM` upright). */
+  readonly minBandPx = input(40, { transform: numberAttribute });
+  /** Where the scroller starts (`end` = the latest categories). Re-applied when the data changes. */
+  readonly scrollStart = input<'start' | 'end'>('end');
+  /** Shows ‹ › buttons over the edges that move one viewport. */
+  readonly scrollButtons = input(false, { transform: booleanAttribute });
+  /** First and last category in view, whenever they change. */
+  readonly visibleRangeChange = output<VisibleRange>();
+
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly printing = observePrinting();
+  protected readonly scrollLayout = computed(() => this.layout().scroll);
+  protected readonly scrollCtl = new ScrollController(
+    this.scroller,
+    this.scrollLayout,
+    computed(() => this.layout().categoryCenters),
+    computed(() => this.categories()),
+    this.scrollStart,
+    (range) => this.visibleRangeChange.emit(range),
+  );
+  protected readonly bandWidth = computed(() => {
+    const l = this.layout();
+    return l.categoryCenters.length ? l.plot.w / l.categoryCenters.length : 0;
+  });
+
+  /** Keyboard on the plot while scrolling: ← → category, PageUp/PageDown viewport, Home/End. */
+  protected onPlotKeydown(event: KeyboardEvent): void {
+    if (!this.scrollLayout()) return;
+    const target = event.target as Element | null;
+    const point = target?.closest<SVGElement>('[data-kc-part="point"]');
+    const count = this.layout().categoryCenters.length;
+    const focusPoint = (categoryIndex: number) => {
+      const i = Math.max(0, Math.min(count - 1, categoryIndex));
+      this.scrollCtl.reveal(i, this.bandWidth());
+      const series = point?.getAttribute('data-series') ?? '0';
+      const svg = (event.currentTarget as Element).querySelector('svg');
+      const next =
+        svg?.querySelector<SVGElement>(
+          `[data-kc-part="point"][data-category="${i}"][data-series="${series}"]`,
+        ) ?? svg?.querySelector<SVGElement>(`[data-kc-part="point"][data-category="${i}"]`);
+      next?.focus();
+    };
+    const current = point ? Number(point.getAttribute('data-category')) : null;
+    const range = this.scrollCtl.visibleRange();
+    switch (event.key) {
+      case 'ArrowRight':
+        if (current !== null) focusPoint(current + 1);
+        break;
+      case 'ArrowLeft':
+        if (current !== null) focusPoint(current - 1);
+        break;
+      case 'PageDown':
+        this.scrollCtl.page(1);
+        if (range) focusPoint(Math.min(count - 1, range.to + 1));
+        break;
+      case 'PageUp':
+        this.scrollCtl.page(-1);
+        if (range) focusPoint(Math.max(0, range.from - 1));
+        break;
+      case 'Home':
+        this.scrollCtl.page('start');
+        focusPoint(0);
+        break;
+      case 'End':
+        this.scrollCtl.page('end');
+        focusPoint(count - 1);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
+  /** Tooltip coordinates for the plot box when the drawing is scrolled (C20). */
+  private shiftTooltip(state: TooltipState | null, anchorX?: number): TooltipState | null {
+    const s = this.scrollLayout();
+    if (!state || !s) return state;
+    const left = this.scrollCtl.scrollLeft();
+    const x = (anchorX ?? state.x) - left;
+    const placement = edgeTooltipPlacement(x - s.axisWidth, s.viewportWidth - s.axisWidth);
+    return { ...state, x, placement };
+  }
   /** Category indexes where some series is outside the band, whenever they change. */
   readonly outsideChange = output<number[]>();
 
@@ -278,6 +379,7 @@ export class KcLineChart {
       partialFrom: this.partialFrom(),
       partialLabel: this.partialLabel(),
       annotationRoom: this.annotations().length ? ANNOTATION_ROOM : 0,
+      minBandPx: this.scrollable() && !this.printing() ? this.minBandPx() : undefined,
       forecastLabel: this.config.texts.projectedLabel,
       fontSize: this.tickFontSize() ?? this.fonts().tick,
       valueFontSize: Math.max(
@@ -332,14 +434,16 @@ export class KcLineChart {
     );
     const y = ys.length ? Math.min(...ys) : l.plot.y;
     this.tooltip.set(
-      sharedCategoryTooltip(
-        this.visibleSeries(),
-        i,
-        this.categories()[i] ?? '',
-        l.categoryCenters[i],
-        y,
-        this.formatter(),
-        l.width,
+      this.shiftTooltip(
+        sharedCategoryTooltip(
+          this.visibleSeries(),
+          i,
+          this.categories()[i] ?? '',
+          l.categoryCenters[i],
+          y,
+          this.formatter(),
+          l.width,
+        ),
       ),
     );
   }
@@ -381,7 +485,12 @@ export class KcLineChart {
             : row,
         )
       : tip.rows;
-    this.tooltip.set(extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip);
+    this.tooltip.set(
+      this.shiftTooltip(
+        extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip,
+        point.x,
+      ),
+    );
   }
 
   protected readonly annotationFlags = computed(() => {
@@ -411,6 +520,7 @@ export class KcLineChart {
 
   protected activate(point: LinePoint, event?: Event): void {
     event?.preventDefault();
+    if (this.scrollCtl.justDragged) return;
     this.pointClick.emit({
       seriesIndex: point.seriesIndex,
       categoryIndex: point.categoryIndex,

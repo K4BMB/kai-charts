@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +11,8 @@ import {
   output,
   signal,
   contentChild,
+  viewChild,
+  ElementRef,
 } from '@angular/core';
 import {
   LegendAlign,
@@ -47,7 +50,10 @@ import {
   annotationNotes,
   nearestCategoryIndex,
   sharedCategoryTooltip,
+  edgeTooltipPlacement,
 } from 'kai-charts-core';
+import { ScrollController, type VisibleRange } from '../core/scroll';
+import { observePrinting } from '../core/printing';
 import { legendAttribute } from '../core/attributes';
 import { KcChartState } from '../core/chart-state';
 import { KcChartTable } from '../core/chart-table';
@@ -77,10 +83,19 @@ let nextPatternId = 0;
 @Component({
   selector: 'kc-bar-chart',
   hostDirectives: [KcThemed],
-  imports: [KcChartState, KcChartTable, KcLegend, KcTooltip, KcAnnotations, KcAnnotationList],
+  imports: [
+    NgTemplateOutlet,
+    KcChartState,
+    KcChartTable,
+    KcLegend,
+    KcTooltip,
+    KcAnnotations,
+    KcAnnotationList,
+  ],
   templateUrl: './bar-chart.html',
   styles: `
     @import 'kai-charts-core/styles/bar-chart.css';
+    @import 'kai-charts-core/styles/scroll.css';
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -227,6 +242,101 @@ export class KcBarChart {
 
   /** Emitted on click, Enter or Space over a bar. */
   readonly barClick = output<ChartPointEvent>();
+
+  // --- Scrollable category axis (C20) ---------------------------------------------------------
+  /**
+   * When the categories do not fit with `minBandPx` each, the drawing grows and scrolls sideways
+   * while the value axis stays fixed. Vertical charts only; when they fit, nothing changes.
+   */
+  readonly scrollable = input(false, { transform: booleanAttribute });
+  /** Minimum band per category, px (40: `DD/MM` upright). */
+  readonly minBandPx = input(40, { transform: numberAttribute });
+  /** Where the scroller starts (`end` = the latest categories). Re-applied when the data changes. */
+  readonly scrollStart = input<'start' | 'end'>('end');
+  /** Shows ‹ › buttons over the edges that move one viewport. */
+  readonly scrollButtons = input(false, { transform: booleanAttribute });
+  /** First and last category in view, whenever they change. */
+  readonly visibleRangeChange = output<VisibleRange>();
+
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly printing = observePrinting();
+  protected readonly scrollLayout = computed(() => this.layout().scroll);
+  protected readonly scrollCtl = new ScrollController(
+    this.scroller,
+    this.scrollLayout,
+    computed(() => this.layout().categoryCenters),
+    computed(() => this.categories()),
+    this.scrollStart,
+    (range) => this.visibleRangeChange.emit(range),
+  );
+  protected readonly bandWidth = computed(() => {
+    const l = this.layout();
+    return l.categoryCenters.length ? l.plot.w / l.categoryCenters.length : 0;
+  });
+
+  /** Keyboard on the plot while scrolling: ← → category, PageUp/PageDown viewport, Home/End. */
+  protected onPlotKeydown(event: KeyboardEvent): void {
+    if (!this.scrollLayout()) return;
+    const target = event.target as Element | null;
+    const bar = target?.closest<SVGElement>('[data-kc-part="bar"]');
+    const l = this.layout();
+    const count = l.categoryCenters.length;
+    const focusBar = (categoryIndex: number) => {
+      const i = Math.max(0, Math.min(count - 1, categoryIndex));
+      this.scrollCtl.reveal(i, this.bandWidth());
+      const series = bar?.getAttribute('data-series') ?? '0';
+      const svg = (event.currentTarget as Element).querySelector('svg');
+      const next =
+        svg?.querySelector<SVGElement>(
+          `[data-kc-part="bar"][data-category="${i}"][data-series="${series}"]`,
+        ) ?? svg?.querySelector<SVGElement>(`[data-kc-part="bar"][data-category="${i}"]`);
+      next?.focus();
+    };
+    const current = bar ? Number(bar.getAttribute('data-category')) : null;
+    const range = this.scrollCtl.visibleRange();
+    switch (event.key) {
+      case 'ArrowRight':
+        if (current !== null) focusBar(current + 1);
+        break;
+      case 'ArrowLeft':
+        if (current !== null) focusBar(current - 1);
+        break;
+      case 'PageDown':
+        this.scrollCtl.page(1);
+        if (range) focusBar(Math.min(count - 1, range.to + 1));
+        break;
+      case 'PageUp':
+        this.scrollCtl.page(-1);
+        if (range) focusBar(Math.max(0, range.from - 1));
+        break;
+      case 'Home':
+        this.scrollCtl.page('start');
+        focusBar(0);
+        break;
+      case 'End':
+        this.scrollCtl.page('end');
+        focusBar(count - 1);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
+  /** Tooltip coordinates for the plot box when the drawing is scrolled (C20). */
+  private shiftTooltip(state: TooltipState | null, bar?: BarShape): TooltipState | null {
+    const s = this.scrollLayout();
+    if (!state || !s) return state;
+    const left = this.scrollCtl.scrollLeft();
+    if (bar && !this.layout().horizontal) {
+      const center = bar.x + bar.w / 2 - left;
+      const placement = edgeTooltipPlacement(center - s.axisWidth, s.viewportWidth - s.axisWidth);
+      const x =
+        placement === 'top' ? center : placement === 'left' ? bar.x - left : bar.x + bar.w - left;
+      return { ...state, x, placement };
+    }
+    return { ...state, x: state.x - left };
+  }
   /**
    * Category used as a filter (C18): its bars stay normal, the others fade (`kc-dim`,
    * `--kc-dim-opacity`). `null` = no filter. The component never changes it: it emits
@@ -339,6 +449,10 @@ export class KcBarChart {
       partialFrom: this.partialFrom(),
       partialLabel: this.partialLabel(),
       annotationRoom: this.annotations().length ? ANNOTATION_ROOM : 0,
+      minBandPx:
+        this.scrollable() && this.orientation() !== 'horizontal' && !this.printing()
+          ? this.minBandPx()
+          : undefined,
     }),
   );
 
@@ -362,26 +476,31 @@ export class KcBarChart {
       ? l.categoryCenters[i]
       : Math.min(l.plot.y + l.plot.h, ...bars.map((b) => b.y));
     this.tooltip.set(
-      sharedCategoryTooltip(
-        this.visibleSeries(),
-        i,
-        this.categories()[i] ?? '',
-        x,
-        y,
-        this.formatter(),
-        l.width,
+      this.shiftTooltip(
+        sharedCategoryTooltip(
+          this.visibleSeries(),
+          i,
+          this.categories()[i] ?? '',
+          x,
+          y,
+          this.formatter(),
+          l.width,
+        ),
       ),
     );
   }
 
   protected showTooltip(bar: BarShape): void {
     this.tooltip.set(
-      barTooltip(
-        this.layout(),
-        this.visibleSeries(),
+      this.shiftTooltip(
+        barTooltip(
+          this.layout(),
+          this.visibleSeries(),
+          bar,
+          this.formatter(),
+          this.config.texts.partialRowName,
+        ),
         bar,
-        this.formatter(),
-        this.config.texts.partialRowName,
       ),
     );
   }
@@ -415,6 +534,8 @@ export class KcBarChart {
 
   protected activate(bar: BarShape, event?: Event): void {
     event?.preventDefault();
+    // A click that ends a drag of the scroller is not a click on the bar (C20).
+    if (this.scrollCtl.justDragged) return;
     this.barClick.emit({
       seriesIndex: bar.seriesIndex,
       categoryIndex: bar.categoryIndex,
