@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from 'react';
 import {
   type LegendAlign,
@@ -39,6 +40,7 @@ import {
   type TooltipTheme,
   forecastRowName,
   ANNOTATION_ROOM,
+  edgeTooltipPlacement,
   layoutAnnotations,
   type AnnotationFlag,
   type ChartAnnotation,
@@ -58,6 +60,13 @@ import { ReferenceLines } from './reference-lines';
 import { AnnotationList, Annotations, annotationTooltip } from './annotations';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import {
+  ScrollChrome,
+  plotScrollClass,
+  usePrinting,
+  useScrollAxis,
+  type VisibleRange,
+} from './scroll-axis';
 import { fontStyle, useFontSizes } from './use-font-sizes';
 import type { RenderEmpty, RenderTooltip, RenderLegendItem } from './templates';
 
@@ -131,6 +140,19 @@ export interface LineChartProps {
   onOutsideChange?: (indexes: number[]) => void;
   /** Called on click, Enter or Space over a point. */
   onPointClick?: (event: ChartPointEvent) => void;
+  /**
+   * Scrollable category axis (C20): when the categories do not fit with `minBandPx` each, the
+   * drawing grows and scrolls sideways while the value axis stays fixed.
+   */
+  scrollable?: boolean;
+  /** Minimum band per category, px (default 40: `DD/MM` upright). */
+  minBandPx?: number;
+  /** Where the scroller starts (default `end`). Re-applied when the data changes. */
+  scrollStart?: 'start' | 'end';
+  /** Shows ‹ › buttons over the edges that move one viewport. */
+  scrollButtons?: boolean;
+  /** First and last category in view, whenever they change. */
+  onVisibleRangeChange?: (range: VisibleRange) => void;
   /** Extra classes for the root element (which always carries `kc-chart kc-line-chart`). */
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   tooltipTheme?: TooltipTheme;
@@ -213,6 +235,11 @@ export function LineChart({
   consecutiveAlert = null,
   onOutsideChange,
   onPointClick,
+  scrollable = false,
+  minBandPx = 40,
+  scrollStart = 'end',
+  scrollButtons = false,
+  onVisibleRangeChange,
   tooltipTheme: tooltipThemeProp,
   tooltipShared = false,
   tooltipRows,
@@ -272,6 +299,7 @@ export function LineChart({
     () => partialCategories(categories, partialFrom, partialLabel),
     [categories, partialFrom, partialLabel],
   );
+  const printing = usePrinting();
   const layout = useMemo(
     () =>
       computeLineLayout({
@@ -295,6 +323,7 @@ export function LineChart({
         partialFrom,
         partialLabel,
         annotationRoom: annotations.length ? ANNOTATION_ROOM : 0,
+        minBandPx: scrollable && !printing ? minBandPx : undefined,
         forecastLabel: config.texts.projectedLabel,
         fontSize: tickFont,
         valueFontSize: valueFont,
@@ -324,8 +353,52 @@ export function LineChart({
       tickFont,
       valueFont,
       fonts.valueLine,
+      scrollable,
+      minBandPx,
+      printing,
     ],
   );
+  const scroll = layout.scroll;
+  const scrollAxis = useScrollAxis({
+    scroll,
+    centers: layout.categoryCenters,
+    dataKey: categories,
+    start: scrollStart,
+    onRange: onVisibleRangeChange,
+    itemPart: 'point',
+  });
+  const bandWidth = layout.categoryCenters.length
+    ? layout.plot.w / layout.categoryCenters.length
+    : 0;
+  /** Tooltip coordinates for the plot box when the drawing is scrolled (C20). */
+  const shiftTooltip = (state: TooltipState | null, anchorX?: number): TooltipState | null => {
+    if (!state || !scroll) return state;
+    const x = (anchorX ?? state.x) - scrollAxis.scrollLeft;
+    const placement = edgeTooltipPlacement(
+      x - scroll.axisWidth,
+      scroll.viewportWidth - scroll.axisWidth,
+    );
+    return { ...state, x, placement };
+  };
+
+  /** Puts the SVG inside the scroller when the layout scrolls; otherwise the DOM is the usual one. */
+  const wrapScroll = (svg: ReactNode) =>
+    scroll ? (
+      <div
+        ref={scrollAxis.scrollerRef}
+        data-kc-part="scroll"
+        className={scrollAxis.dragging ? 'kc-scroll kc-scroll--dragging' : 'kc-scroll'}
+        onScroll={scrollAxis.onScroll}
+        onPointerDown={scrollAxis.onPointerDown}
+        onPointerMove={scrollAxis.onPointerMove}
+        onPointerUp={scrollAxis.onPointerUp}
+        onPointerCancel={scrollAxis.onPointerUp}
+      >
+        {svg}
+      </div>
+    ) : (
+      svg
+    );
   /** Mirror table: the series and one column per reference line. */
   const tableSeries = useMemo<ChartSeries[]>(
     () => [
@@ -373,14 +446,16 @@ export function LineChart({
     );
     const y = ys.length ? Math.min(...ys) : l.plot.y;
     setTooltip(
-      sharedCategoryTooltip(
-        visibleSeries,
-        i,
-        categories[i] ?? '',
-        l.categoryCenters[i],
-        y,
-        formatter,
-        l.width,
+      shiftTooltip(
+        sharedCategoryTooltip(
+          visibleSeries,
+          i,
+          categories[i] ?? '',
+          l.categoryCenters[i],
+          y,
+          formatter,
+          l.width,
+        ),
       ),
     );
   };
@@ -417,7 +492,12 @@ export function LineChart({
             : row,
         )
       : tip.rows;
-    setTooltip(extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip);
+    setTooltip(
+      shiftTooltip(
+        extra.length || point.forecast ? { ...tip, rows: [...rows, ...extra] } : tip,
+        point.x,
+      ),
+    );
   };
   const toggleSeries = (index: number) => {
     const name = series[index]?.name;
@@ -425,6 +505,7 @@ export function LineChart({
   };
   const activate = (point: LinePoint, event?: KeyboardEvent<SVGCircleElement>) => {
     event?.preventDefault();
+    if (scrollAxis.justDragged.current) return;
     onPointClick?.({
       seriesIndex: point.seriesIndex,
       categoryIndex: point.categoryIndex,
@@ -470,184 +551,206 @@ export function LineChart({
             marker={legendMarker}
           />
         )}
-        <div data-kc-part="plot" className="kc-plot">
-          <svg
-            className="kc-svg"
-            viewBox={`0 0 ${layout.width} ${layout.height}`}
-            height={layout.height}
-            width="100%"
-            role="group"
-            aria-label={label || undefined}
-            onMouseMove={onPlotMove}
-            onMouseLeave={hideTooltip}
-          >
-            {showGrid &&
-              layout.gridLines.map((g) => (
+        <div
+          data-kc-part="plot"
+          className={plotScrollClass(scroll, scrollAxis.moreStart, scrollAxis.moreEnd)}
+          style={
+            scroll
+              ? ({ '--kc-scroll-axis-width': `${scroll.axisWidth}px` } as CSSProperties)
+              : undefined
+          }
+          onKeyDown={scroll ? (e) => scrollAxis.onPlotKeyDown(e, bandWidth) : undefined}
+        >
+          {wrapScroll(
+            <svg
+              className="kc-svg"
+              viewBox={`0 0 ${layout.width} ${layout.height}`}
+              height={layout.height}
+              width={scroll ? layout.width : '100%'}
+              style={scroll ? { width: layout.width } : undefined}
+              role="group"
+              aria-label={label || undefined}
+              onMouseMove={onPlotMove}
+              onMouseLeave={hideTooltip}
+            >
+              {showGrid &&
+                layout.gridLines.map((g) => (
+                  <line
+                    key={g.key}
+                    data-kc-part="grid-line"
+                    className="kc-grid"
+                    x1={g.x1}
+                    y1={g.y1}
+                    x2={g.x2}
+                    y2={g.y2}
+                  />
+                ))}
+              {layout.valueTicks.map((t) => (
+                <text
+                  key={t.key}
+                  data-kc-part="axis-label"
+                  className="kc-tick"
+                  x={t.x}
+                  y={t.y}
+                  textAnchor={t.anchor}
+                >
+                  {t.label}
+                </text>
+              ))}
+              {layout.categoryTicks.map((t) => (
+                <CategoryTick key={t.key} tick={t} />
+              ))}
+              <line
+                data-kc-part="axis-line"
+                className="kc-axis"
+                x1={layout.axisLine.x1}
+                y1={layout.axisLine.y1}
+                x2={layout.axisLine.x2}
+                y2={layout.axisLine.y2}
+              />
+              {layout.band?.d && (
+                <path
+                  data-kc-part="band"
+                  className="kc-line__band"
+                  d={layout.band.d}
+                  style={{ fill: layout.band.color }}
+                />
+              )}
+              {area &&
+                layout.series.map(
+                  (s) =>
+                    (s.areaD || s.forecastAreaD) && [
+                      s.areaD && (
+                        <path
+                          key={s.key}
+                          data-kc-part="area"
+                          className="kc-area"
+                          d={s.areaD}
+                          style={{ fill: s.color }}
+                          data-series={s.seriesIndex}
+                        />
+                      ),
+                      s.forecastAreaD && (
+                        <path
+                          key={`${s.key}-forecast`}
+                          data-kc-part="area"
+                          className="kc-area kc-area--forecast"
+                          d={s.forecastAreaD}
+                          style={{ fill: s.color }}
+                          data-series={s.seriesIndex}
+                        />
+                      ),
+                    ],
+                )}
+              {layout.series.map((s) => [
+                <path
+                  key={s.key}
+                  data-kc-part="line"
+                  className={
+                    s.dash === 'dashed'
+                      ? 'kc-line kc-line--dashed'
+                      : s.dash === 'dotted'
+                        ? 'kc-line kc-line--dotted'
+                        : 'kc-line'
+                  }
+                  d={s.d}
+                  style={{ stroke: s.color }}
+                  data-series={s.seriesIndex}
+                />,
+                s.forecastD && (
+                  <path
+                    key={`${s.key}-forecast`}
+                    data-kc-part="line"
+                    className="kc-line kc-line--forecast"
+                    d={s.forecastD}
+                    style={{ stroke: s.color }}
+                    data-series={s.seriesIndex}
+                  />
+                ),
+                s.partialD && (
+                  <path
+                    key={`${s.key}-partial`}
+                    data-kc-part="line"
+                    className="kc-line kc-line--partial"
+                    d={s.partialD}
+                    style={{ stroke: s.color }}
+                    data-series={s.seriesIndex}
+                  />
+                ),
+              ])}
+              {layout.alerts.map((a) => (
+                <path key={a.key} className="kc-line__alert" d={a.d} data-series={a.seriesIndex} />
+              ))}
+              {layout.series.flatMap((s) =>
+                s.points.map((point) => (
+                  <circle
+                    key={point.key}
+                    data-kc-part="point"
+                    className={pointClass(point, highlightOutside)}
+                    cx={point.x}
+                    cy={point.y}
+                    r={highlightOutside && point.outside ? pointRadius + 1.5 : pointRadius}
+                    style={
+                      point.partial || point.forecast
+                        ? { stroke: point.color }
+                        : { fill: point.color }
+                    }
+                    data-series={point.seriesIndex}
+                    data-category={point.categoryIndex}
+                    role="img"
+                    tabIndex={0}
+                    aria-label={point.ariaLabel}
+                    onMouseEnter={() => showTooltip(point)}
+                    onFocus={() => showTooltip(point)}
+                    onBlur={hideTooltip}
+                    onClick={() => activate(point)}
+                    onKeyDown={(event) => onPointKeyDown(point, event)}
+                  />
+                )),
+              )}
+              {layout.endGuides.map((g) => (
                 <line
                   key={g.key}
-                  data-kc-part="grid-line"
-                  className="kc-grid"
+                  data-kc-part="end-guide"
+                  className="kc-line__end-guide"
                   x1={g.x1}
                   y1={g.y1}
                   x2={g.x2}
                   y2={g.y2}
                 />
               ))}
-            {layout.valueTicks.map((t) => (
-              <text
-                key={t.key}
-                data-kc-part="axis-label"
-                className="kc-tick"
-                x={t.x}
-                y={t.y}
-                textAnchor={t.anchor}
-              >
-                {t.label}
-              </text>
-            ))}
-            {layout.categoryTicks.map((t) => (
-              <CategoryTick key={t.key} tick={t} />
-            ))}
-            <line
-              data-kc-part="axis-line"
-              className="kc-axis"
-              x1={layout.axisLine.x1}
-              y1={layout.axisLine.y1}
-              x2={layout.axisLine.x2}
-              y2={layout.axisLine.y2}
-            />
-            {layout.band?.d && (
-              <path
-                data-kc-part="band"
-                className="kc-line__band"
-                d={layout.band.d}
-                style={{ fill: layout.band.color }}
+              {layout.endLabels.map((v) => (
+                <text
+                  key={v.key}
+                  data-kc-part="value-label"
+                  className="kc-value"
+                  x={v.x}
+                  y={v.y}
+                  textAnchor={v.anchor}
+                >
+                  {v.text}
+                </text>
+              ))}
+              <ReferenceLines lines={layout.referenceLines} />
+              <Annotations
+                flags={annotationFlags}
+                clickable={onAnnotationClick !== undefined}
+                onEnter={showAnnotation}
+                onLeave={hideTooltip}
+                onFlagClick={activateAnnotation}
               />
-            )}
-            {area &&
-              layout.series.map(
-                (s) =>
-                  (s.areaD || s.forecastAreaD) && [
-                    s.areaD && (
-                      <path
-                        key={s.key}
-                        data-kc-part="area"
-                        className="kc-area"
-                        d={s.areaD}
-                        style={{ fill: s.color }}
-                        data-series={s.seriesIndex}
-                      />
-                    ),
-                    s.forecastAreaD && (
-                      <path
-                        key={`${s.key}-forecast`}
-                        data-kc-part="area"
-                        className="kc-area kc-area--forecast"
-                        d={s.forecastAreaD}
-                        style={{ fill: s.color }}
-                        data-series={s.seriesIndex}
-                      />
-                    ),
-                  ],
-              )}
-            {layout.series.map((s) => [
-              <path
-                key={s.key}
-                data-kc-part="line"
-                className={
-                  s.dash === 'dashed'
-                    ? 'kc-line kc-line--dashed'
-                    : s.dash === 'dotted'
-                      ? 'kc-line kc-line--dotted'
-                      : 'kc-line'
-                }
-                d={s.d}
-                style={{ stroke: s.color }}
-                data-series={s.seriesIndex}
-              />,
-              s.forecastD && (
-                <path
-                  key={`${s.key}-forecast`}
-                  data-kc-part="line"
-                  className="kc-line kc-line--forecast"
-                  d={s.forecastD}
-                  style={{ stroke: s.color }}
-                  data-series={s.seriesIndex}
-                />
-              ),
-              s.partialD && (
-                <path
-                  key={`${s.key}-partial`}
-                  data-kc-part="line"
-                  className="kc-line kc-line--partial"
-                  d={s.partialD}
-                  style={{ stroke: s.color }}
-                  data-series={s.seriesIndex}
-                />
-              ),
-            ])}
-            {layout.alerts.map((a) => (
-              <path key={a.key} className="kc-line__alert" d={a.d} data-series={a.seriesIndex} />
-            ))}
-            {layout.series.flatMap((s) =>
-              s.points.map((point) => (
-                <circle
-                  key={point.key}
-                  data-kc-part="point"
-                  className={pointClass(point, highlightOutside)}
-                  cx={point.x}
-                  cy={point.y}
-                  r={highlightOutside && point.outside ? pointRadius + 1.5 : pointRadius}
-                  style={
-                    point.partial || point.forecast
-                      ? { stroke: point.color }
-                      : { fill: point.color }
-                  }
-                  data-series={point.seriesIndex}
-                  data-category={point.categoryIndex}
-                  role="img"
-                  tabIndex={0}
-                  aria-label={point.ariaLabel}
-                  onMouseEnter={() => showTooltip(point)}
-                  onFocus={() => showTooltip(point)}
-                  onBlur={hideTooltip}
-                  onClick={() => activate(point)}
-                  onKeyDown={(event) => onPointKeyDown(point, event)}
-                />
-              )),
-            )}
-            {layout.endGuides.map((g) => (
-              <line
-                key={g.key}
-                data-kc-part="end-guide"
-                className="kc-line__end-guide"
-                x1={g.x1}
-                y1={g.y1}
-                x2={g.x2}
-                y2={g.y2}
-              />
-            ))}
-            {layout.endLabels.map((v) => (
-              <text
-                key={v.key}
-                data-kc-part="value-label"
-                className="kc-value"
-                x={v.x}
-                y={v.y}
-                textAnchor={v.anchor}
-              >
-                {v.text}
-              </text>
-            ))}
-            <ReferenceLines lines={layout.referenceLines} />
-            <Annotations
-              flags={annotationFlags}
-              clickable={onAnnotationClick !== undefined}
-              onEnter={showAnnotation}
-              onLeave={hideTooltip}
-              onFlagClick={activateAnnotation}
+            </svg>,
+          )}
+          {scroll && (
+            <ScrollChrome
+              scroll={scroll}
+              height={layout.height}
+              valueTicks={layout.valueTicks}
+              buttons={scrollButtons}
+              texts={config.texts}
+              page={scrollAxis.page}
             />
-          </svg>
+          )}
           <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {showAnnotationList && <AnnotationList flags={annotationFlags} />}

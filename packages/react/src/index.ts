@@ -31,6 +31,7 @@ export {
   type SortChangeEvent,
   type SortDirection,
 } from './ranking-table';
+export type { VisibleRange } from './scroll-axis';
 export {
   DataTable,
   type DataTableProps,

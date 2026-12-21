@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from 'react';
 import {
   type LegendAlign,
@@ -35,6 +36,7 @@ import {
   type TooltipState,
   type ValueFormat,
   type TooltipTheme,
+  edgeTooltipPlacement,
   ANNOTATION_ROOM,
   layoutAnnotations,
   type AnnotationFlag,
@@ -54,6 +56,13 @@ import { ReferenceLines } from './reference-lines';
 import { AnnotationList, Annotations, annotationTooltip } from './annotations';
 import { Tooltip } from './tooltip';
 import { useContainerWidth } from './use-container-width';
+import {
+  ScrollChrome,
+  plotScrollClass,
+  usePrinting,
+  useScrollAxis,
+  type VisibleRange,
+} from './scroll-axis';
 import { fontStyle, useFontSizes } from './use-font-sizes';
 import type { RenderEmpty, RenderTooltip, RenderLegendItem } from './templates';
 
@@ -135,6 +144,19 @@ export interface BarChartProps {
   partialLabel?: string;
   /** Called on click, Enter or Space over a bar. */
   onBarClick?: (event: ChartPointEvent) => void;
+  /**
+   * Scrollable category axis (C20): when the categories do not fit with `minBandPx` each, the
+   * drawing grows and scrolls sideways while the value axis stays fixed. Vertical charts only.
+   */
+  scrollable?: boolean;
+  /** Minimum band per category, px (default 40: `DD/MM` upright). */
+  minBandPx?: number;
+  /** Where the scroller starts (default `end`). Re-applied when the data changes. */
+  scrollStart?: 'start' | 'end';
+  /** Shows ‹ › buttons over the edges that move one viewport. */
+  scrollButtons?: boolean;
+  /** First and last category in view, whenever they change. */
+  onVisibleRangeChange?: (range: VisibleRange) => void;
   /**
    * Category used as a filter (C18): its bars stay normal, the others fade (`kc-dim`,
    * `--kc-dim-opacity`). `null` = no filter. The component never changes it: it calls
@@ -220,6 +242,11 @@ export function BarChart({
   partialFrom = null,
   partialLabel: partialLabelProp,
   onBarClick,
+  scrollable = false,
+  minBandPx = 40,
+  scrollStart = 'end',
+  scrollButtons = false,
+  onVisibleRangeChange,
   selectedIndex = null,
   onSelectedIndexChange,
   tooltipTheme: tooltipThemeProp,
@@ -299,6 +326,7 @@ export function BarChart({
     [series, markers, referenceLines, categories],
   );
   const horizontal = orientation === 'horizontal';
+  const printing = usePrinting();
   const layout = useMemo(
     () =>
       computeBarLayout({
@@ -330,6 +358,7 @@ export function BarChart({
         annotationRoom: annotations.length ? ANNOTATION_ROOM : 0,
         fontSize: tickFont,
         valueFontSize: valueFont,
+        minBandPx: scrollable && !horizontal && !printing ? minBandPx : undefined,
       }),
     [
       width,
@@ -360,8 +389,58 @@ export function BarChart({
       annotations.length,
       tickFont,
       valueFont,
+      scrollable,
+      minBandPx,
+      printing,
     ],
   );
+  const scroll = layout.scroll;
+  const scrollAxis = useScrollAxis({
+    scroll,
+    centers: layout.categoryCenters,
+    dataKey: categories,
+    start: scrollStart,
+    onRange: onVisibleRangeChange,
+    itemPart: 'bar',
+  });
+  const bandWidth = layout.categoryCenters.length
+    ? layout.plot.w / layout.categoryCenters.length
+    : 0;
+  /** Tooltip coordinates for the plot box when the drawing is scrolled (C20). */
+  const shiftTooltip = (state: TooltipState | null, bar?: BarShape): TooltipState | null => {
+    if (!state || !scroll) return state;
+    const left = scrollAxis.scrollLeft;
+    if (bar && !layout.horizontal) {
+      const center = bar.x + bar.w / 2 - left;
+      const placement = edgeTooltipPlacement(
+        center - scroll.axisWidth,
+        scroll.viewportWidth - scroll.axisWidth,
+      );
+      const x =
+        placement === 'top' ? center : placement === 'left' ? bar.x - left : bar.x + bar.w - left;
+      return { ...state, x, placement };
+    }
+    return { ...state, x: state.x - left };
+  };
+
+  /** Puts the SVG inside the scroller when the layout scrolls; otherwise the DOM is the usual one. */
+  const wrapScroll = (svg: ReactNode) =>
+    scroll ? (
+      <div
+        ref={scrollAxis.scrollerRef}
+        data-kc-part="scroll"
+        className={scrollAxis.dragging ? 'kc-scroll kc-scroll--dragging' : 'kc-scroll'}
+        onScroll={scrollAxis.onScroll}
+        onPointerDown={scrollAxis.onPointerDown}
+        onPointerMove={scrollAxis.onPointerMove}
+        onPointerUp={scrollAxis.onPointerUp}
+        onPointerCancel={scrollAxis.onPointerUp}
+      >
+        {svg}
+      </div>
+    ) : (
+      svg
+    );
 
   const hideTooltip = useCallback(() => setTooltip(null), []);
   const annotationFlags = useMemo(
@@ -397,11 +476,18 @@ export function BarChart({
       ? l.categoryCenters[i]
       : Math.min(l.plot.y + l.plot.h, ...bars.map((b) => b.y));
     setTooltip(
-      sharedCategoryTooltip(visibleSeries, i, categories[i] ?? '', x, y, formatter, l.width),
+      shiftTooltip(
+        sharedCategoryTooltip(visibleSeries, i, categories[i] ?? '', x, y, formatter, l.width),
+      ),
     );
   };
   const showTooltip = (bar: BarShape) =>
-    setTooltip(barTooltip(layout, visibleSeries, bar, formatter, config.texts.partialRowName));
+    setTooltip(
+      shiftTooltip(
+        barTooltip(layout, visibleSeries, bar, formatter, config.texts.partialRowName),
+        bar,
+      ),
+    );
   const toggleSeries = (index: number) => {
     const names = [...series.map((s) => s.name), ...markers.map((m) => m.name)];
     const name = names[index];
@@ -409,6 +495,8 @@ export function BarChart({
   };
   const activate = (bar: BarShape, event?: KeyboardEvent<SVGPathElement>) => {
     event?.preventDefault();
+    // A click that ends a drag of the scroller is not a click on the bar (C20).
+    if (scrollAxis.justDragged.current) return;
     onBarClick?.({
       seriesIndex: bar.seriesIndex,
       categoryIndex: bar.categoryIndex,
@@ -459,162 +547,184 @@ export function BarChart({
             marker={legendMarker}
           />
         )}
-        <div data-kc-part="plot" className="kc-plot">
-          <svg
-            className="kc-svg"
-            viewBox={`0 0 ${layout.width} ${layout.height}`}
-            height={layout.height}
-            width="100%"
-            role="group"
-            aria-label={label || undefined}
-            onMouseMove={onPlotMove}
-            onMouseLeave={hideTooltip}
-          >
-            {(layout.partialPattern || layout.gradients.length > 0) && (
-              <defs>
-                {layout.partialPattern && (
-                  <pattern
-                    id={patternId}
-                    patternUnits="userSpaceOnUse"
-                    width={layout.partialPattern.size}
-                    height={layout.partialPattern.size}
-                    patternTransform={`rotate(${layout.partialPattern.angle})`}
-                  >
-                    <rect
-                      className="kc-partial-pattern__stripe"
-                      width={layout.partialPattern.stripe}
+        <div
+          data-kc-part="plot"
+          className={plotScrollClass(scroll, scrollAxis.moreStart, scrollAxis.moreEnd)}
+          style={
+            scroll
+              ? ({ '--kc-scroll-axis-width': `${scroll.axisWidth}px` } as CSSProperties)
+              : undefined
+          }
+          onKeyDown={scroll ? (e) => scrollAxis.onPlotKeyDown(e, bandWidth) : undefined}
+        >
+          {wrapScroll(
+            <svg
+              className="kc-svg"
+              viewBox={`0 0 ${layout.width} ${layout.height}`}
+              height={layout.height}
+              width={scroll ? layout.width : '100%'}
+              style={scroll ? { width: layout.width } : undefined}
+              role="group"
+              aria-label={label || undefined}
+              onMouseMove={onPlotMove}
+              onMouseLeave={hideTooltip}
+            >
+              {(layout.partialPattern || layout.gradients.length > 0) && (
+                <defs>
+                  {layout.partialPattern && (
+                    <pattern
+                      id={patternId}
+                      patternUnits="userSpaceOnUse"
+                      width={layout.partialPattern.size}
                       height={layout.partialPattern.size}
-                    />
-                  </pattern>
-                )}
-                {layout.gradients.map((g) => (
-                  <linearGradient
+                      patternTransform={`rotate(${layout.partialPattern.angle})`}
+                    >
+                      <rect
+                        className="kc-partial-pattern__stripe"
+                        width={layout.partialPattern.stripe}
+                        height={layout.partialPattern.size}
+                      />
+                    </pattern>
+                  )}
+                  {layout.gradients.map((g) => (
+                    <linearGradient
+                      key={g.key}
+                      className="kc-bar-gradient"
+                      id={`${gradientPrefix}-${g.key}`}
+                      x1={g.x1}
+                      y1={g.y1}
+                      x2={g.x2}
+                      y2={g.y2}
+                    >
+                      <stop offset="0" style={{ stopColor: g.color }} stopOpacity={g.from} />
+                      <stop offset="1" style={{ stopColor: g.color }} stopOpacity={g.to} />
+                    </linearGradient>
+                  ))}
+                </defs>
+              )}
+              {showGrid &&
+                layout.gridLines.map((g) => (
+                  <line
                     key={g.key}
-                    className="kc-bar-gradient"
-                    id={`${gradientPrefix}-${g.key}`}
+                    data-kc-part="grid-line"
+                    className="kc-grid"
                     x1={g.x1}
                     y1={g.y1}
                     x2={g.x2}
                     y2={g.y2}
-                  >
-                    <stop offset="0" style={{ stopColor: g.color }} stopOpacity={g.from} />
-                    <stop offset="1" style={{ stopColor: g.color }} stopOpacity={g.to} />
-                  </linearGradient>
+                  />
                 ))}
-              </defs>
-            )}
-            {showGrid &&
-              layout.gridLines.map((g) => (
-                <line
-                  key={g.key}
-                  data-kc-part="grid-line"
-                  className="kc-grid"
-                  x1={g.x1}
-                  y1={g.y1}
-                  x2={g.x2}
-                  y2={g.y2}
-                />
+              {layout.valueTicks.map((t) => (
+                <text
+                  key={t.key}
+                  data-kc-part="axis-label"
+                  className="kc-tick"
+                  x={t.x}
+                  y={t.y}
+                  textAnchor={t.anchor}
+                >
+                  {t.label}
+                </text>
               ))}
-            {layout.valueTicks.map((t) => (
-              <text
-                key={t.key}
-                data-kc-part="axis-label"
-                className="kc-tick"
-                x={t.x}
-                y={t.y}
-                textAnchor={t.anchor}
-              >
-                {t.label}
-              </text>
-            ))}
-            {layout.categoryTicks.map((t) => (
-              <CategoryTick key={t.key} tick={t} />
-            ))}
-            <line
-              data-kc-part="axis-line"
-              className="kc-axis"
-              x1={layout.axisLine.x1}
-              y1={layout.axisLine.y1}
-              x2={layout.axisLine.x2}
-              y2={layout.axisLine.y2}
-            />
-            {layout.bars.map((bar) => [
-              <path
-                key={bar.key}
-                data-kc-part="bar"
-                className={
-                  (bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar') +
-                  (isDim(bar.categoryIndex) ? ' kc-dim' : '')
-                }
-                d={bar.d}
-                style={barStyle(bar, gradientPrefix)}
-                data-series={bar.seriesIndex}
-                data-category={bar.categoryIndex}
-                role="img"
-                tabIndex={0}
-                aria-label={bar.ariaLabel}
-                onMouseEnter={() => showTooltip(bar)}
-                onFocus={() => showTooltip(bar)}
-                onBlur={hideTooltip}
-                onClick={() => activate(bar)}
-                onKeyDown={(event) => onBarKeyDown(bar, event)}
-              />,
-              bar.partial && (
+              {layout.categoryTicks.map((t) => (
+                <CategoryTick key={t.key} tick={t} />
+              ))}
+              <line
+                data-kc-part="axis-line"
+                className="kc-axis"
+                x1={layout.axisLine.x1}
+                y1={layout.axisLine.y1}
+                x2={layout.axisLine.x2}
+                y2={layout.axisLine.y2}
+              />
+              {layout.bars.map((bar) => [
                 <path
-                  key={`${bar.key}-hatch`}
-                  className="kc-bar__hatch"
+                  key={bar.key}
+                  data-kc-part="bar"
+                  className={
+                    (bar.partial ? 'kc-bar kc-bar--partial' : 'kc-bar') +
+                    (isDim(bar.categoryIndex) ? ' kc-dim' : '')
+                  }
                   d={bar.d}
-                  fill={`url(#${patternId})`}
-                />
-              ),
-            ])}
-            {layout.markers.map((m) =>
-              m.shape === 'diamond' ? (
-                <path
-                  key={m.key}
-                  data-kc-part="marker"
-                  className="kc-marker kc-marker--diamond"
-                  d={m.d}
-                  style={{ fill: m.color }}
-                  data-marker={m.markerIndex}
-                  data-category={m.categoryIndex}
-                />
-              ) : (
-                <line
-                  key={m.key}
-                  data-kc-part="marker"
-                  className="kc-marker kc-marker--tick"
-                  x1={m.x1}
-                  y1={m.y1}
-                  x2={m.x2}
-                  y2={m.y2}
-                  style={{ stroke: m.color }}
-                  data-marker={m.markerIndex}
-                  data-category={m.categoryIndex}
-                />
-              ),
-            )}
-            {layout.valueLabels.map((v) => (
-              <text
-                key={v.key}
-                data-kc-part="value-label"
-                className="kc-value"
-                x={v.x}
-                y={v.y}
-                textAnchor={v.anchor}
-              >
-                {v.text}
-              </text>
-            ))}
-            <ReferenceLines lines={layout.referenceLines} />
-            <Annotations
-              flags={annotationFlags}
-              clickable={onAnnotationClick !== undefined}
-              onEnter={showAnnotation}
-              onLeave={hideTooltip}
-              onFlagClick={activateAnnotation}
+                  style={barStyle(bar, gradientPrefix)}
+                  data-series={bar.seriesIndex}
+                  data-category={bar.categoryIndex}
+                  role="img"
+                  tabIndex={0}
+                  aria-label={bar.ariaLabel}
+                  onMouseEnter={() => showTooltip(bar)}
+                  onFocus={() => showTooltip(bar)}
+                  onBlur={hideTooltip}
+                  onClick={() => activate(bar)}
+                  onKeyDown={(event) => onBarKeyDown(bar, event)}
+                />,
+                bar.partial && (
+                  <path
+                    key={`${bar.key}-hatch`}
+                    className="kc-bar__hatch"
+                    d={bar.d}
+                    fill={`url(#${patternId})`}
+                  />
+                ),
+              ])}
+              {layout.markers.map((m) =>
+                m.shape === 'diamond' ? (
+                  <path
+                    key={m.key}
+                    data-kc-part="marker"
+                    className="kc-marker kc-marker--diamond"
+                    d={m.d}
+                    style={{ fill: m.color }}
+                    data-marker={m.markerIndex}
+                    data-category={m.categoryIndex}
+                  />
+                ) : (
+                  <line
+                    key={m.key}
+                    data-kc-part="marker"
+                    className="kc-marker kc-marker--tick"
+                    x1={m.x1}
+                    y1={m.y1}
+                    x2={m.x2}
+                    y2={m.y2}
+                    style={{ stroke: m.color }}
+                    data-marker={m.markerIndex}
+                    data-category={m.categoryIndex}
+                  />
+                ),
+              )}
+              {layout.valueLabels.map((v) => (
+                <text
+                  key={v.key}
+                  data-kc-part="value-label"
+                  className="kc-value"
+                  x={v.x}
+                  y={v.y}
+                  textAnchor={v.anchor}
+                >
+                  {v.text}
+                </text>
+              ))}
+              <ReferenceLines lines={layout.referenceLines} />
+              <Annotations
+                flags={annotationFlags}
+                clickable={onAnnotationClick !== undefined}
+                onEnter={showAnnotation}
+                onLeave={hideTooltip}
+                onFlagClick={activateAnnotation}
+              />
+            </svg>,
+          )}
+          {scroll && (
+            <ScrollChrome
+              scroll={scroll}
+              height={layout.height}
+              valueTicks={layout.valueTicks}
+              buttons={scrollButtons}
+              texts={config.texts}
+              page={scrollAxis.page}
             />
-          </svg>
+          )}
           <Tooltip state={tooltip} theme={tooltipTheme} rows={tooltipRows} render={renderTooltip} />
         </div>
         {showAnnotationList && <AnnotationList flags={annotationFlags} />}

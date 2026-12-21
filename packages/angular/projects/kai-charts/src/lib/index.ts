@@ -52,3 +52,4 @@ export {
   type KcTooltipContext,
 } from './core/templates';
 export { KcPeriodPicker } from './period-picker/period-picker';
+export type { VisibleRange } from './core/scroll';
