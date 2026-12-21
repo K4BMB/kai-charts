@@ -29,6 +29,7 @@ import { KcKpiCard } from './kpi-card/kpi-card';
     />
     <kc-kpi-card id="c" layout="stacked" label="Sobre el tope" [value]="104" [target]="100" />
     <kc-kpi-card id="d" label="Lado" [value]="1" [spark]="[1, 2]" />
+    <kc-kpi-card id="e" layout="stacked" label="Otra" [value]="2" [spark]="[1, 2, 3]" sparkArea />
   `,
 })
 class Host {}
@@ -89,5 +90,21 @@ describe('kpi card layout="stacked" (C19)', () => {
     expect(d.querySelector('svg')!.getAttribute('viewBox')).toBe('0 0 100 28');
     expect(d.getAttribute('role')).toBe('group');
     expect(d.getAttribute('aria-label')).toBe('Lado: 1');
+  });
+
+  it('spark area is a vertical gradient with a unique id per card (C19.1)', async () => {
+    const q = await mount();
+    const grads = [q('a'), q('e')].map((card) => card.querySelector('linearGradient')!);
+    expect(grads[0].id).toMatch(/^kc-grad-\d+$/);
+    expect(grads[1].id).toMatch(/^kc-grad-\d+$/);
+    expect(grads[0].id).not.toBe(grads[1].id);
+    expect(grads[0].getAttribute('y2')).toBe('1');
+    expect(
+      grads[0].querySelectorAll('stop.kc-kpi__spark-grad-start, stop.kc-kpi__spark-grad-end'),
+    ).toHaveLength(2);
+    const area = q('a').querySelector('.kc-kpi__spark-area')!;
+    expect(area.getAttribute('fill')).toBe(`url(#${grads[0].id})`);
+    // Side layout without sparkArea: no gradient at all.
+    expect(q('d').querySelector('linearGradient')).toBeNull();
   });
 });

@@ -35,8 +35,18 @@
         aria-hidden="true"
       >
         @if (sparkArea()) {
+          <defs>
+            <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="0" y2="1">
+              <stop class="kc-kpi__spark-grad-start" offset="0" />
+              <stop class="kc-kpi__spark-grad-end" offset="1" />
+            </linearGradient>
+          </defs>
           @for (area of s.areas; track $index) {
-            <path class="kc-kpi__spark-area" [attr.d]="area" />
+            <path
+              class="kc-kpi__spark-area"
+              [attr.d]="area"
+              [attr.fill]="'url(#' + gradientId + ')'"
+            />
           }
         }
         <path class="kc-kpi__spark-line" [attr.d]="s.d" />

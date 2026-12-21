@@ -47,6 +47,8 @@ export class KcIcon {}
  * <kc-kpi-card label="Jornadas ejecutadas" [value]="128" [trend]="0.12" subtext="vs período anterior" />
  * ```
  */
+let gradientCounter = 0;
+
 @Component({
   selector: 'kc-kpi-card',
   hostDirectives: [KcThemed],
@@ -82,6 +84,8 @@ export class KcIcon {}
 })
 export class KcKpiCard {
   private readonly config = inject(KC_CONFIG);
+  /** Unique id of the spark area gradient (`kc-grad-N`), one per card (C19.1). */
+  protected readonly gradientId = `kc-grad-${++gradientCounter}`;
   private readonly icon = contentChild(KcIcon);
 
   /** Title of the indicator. */
