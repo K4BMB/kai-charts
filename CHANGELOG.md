@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.24 (for apps that skip several minors)
+## Migration 0.12 → 0.25 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,30 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.24.0          # React
-pnpm add kai-charts@^0.24.0 kai-charts-core@^0.24.0   # Angular
+pnpm add kai-charts-react@^0.25.0          # React
+pnpm add kai-charts@^0.25.0 kai-charts-core@^0.25.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.25.0] - 2026-12-21
+
+### Added
+
+- `kc-kpi-card` / `KpiCard` (C19.1): the spark area is a **vertical gradient** of the accent, from
+  `--kc-kpi-spark-area-opacity` (0.22, top) to the new `--kc-kpi-spark-area-opacity-end` (0, bottom),
+  with a unique `<linearGradient id="kc-grad-N">` per card. Equal tokens give the flat area of 0.23/0.24.
+
+### Changed
+
+- `layout="stacked"`: `--kc-kpi-stack-gap` (6px) now also separates the header (icon and title) from
+  the value, so every row of the card has the same gap. `layout="side"` is untouched.
+
+### Breaking
+
+- None.
 
 ## [0.24.0] - 2026-12-17
 

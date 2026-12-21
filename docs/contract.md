@@ -2922,3 +2922,12 @@ columns`.
 - Maps: `dimOthers` + `highlight` → regions not highlighted get `kc-dim`.
 - Texts: `selectedRow` («Fila elegida»), `clearSelection` («Quitar selección»).
 - Tests: `selection.spec` in Angular and React.
+
+## KPI spark area gradient (v0.25, C19.1)
+
+- With `sparkArea`, the `<svg data-kc-part="spark">` holds `<defs><linearGradient id="kc-grad-N" y2="1">`
+  with two stops: `.kc-kpi__spark-grad-start` (`stop-opacity: var(--kc-kpi-spark-area-opacity, 0.22)`)
+  and `.kc-kpi__spark-grad-end` (`stop-opacity: var(--kc-kpi-spark-area-opacity-end, 0)`); both take
+  `stop-color` from `--kc-kpi-spark-color` → `--kc-kpi-accent` → `--kc-color-1`. Each area path has
+  `fill="url(#kc-grad-N)"`. The id is unique per card (counter in Angular, `useId` in React).
+- `.kc-kpi--stacked { gap: var(--kc-kpi-stack-gap, 6px) }` (header → value) matches the body gap.
