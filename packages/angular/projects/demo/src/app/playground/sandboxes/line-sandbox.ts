@@ -12,7 +12,7 @@ import {
   LegendPosition,
   TooltipRowsFn,
 } from 'kai-charts';
-import { LINE_SAMPLE } from '../../sample-data';
+import { LINE_SAMPLE, NINETY_DAYS_LINE } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
@@ -52,6 +52,12 @@ export class LineSandbox {
   protected readonly area = signal(false);
   protected readonly includeZero = signal(true);
   protected readonly showEndValues = signal(false);
+  /** C20: scrollable category axis. */
+  protected readonly scrollable = signal(false);
+  protected loadNinetyDays(): void {
+    this.categoriesText.set(NINETY_DAYS_LINE.categories.join('\n'));
+    this.series.set(toPlaySeries(NINETY_DAYS_LINE.series));
+  }
   /** What the end labels say (`endLabel`). */
   protected readonly endLabel = signal<EndLabelMode>('value');
   /** Legend placement and marker, and font sizes per role (`legend*`, `tickFontSize`, `valueFontSize`). */
@@ -133,6 +139,7 @@ export class LineSandbox {
     if (this.area()) attrs.push('area');
     if (!this.includeZero()) attrs.push(bind('includeZero', false));
     if (this.showEndValues()) attrs.push('showEndValues');
+    if (this.scrollable()) attrs.push('scrollable', 'scrollButtons');
     if (this.showEndValues() && this.endLabel() !== 'value') {
       attrs.push(attr('endLabel', this.endLabel()));
     }

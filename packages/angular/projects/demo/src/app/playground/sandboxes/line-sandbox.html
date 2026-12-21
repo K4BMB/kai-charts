@@ -29,6 +29,17 @@
         <label class="check"
           ><input
             type="checkbox"
+            [checked]="scrollable()"
+            (change)="scrollable.set(!scrollable())"
+          />
+          Desplazable (C20)</label
+        >
+        @if (scrollable()) {
+          <button type="button" class="chip" (click)="loadNinetyDays()">Cargar 90 días</button>
+        }
+        <label class="check"
+          ><input
+            type="checkbox"
             [checked]="includeZero()"
             (change)="includeZero.set(!includeZero())"
           />
@@ -225,6 +236,8 @@
         [area]="area()"
         [includeZero]="includeZero()"
         [showEndValues]="showEndValues()"
+        [scrollable]="scrollable()"
+        scrollButtons
         [endLabel]="endLabel()"
         [showGrid]="showGrid()"
         [showValueAxis]="showValueAxis()"

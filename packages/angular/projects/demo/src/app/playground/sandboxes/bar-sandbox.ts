@@ -10,7 +10,7 @@ import {
   LegendMarker,
   LegendPosition,
 } from 'kai-charts';
-import { PROCEDURES_BY_DAY } from '../../sample-data';
+import { NINETY_DAYS, PROCEDURES_BY_DAY } from '../../sample-data';
 import { CodeBox } from '../editors/code-box';
 import { inputValue } from '../editors/dom';
 import { EventStatus, SandboxEvent } from '../editors/event-status';
@@ -49,6 +49,12 @@ export class BarSandbox {
   protected readonly orientation = signal<Orientation>('vertical');
   protected readonly stacked = signal(false);
   protected readonly showValues = signal(false);
+  /** C20: scrollable category axis. */
+  protected readonly scrollable = signal(false);
+  protected loadNinetyDays(): void {
+    this.categoriesText.set(NINETY_DAYS.categories.join('\n'));
+    this.series.set(toPlaySeries(NINETY_DAYS.series));
+  }
   protected readonly showGrid = signal(true);
   protected readonly showValueAxis = signal(true);
   protected readonly showCategoryAxis = signal(true);
@@ -131,6 +137,7 @@ export class BarSandbox {
     if (this.orientation() === 'horizontal') attrs.push('orientation="horizontal"');
     if (this.stacked()) attrs.push('stacked');
     if (this.showValues()) attrs.push('showValues');
+    if (this.scrollable()) attrs.push('scrollable', 'scrollButtons');
     if (!this.showGrid()) attrs.push(bind('showGrid', false));
     if (!this.showValueAxis()) attrs.push(bind('showValueAxis', false));
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));

@@ -128,7 +128,7 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(20);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(21);
     // «Tu estilo»: one gradient for the 28 px columns, one gradient list.
     expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(2);
@@ -146,11 +146,11 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('.kc-legend--top.kc-legend--marker-circle')).toHaveLength(3);
     expect(compiled.querySelectorAll('.phone-frame kc-line-chart')).toHaveLength(1);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
-    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(13);
+    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(14);
     // 2 lines in «Ciudadanos atendidos», 1 in the goal card, 1 in the 90 days, 2 in the GPS card,
     // 3 in the end-labels card, 1 + its dashed stretch in «Hoy, al corte»
-    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(28);
-    expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(29);
+    expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-line-chart .kc-line__band')).toHaveLength(1);
     expect(
       compiled.querySelectorAll('kc-line-chart .kc-point--outside').length,
@@ -384,7 +384,7 @@ describe('Showcase', () => {
     let compiled = await everyPage();
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(7);
-    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(13);
+    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(14);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
@@ -405,7 +405,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(13);
+    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(14);
     expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-gauge-chart [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(2);
@@ -478,7 +478,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the sixty-two cards over the pages without dropping or repeating one', async () => {
+  it('spreads the sixty-four cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -488,8 +488,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(62);
-    expect(new Set(seen).size).toBe(62);
+    expect(seen).toHaveLength(64);
+    expect(new Set(seen).size).toBe(64);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);

@@ -11,7 +11,7 @@ import {
   type LegendPosition,
   type TooltipRowsFn,
 } from 'kai-charts-react';
-import { LINE_SAMPLE, NO_DATA } from '../../sample-data';
+import { LINE_SAMPLE, NINETY_DAYS_LINE, NO_DATA } from '../../sample-data';
 import {
   Check,
   LocaleFormatFields,
@@ -67,6 +67,8 @@ export function LineSandbox() {
   const [area, setArea] = useState(false);
   const [includeZero, setIncludeZero] = useState(true);
   const [showEndValues, setShowEndValues] = useState(false);
+  // C20: scrollable category axis.
+  const [scrollable, setScrollable] = useState(false);
   /** What the end labels say (`endLabel`). */
   const [endLabel, setEndLabel] = useState<EndLabelMode>('value');
   /** Legend placement and marker, and font sizes per role (`legend*`, `tickFontSize`, `valueFontSize`). */
@@ -115,6 +117,7 @@ export function LineSandbox() {
     if (area) props.push('area');
     if (!includeZero) props.push('includeZero={false}');
     if (showEndValues) props.push('showEndValues');
+    if (scrollable) props.push('scrollable', 'scrollButtons');
     if (showEndValues && endLabel !== 'value') props.push(`endLabel="${endLabel}"`);
     if (legendPosition !== 'bottom') props.push(`legendPosition="${legendPosition}"`);
     if (legendAlign !== 'center') props.push(`legendAlign="${legendAlign}"`);
@@ -153,6 +156,7 @@ export function LineSandbox() {
     area,
     includeZero,
     showEndValues,
+    scrollable,
     endLabel,
     legendPosition,
     legendAlign,
@@ -205,6 +209,12 @@ export function LineSandbox() {
           <Check label="Área" checked={area} onChange={setArea} />
           <Check label="Incluir cero" checked={includeZero} onChange={setIncludeZero} />
           <Check label="Valores finales" checked={showEndValues} onChange={setShowEndValues} />
+          <Check label="Desplazable (C20)" checked={scrollable} onChange={setScrollable} />
+          {scrollable && (
+            <button type="button" className="chip" onClick={() => matrix.load(NINETY_DAYS_LINE)}>
+              Cargar 90 días
+            </button>
+          )}
           <SelectField
             label="Texto final (endLabel)"
             value={endLabel}
@@ -333,6 +343,8 @@ export function LineSandbox() {
           area={area}
           includeZero={includeZero}
           showEndValues={showEndValues}
+          scrollable={scrollable}
+          scrollButtons
           endLabel={endLabel}
           showGrid={showGrid}
           showValueAxis={showValueAxis}

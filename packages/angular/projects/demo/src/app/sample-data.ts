@@ -1304,3 +1304,44 @@ export const STACKED_KPIS: StackedKpiSample[] = [
   },
   { label: 'Jornadas en curso', icon: 'calendar', value: 12, subtext: 'De 14 programadas' },
 ];
+
+/**
+ * C20: 90 days (01/09 → 29/11/2026), two stacked series («Enviado», «Pendiente de envío») from 0 to
+ * 6 per day, weekends at 0. Fictional. The same days feed the line chart with a target of 4.
+ */
+function dayLabels(count: number, from: Date): string[] {
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(from);
+    d.setDate(d.getDate() + i);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+}
+const NINETY_FROM = new Date(2026, 8, 1);
+const isWeekend = (i: number) => {
+  const d = new Date(NINETY_FROM);
+  d.setDate(d.getDate() + i);
+  return d.getDay() === 0 || d.getDay() === 6;
+};
+export const NINETY_DAYS = {
+  categories: dayLabels(90, NINETY_FROM),
+  series: [
+    {
+      name: 'Enviado',
+      data: Array.from({ length: 90 }, (_, i) => (isWeekend(i) ? 0 : ((i * 7) % 5) + 1)),
+    },
+    {
+      name: 'Pendiente de envío',
+      data: Array.from({ length: 90 }, (_, i) => (isWeekend(i) ? 0 : (i * 7) % 3)),
+    },
+  ],
+};
+export const NINETY_DAYS_LINE = {
+  categories: NINETY_DAYS.categories,
+  series: [
+    {
+      name: 'Finalizados',
+      data: NINETY_DAYS.series[0].data.map((v, i) => v + NINETY_DAYS.series[1].data[i]),
+    },
+  ],
+  target: 4,
+};

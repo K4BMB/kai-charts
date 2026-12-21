@@ -493,6 +493,38 @@
                 (barClick)="onPointClick($event)"
               />
             </section>
+            <section class="card">
+              <h2>Muchos días: desplazable (C20)</h2>
+              <p class="hint">
+                90 días con <code>scrollable</code>: cada fecha conserva 40 px
+                (<code>minBandPx</code>), el eje de valores queda fijo y el resto se desplaza
+                arrastrando, con el dedo, con Mayús + rueda o con el teclado (← → RePág AvPág Inicio
+                Fin). Arranca en los últimos días (<code>scrollStart="end"</code>);
+                <code>scrollButtons</code> añade ‹ ›.
+              </p>
+              <p class="status">
+                A la vista:
+                <strong>{{
+                  ninetyRange()
+                    ? ninety.categories[ninetyRange()!.from] +
+                      ' – ' +
+                      ninety.categories[ninetyRange()!.to]
+                    : '—'
+                }}</strong>
+              </p>
+              <kc-bar-chart
+                [categories]="ninety.categories"
+                [series]="empty() ? noData : ninety.series"
+                stacked
+                scrollable
+                scrollButtons
+                [height]="260"
+                label="Trámites finalizados por día"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                (visibleRangeChange)="ninetyRange.set($event)"
+              />
+            </section>
           </div>
         }
         @case ('lineas') {
@@ -736,6 +768,24 @@
                 label="Trámites creados por día"
                 categoryHeader="Día"
                 (pointClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Muchos días en línea: desplazable (C20)</h2>
+              <p class="hint">
+                El mismo período en <code>kc-line-chart</code> con la meta de 4
+                (<code>referenceLines</code>): la meta, la grilla y los puntos se desplazan; los
+                números del eje no.
+              </p>
+              <kc-line-chart
+                [categories]="ninetyLine.categories"
+                [series]="empty() ? noData : ninetyLine.series"
+                [referenceLines]="[{ value: ninetyLine.target, label: 'Meta' }]"
+                scrollable
+                [height]="240"
+                label="Trámites finalizados por día, meta 4"
+                [loading]="loading()"
+                [showTable]="showTable()"
               />
             </section>
           </div>

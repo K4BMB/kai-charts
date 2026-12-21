@@ -9,7 +9,7 @@ import {
   type LegendMarker,
   type LegendPosition,
 } from 'kai-charts-react';
-import { NO_DATA, PROCEDURES_BY_DAY } from '../../sample-data';
+import { NINETY_DAYS, NO_DATA, PROCEDURES_BY_DAY } from '../../sample-data';
 import {
   Check,
   LocaleFormatFields,
@@ -53,6 +53,8 @@ export function BarSandbox() {
   const [orientation, setOrientation] = useState<Orientation>('vertical');
   const [stacked, setStacked] = useState(false);
   const [showValues, setShowValues] = useState(false);
+  // C20: scrollable category axis.
+  const [scrollable, setScrollable] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [showTable, setShowTable] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -103,6 +105,7 @@ export function BarSandbox() {
     if (orientation === 'horizontal') props.push('orientation="horizontal"');
     if (stacked) props.push('stacked');
     if (showValues) props.push('showValues');
+    if (scrollable) props.push('scrollable', 'scrollButtons');
     if (!showGrid) props.push('showGrid={false}');
     if (showTable) props.push('showTable');
     if (legend !== 'auto') props.push(`showLegend={${legend}}`);
@@ -141,6 +144,7 @@ export function BarSandbox() {
     orientation,
     stacked,
     showValues,
+    scrollable,
     showGrid,
     showTable,
     legend,
@@ -193,6 +197,12 @@ export function BarSandbox() {
           <SelectField label="Leyenda" value={legend} options={LEGEND_MODES} onChange={setLegend} />
           <Check label="Apilado" checked={stacked} onChange={setStacked} />
           <Check label="Valores" checked={showValues} onChange={setShowValues} />
+          <Check label="Desplazable (C20)" checked={scrollable} onChange={setScrollable} />
+          {scrollable && (
+            <button type="button" className="chip" onClick={() => matrix.load(NINETY_DAYS)}>
+              Cargar 90 días
+            </button>
+          )}
           <Check label="Grilla" checked={showGrid} onChange={setShowGrid} />
           <Check label="Eje de valores" checked={showValueAxis} onChange={setShowValueAxis} />
           <Check
@@ -317,6 +327,8 @@ export function BarSandbox() {
           orientation={orientation}
           stacked={stacked}
           showValues={showValues}
+          scrollable={scrollable}
+          scrollButtons
           showGrid={showGrid}
           showTable={showTable}
           showLegend={legendValue(legend)}

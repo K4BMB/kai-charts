@@ -22,6 +22,7 @@ import {
   KcIcon,
   KcKpiCard,
   KcLineChart,
+  type VisibleRange,
   KcMonthCalendar,
   KcPeriodPicker,
   KcProgressList,
@@ -67,6 +68,8 @@ import {
 } from 'kai-charts';
 import {
   AGE_RANGE,
+  NINETY_DAYS,
+  NINETY_DAYS_LINE,
   ARRIVAL_SEQUENCE as ALL_STATES,
   CUMULATIVE_DAYS,
   CUMULATIVE_GOAL,
@@ -259,6 +262,10 @@ export class Showcase {
   protected readonly officeColumns = OFFICE_COLUMNS;
   protected readonly officeRows = OFFICE_ROWS;
   protected readonly officeSearchColumns = OFFICE_SEARCH_COLUMNS;
+  /** C20: 90 days for the scrollable axis and the range in view. */
+  protected readonly ninety = NINETY_DAYS;
+  protected readonly ninetyLine = NINETY_DAYS_LINE;
+  protected readonly ninetyRange = signal<VisibleRange | null>(null);
   /** C18: the office chosen in the table; the bar chart dims the others. */
   protected readonly selectedOffice = signal<string | null>(null);
   protected readonly officeBars = {

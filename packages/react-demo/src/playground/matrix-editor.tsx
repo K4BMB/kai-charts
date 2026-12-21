@@ -24,6 +24,11 @@ export interface MatrixState {
   removeSeries: (index: number) => void;
   setCell: (seriesIndex: number, categoryIndex: number, raw: string) => void;
   randomize: () => void;
+  /** Replaces categories and series with another sample (C20: the 90 days). */
+  load: (sample: {
+    categories: string[];
+    series: { name: string; color?: string; data: (number | null | undefined)[] }[];
+  }) => void;
 }
 
 export function useMatrixData(initial: BarSample): MatrixState {
@@ -86,9 +91,25 @@ export function useMatrixData(initial: BarSample): MatrixState {
       list.map((s) => ({ ...s, data: Array.from({ length: categories.length }, random) })),
     );
 
+  /** Replaces categories and series with another sample (e.g. the 90 days of C20). */
+  const load = (sample: {
+    categories: string[];
+    series: { name: string; color?: string; data: (number | null | undefined)[] }[];
+  }) => {
+    setCategoriesText(sample.categories.join('\n'));
+    setSeries(
+      sample.series.map((s) => ({
+        name: s.name,
+        color: s.color ?? '',
+        data: s.data.map((v) => v ?? null),
+      })),
+    );
+  };
+
   return {
     categoriesText,
     setCategoriesText,
+    load,
     series,
     categories,
     chartSeries,

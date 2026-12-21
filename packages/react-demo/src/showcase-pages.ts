@@ -37,6 +37,7 @@ const PAGES = [
       'Qué pasó ese día',
       'Columnas de 28 px con degradado',
       'Leyenda arriba, con círculos',
+      'Muchos días: desplazable (C20)',
     ],
   },
   {
@@ -54,6 +55,7 @@ const PAGES = [
       'Valores finales según el ancho',
       'Letra de 13 px sin encimarse',
       'Dos lunes en la misma línea',
+      'Muchos días en línea: desplazable (C20)',
     ],
   },
   {

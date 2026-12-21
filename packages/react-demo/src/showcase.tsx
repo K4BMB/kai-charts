@@ -1,6 +1,7 @@
 import { SoftThemeSample, ThemeSample } from './theme-sample';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
+  type VisibleRange,
   BarChart,
   DataTable,
   FunnelChart,
@@ -46,6 +47,8 @@ import {
 } from 'kai-charts-react';
 import { KpiIcon } from './kpi-icon';
 import {
+  NINETY_DAYS,
+  NINETY_DAYS_LINE,
   AGE_RANGE,
   CALENDAR_EVENTS,
   CALENDAR_KINDS,
@@ -287,6 +290,8 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   const [lastEvent, setLastEvent] = useState<LastEvent | null>(null);
   // C18: the office chosen in the table; the bar chart dims the others.
   const [selectedOffice, setSelectedOffice] = useState<string | null>(null);
+  // C20: range in view of the scrollable 90-day chart.
+  const [ninetyRange, setNinetyRange] = useState<VisibleRange | null>(null);
   const selectedOfficeIndex = useMemo(() => {
     const i = OFFICE_ROWS.findIndex((r) => r.id === selectedOffice);
     return i >= 0 ? i : null;
@@ -931,6 +936,36 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   categoryHeader="Día"
                 />
               </section>
+              <section className="card">
+                <h2>Muchos días: desplazable (C20)</h2>
+                <p className="hint">
+                  90 días con <code>scrollable</code>: cada fecha conserva 40 px (
+                  <code>minBandPx</code>), el eje de valores queda fijo y el resto se desplaza
+                  arrastrando, con el dedo, con Mayús + rueda o con el teclado (← → RePág AvPág
+                  Inicio Fin). Arranca en los últimos días (<code>scrollStart="end"</code>);{' '}
+                  <code>scrollButtons</code> añade ‹ ›.
+                </p>
+                <p className="status">
+                  A la vista:{' '}
+                  <strong>
+                    {ninetyRange
+                      ? `${NINETY_DAYS.categories[ninetyRange.from]} – ${NINETY_DAYS.categories[ninetyRange.to]}`
+                      : '—'}
+                  </strong>
+                </p>
+                <BarChart
+                  categories={NINETY_DAYS.categories}
+                  series={empty ? NO_DATA : NINETY_DAYS.series}
+                  stacked
+                  scrollable
+                  scrollButtons
+                  height={260}
+                  label="Trámites finalizados por día"
+                  loading={loading}
+                  showTable={showTable}
+                  onVisibleRangeChange={setNinetyRange}
+                />
+              </section>
             </div>
           )}
 
@@ -1173,6 +1208,24 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     label="Trámites creados por día"
                     categoryHeader="Día"
                     onPointClick={onBarClick}
+                  />
+                </section>
+                <section className="card">
+                  <h2>Muchos días en línea: desplazable (C20)</h2>
+                  <p className="hint">
+                    El mismo período en <code>LineChart</code> con la meta de 4 (
+                    <code>referenceLines</code>): la meta, la grilla y los puntos se desplazan; los
+                    números del eje no.
+                  </p>
+                  <LineChart
+                    categories={NINETY_DAYS_LINE.categories}
+                    series={empty ? NO_DATA : NINETY_DAYS_LINE.series}
+                    referenceLines={[{ value: NINETY_DAYS_LINE.target, label: 'Meta' }]}
+                    scrollable
+                    height={240}
+                    label="Trámites finalizados por día, meta 4"
+                    loading={loading}
+                    showTable={showTable}
                   />
                 </section>
               </div>

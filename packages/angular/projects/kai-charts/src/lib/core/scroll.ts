@@ -140,7 +140,11 @@ export class ScrollController {
     if (!this.dragging() && Math.abs(dx) < DRAG_THRESHOLD) return;
     if (!this.dragging()) {
       this.dragging.set(true);
-      el.setPointerCapture(event.pointerId);
+      try {
+        el.setPointerCapture(event.pointerId);
+      } catch {
+        // Synthetic pointers may not be capturable; the drag still works while the pointer is over the scroller.
+      }
     }
     el.scrollLeft = this.dragStartLeft - dx;
     event.preventDefault();

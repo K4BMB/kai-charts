@@ -104,24 +104,29 @@ export function useScrollAxis(o: ScrollAxisOptions) {
 
   // Start position when the data changes; keep it when only the width changes.
   const lastKey = useRef<unknown>(undefined);
+  const pendingStart = useRef(false);
+  const scrolling = !!scroll;
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || !scroll) {
+    if (!scrolling) {
       lastKey.current = undefined;
       return;
     }
     if (o.dataKey !== lastKey.current) {
       lastKey.current = o.dataKey;
-      const id = requestAnimationFrame(() => {
-        if (!el.isConnected) return;
-        el.scrollLeft = o.start === 'end' ? el.scrollWidth : 0;
-        update(el);
-      });
-      return () => cancelAnimationFrame(id);
+      pendingStart.current = true;
+    }
+  }, [scrolling, o.dataKey]);
+  // After every render while scrolling: apply the pending start position (once the SVG has its
+  // width) or refresh the fades and range for the current layout.
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || !scroll) return;
+    if (pendingStart.current) {
+      pendingStart.current = false;
+      el.scrollLeft = o.start === 'end' ? el.scrollWidth : 0;
     }
     update(el);
-    return undefined;
-  }, [scroll, o.dataKey, o.start, update]);
+  }, [scroll, o.start, update]);
 
   const visibleRange = useMemo(() => rangeOf(scrollLeft), [rangeOf, scrollLeft]);
 
@@ -165,7 +170,11 @@ export function useScrollAxis(o: ScrollAxisOptions) {
     if (!dragging && Math.abs(dx) < DRAG_THRESHOLD) return;
     if (!dragging) {
       setDragging(true);
-      event.currentTarget.setPointerCapture?.(event.pointerId);
+      try {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Synthetic pointers may not be capturable; the drag still works over the scroller.
+      }
     }
     event.currentTarget.scrollLeft = d.left - dx;
     event.preventDefault();

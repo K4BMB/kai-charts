@@ -36,6 +36,17 @@
           Valores</label
         >
         <label class="check"
+          ><input
+            type="checkbox"
+            [checked]="scrollable()"
+            (change)="scrollable.set(!scrollable())"
+          />
+          Desplazable (C20)</label
+        >
+        @if (scrollable()) {
+          <button type="button" class="chip" (click)="loadNinetyDays()">Cargar 90 días</button>
+        }
+        <label class="check"
           ><input type="checkbox" [checked]="showGrid()" (change)="showGrid.set(!showGrid())" />
           Grilla</label
         >
@@ -233,6 +244,8 @@
         [orientation]="orientation()"
         [stacked]="stacked()"
         [showValues]="showValues()"
+        [scrollable]="scrollable()"
+        scrollButtons
         [showGrid]="showGrid()"
         [showValueAxis]="showValueAxis()"
         [showCategoryAxis]="showCategoryAxis()"
