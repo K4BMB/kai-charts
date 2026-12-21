@@ -1,0 +1,129 @@
+/*
+ * Scrollable category axis (C20): `scrollable` on kc-bar-chart (vertical) and kc-line-chart.
+ * The drawing is wider than the card and scrolls inside `[data-kc-part="scroll"]`; the value axis is
+ * a second, fixed SVG (`[data-kc-part="value-axis"]`) painted over the left edge. Fades mark the side
+ * that still has hidden content; optional ‹ › buttons move one viewport.
+ *
+ * Tokens: --kc-scroll-fade-width (24px), --kc-scroll-fade-color (--kc-surface), --kc-scroll-button-size (28px).
+ */
+.kc-plot--scroll {
+  position: relative;
+  overflow: hidden;
+}
+
+.kc-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  touch-action: pan-x pan-y;
+  cursor: grab;
+}
+.kc-scroll::-webkit-scrollbar {
+  display: none; /* Chrome, Edge, Safari */
+}
+.kc-scroll--dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.kc-scroll > .kc-svg {
+  /* Fixed pixel width set inline by the renderer; never shrink to the container. */
+  max-width: none;
+}
+
+.kc-value-axis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+  background: var(--kc-scroll-fade-color, var(--kc-surface, #fff));
+}
+
+/* Fades: only on the side that still hides content (`--more-start` / `--more-end`). */
+.kc-scroll-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--kc-scroll-fade-width, 24px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.kc-scroll-fade--start {
+  left: var(--kc-scroll-axis-width, 0px);
+  background: linear-gradient(
+    to right,
+    var(--kc-scroll-fade-color, var(--kc-surface, #fff)),
+    transparent
+  );
+}
+.kc-scroll-fade--end {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    var(--kc-scroll-fade-color, var(--kc-surface, #fff)),
+    transparent
+  );
+}
+.kc-plot--more-start .kc-scroll-fade--start,
+.kc-plot--more-end .kc-scroll-fade--end {
+  opacity: 1;
+}
+
+/* Optional ‹ › buttons over the edges (`scrollButtons`). */
+.kc-scroll-button {
+  position: absolute;
+  top: 50%;
+  width: var(--kc-scroll-button-size, 28px);
+  height: var(--kc-scroll-button-size, 28px);
+  margin-top: calc(var(--kc-scroll-button-size, 28px) / -2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--kc-border, #d7dde5);
+  border-radius: 999px;
+  background: var(--kc-surface, #fff);
+  color: var(--kc-text, #1f2937);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.kc-scroll-button--prev {
+  left: calc(var(--kc-scroll-axis-width, 0px) + 4px);
+}
+.kc-scroll-button--next {
+  right: 4px;
+}
+.kc-plot--more-start .kc-scroll-button--prev,
+.kc-plot--more-end .kc-scroll-button--next {
+  opacity: 1;
+  pointer-events: auto;
+}
+.kc-scroll-button:focus-visible {
+  outline: 2px solid var(--kc-focus, var(--kc-color-1, #2563eb));
+  outline-offset: 2px;
+}
+
+/* Print: the renderer drops `minBandPx` while printing, so the whole chart fits; these rules are the
+   safety net when the print event does not fire (e.g. PDF from a headless browser). */
+@media print {
+  .kc-scroll {
+    overflow: visible;
+  }
+  .kc-scroll > .kc-svg {
+    width: 100% !important;
+  }
+  .kc-value-axis,
+  .kc-scroll-fade,
+  .kc-scroll-button {
+    display: none;
+  }
+}

@@ -28,6 +28,9 @@ export interface KcTexts {
   ofTarget: string;
   /** Data table: read by screen readers on the selected row (C18). */
   selectedRow: string;
+  /** Scrollable axis (C20): aria-label of the ‹ › buttons. */
+  scrollPrevious: string;
+  scrollNext: string;
   /** Data table / charts: the action that drops the selection (Esc, second click). */
   clearSelection: string;
   /** KPI: after the excess over the goal (`+8% sobre la meta`). */
@@ -152,6 +155,8 @@ export const KC_TEXTS: KcTexts = {
   targetLabel: 'Meta',
   ofTarget: 'de la meta',
   selectedRow: 'Fila elegida',
+  scrollPrevious: 'Ver anteriores',
+  scrollNext: 'Ver siguientes',
   clearSelection: 'Quitar selección',
   overTarget: 'sobre la meta',
   trendUp: 'tendencia en alza',

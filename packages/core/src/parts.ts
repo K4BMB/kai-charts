@@ -11,6 +11,9 @@
 export const KC_PARTS = {
   'bar-chart': [
     'plot',
+    'scroll',
+    'value-axis',
+    'scroll-button',
     'grid-line',
     'axis-line',
     'axis-label',
@@ -33,6 +36,9 @@ export const KC_PARTS = {
   ],
   'line-chart': [
     'plot',
+    'scroll',
+    'value-axis',
+    'scroll-button',
     'grid-line',
     'axis-line',
     'axis-label',
