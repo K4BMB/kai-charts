@@ -41,6 +41,12 @@ export interface ResolvedSeries {
 export interface BarLayoutOptions {
   width: number;
   height: number;
+  /**
+   * Minimum band width per category, px (C20). Vertical charts only. When the categories do not fit
+   * in `width`, the layout grows to `categoryCount × minBandPx` plus margins and reports `scroll`;
+   * the renderer scrolls the categories and keeps the value axis fixed. Omitted = fit as always.
+   */
+  minBandPx?: number;
   horizontal: boolean;
   stacked: boolean;
   showValues: boolean;
@@ -213,6 +219,8 @@ export interface BarLayout {
   width: number;
   height: number;
   horizontal: boolean;
+  /** Set only when `minBandPx` made the drawing wider than the viewport (C20). */
+  scroll?: ScrollLayout;
   plot: Rect;
   /** Center of every category band along the category axis (x, or y when horizontal). */
   categoryCenters: number[];
@@ -233,6 +241,20 @@ export interface BarLayout {
   gradients: BarGradientDef[];
 }
 
+/**
+ * Horizontal scroll of the category axis (C20). Present only when `minBandPx` is given and the
+ * categories do not fit: the renderer draws the layout at `contentWidth` inside a scroller and keeps
+ * the value axis (the first `axisWidth` px) fixed.
+ */
+export interface ScrollLayout {
+  /** Total width of the drawing, px (`layout.width` equals it). */
+  contentWidth: number;
+  /** Width reserved to the value axis at the left (`plot.x`), px. */
+  axisWidth: number;
+  /** Width of the visible viewport that was requested, px. */
+  viewportWidth: number;
+}
+
 const PAD = 10;
 const TICK_GAP = 6;
 /** Share of each category band occupied by bars (the rest is spacing). */
@@ -243,6 +265,22 @@ const BAND_FILL = 0.7;
  * Keeping it outside the component makes it fast to unit test and reusable (no DOM needed).
  */
 export function computeBarLayout(o: BarLayoutOptions): BarLayout {
+  const layout = computeBarLayoutAt(o);
+  const minBand = o.minBandPx;
+  if (!minBand || !(minBand > 0) || o.horizontal || layout.categoryCenters.length === 0)
+    return layout;
+  const count = layout.categoryCenters.length;
+  const right = layout.width - layout.plot.x - layout.plot.w;
+  if (layout.plot.w / count >= minBand) return layout;
+  // Does not fit: lay out at the width where every band is `minBandPx`, with the same margins.
+  // With upright labels the left margin can only shrink, so the band never ends below the minimum.
+  const contentWidth = Math.ceil(layout.plot.x + count * minBand + right);
+  const wide = computeBarLayoutAt({ ...o, width: contentWidth });
+  wide.scroll = { contentWidth, axisWidth: wide.plot.x, viewportWidth: o.width };
+  return wide;
+}
+
+function computeBarLayoutAt(o: BarLayoutOptions): BarLayout {
   const fontSize = o.fontSize ?? 12;
   const valueFont = o.valueFontSize ?? fontSize;
   const { horizontal, stacked, categories, series, format } = o;

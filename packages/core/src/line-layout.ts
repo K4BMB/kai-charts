@@ -1,4 +1,4 @@
-import { AxisTick, Line, Rect, ResolvedSeries, ValueLabel } from './bar-layout.js';
+import { AxisTick, Line, Rect, ResolvedSeries, ScrollLayout, ValueLabel } from './bar-layout.js';
 import { niceDomain, scaleLinear } from './scale.js';
 import {
   clampLabelX,
@@ -34,6 +34,11 @@ export type EndLabelMode = 'value' | 'name' | 'both' | 'auto';
 export const END_LABEL_AUTO_SHARE = 0.3;
 
 export interface LineLayoutOptions {
+  /**
+   * Minimum spacing per category, px (C20). When the categories do not fit in `width`, the layout
+   * grows to `categoryCount × minBandPx` plus margins and reports `scroll`. Omitted = fit as always.
+   */
+  minBandPx?: number;
   width: number;
   height: number;
   categories: readonly string[];
@@ -151,6 +156,8 @@ export interface LineSeriesShape {
 export interface LineLayout {
   width: number;
   height: number;
+  /** Set only when `minBandPx` made the drawing wider than the viewport (C20). */
+  scroll?: ScrollLayout;
   plot: Rect;
   /** Center x of every category. */
   categoryCenters: number[];
@@ -179,6 +186,19 @@ const TICK_GAP = 6;
 
 /** Pure layout for the line chart (one or more series over shared categories). */
 export function computeLineLayout(o: LineLayoutOptions): LineLayout {
+  const layout = computeLineLayoutAt(o);
+  const minBand = o.minBandPx;
+  const count = layout.categoryCenters.length;
+  if (!minBand || !(minBand > 0) || count === 0) return layout;
+  const right = layout.width - layout.plot.x - layout.plot.w;
+  if (layout.plot.w / count >= minBand) return layout;
+  const contentWidth = Math.ceil(layout.plot.x + count * minBand + right);
+  const wide = computeLineLayoutAt({ ...o, width: contentWidth });
+  wide.scroll = { contentWidth, axisWidth: wide.plot.x, viewportWidth: o.width };
+  return wide;
+}
+
+function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
   const fontSize = o.fontSize ?? 12;
   const valueFont = o.valueFontSize ?? fontSize;
   const pointRadius = o.pointRadius ?? 3;

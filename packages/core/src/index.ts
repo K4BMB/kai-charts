@@ -39,6 +39,7 @@ export {
   type BarLayout,
   type BarLayoutOptions,
   type BarShape,
+  type ScrollLayout,
   type Line,
   type Rect,
   type ResolvedSeries,
