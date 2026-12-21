@@ -214,11 +214,21 @@
   );
 }
 
-/* Area under the mini trend (`sparkArea`): a gradient of the accent, one shape per run. */
+/* Area under the mini trend (`sparkArea`), one shape per run (C19.1): a vertical gradient of the
+   accent from `--kc-kpi-spark-area-opacity` (top, 0.22) to `--kc-kpi-spark-area-opacity-end`
+   (bottom, 0). Equal tokens = flat area. The `fill` is `url(#kc-grad-N)` set by the renderer. */
 .kc-kpi__spark-area {
-  fill: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
-  opacity: var(--kc-kpi-spark-area-opacity, 0.22);
   stroke: none;
+}
+.kc-kpi__spark-grad-start,
+.kc-kpi__spark-grad-end {
+  stop-color: var(--kc-kpi-spark-color, var(--kc-kpi-accent, var(--kc-color-1, #2563eb)));
+}
+.kc-kpi__spark-grad-start {
+  stop-opacity: var(--kc-kpi-spark-area-opacity, 0.22);
+}
+.kc-kpi__spark-grad-end {
+  stop-opacity: var(--kc-kpi-spark-area-opacity-end, 0);
 }
 
 /* The header wraps icon and title; in the side layout it is transparent to the flex row. */
@@ -231,7 +241,8 @@
 .kc-kpi--stacked {
   flex-direction: column;
   align-items: var(--kc-kpi-align, center);
-  gap: 0;
+  /* C19.1: the same gap between the header and the value as between the body rows. */
+  gap: var(--kc-kpi-stack-gap, 6px);
   --kc-kpi-icon-circle-size: var(--kc-kpi-stacked-icon-circle-size, 36px);
   --kc-kpi-icon-size: var(--kc-kpi-stacked-icon-size, 18px);
   --kc-kpi-spark-width: var(--kc-kpi-stacked-spark-width, 200px);
