@@ -41,3 +41,26 @@ In the SCA «Aprobación por período» the stacked bars carry the category axis
 hatch of the partial band is only visible on the bars. Proposed: when `showCategoryAxis={false}` still draw the partial band
 background (`kc-partial-band`) so both charts read the same cut; and a `partialLegend?: boolean` to hide the duplicated
 legend entry in a paired chart.
+
+### R7. `LineChart`: end labels (`endLabel="name"`) collide with a `referenceLines` label at the right edge
+In the SCA «Tendencia del promedio por cohorte» (8 series, `showEndValues endLabel="name"`, `referenceLines=[{ value: 10, label: 'Mínimo aprobatorio' }]`)
+the reference text «Mínimo aprobatorio: 10,00» is anchored at the right end of the plot, exactly where the stacked end labels of the
+lowest series land («2-2026» overlaps the number). End labels avoid each other (0.2x) but not the reference label. Proposed: include
+the reference-line texts in the end-label collision pass, or a `referenceLabelAnchor?: 'start' | 'end'` (default `end`) so the consumer can
+move the text to the left edge when `showEndValues` is on.
+
+### R8. `Heatmap`: group columns by start hour (`columnGroups`) for 61 time blocks
+The SCA schedules heatmap has 6 days × 61 distinct «HH:mm–HH:mm» blocks (several blocks share the start hour: 07:00–07:45, 07:00–08:30,
+07:00–09:15…). The matrix scrolls sideways fine, but there is no way to show a second header row that groups the columns («07:00», «07:45»…)
+the way `rowGroups` does for rows. Proposed: `columnGroups?: readonly { label: string; columns: number }[]` rendered as a top header band
+(sticky with the column labels), mirroring `rowGroups`.
+
+### R9. `ScatterChart`: `yDomain` is the only way to drop an empty 0–10 band; a `includeZero` like `LineChart` would be simpler
+With 796 points whose `y` (index 10–20) never goes under 10, the default axis starts at 0 and the cloud squashes into the top half. The SCA
+computes `yDomain={[floor(min)-1, 20]}` by hand. Proposed: `includeZero?: boolean` (default `true`) as in `LineChart`, so `false` zooms into
+the data range without the consumer reimplementing the domain.
+
+### R10. `KpiCard` «empty» state: show the label/icon with a text instead of a value
+The SCA KPI «Asistencia registrada» must read «Sin clases cerradas en este período» instead of «0 %» when `held = 0`. `KpiCard` has
+`loading` but no empty state, so the app draws its own header (icon circle + label) next to an `EmptyState`. Proposed: `emptyText?: string`
+(or `empty?: boolean` + `renderEmpty`) that keeps the icon, label and `reserveSlots` layout and prints the text where the value goes.
