@@ -45,6 +45,9 @@ editable data panel (categories, series, every number) and generates the code to
 
 Every component exists in both renderers with the same inputs, the same DOM and the same `.kc-*`
 CSS. The DOM/props/tests contract each pair follows lives in [`docs/contract.md`](docs/contract.md).
+Requirements from consumer apps: [`docs/roadmap-reporting.md`](docs/roadmap-reporting.md) (management/financial reports),
+[`docs/roadmap-academic.md`](docs/roadmap-academic.md) (academic control: alerts, timetable, pensum grid) and the small API
+fixes in [`docs/requests.md`](docs/requests.md).
 
 **Venezuela map.** A choropleth of the 24 states (Guayana Esequiba included, as Venezuelan law
 establishes) + Distrito Capital + Dependencias Federales — 26 regions — that fills in as data
