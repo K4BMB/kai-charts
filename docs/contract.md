@@ -2947,3 +2947,103 @@ columns`.
 - Tokens: `--kc-scroll-fade-width` (24px), `--kc-scroll-fade-color` (`--kc-surface`), `--kc-scroll-button-size` (28px).
 - Texts: `scrollPrevious` («Ver anteriores»), `scrollNext` («Ver siguientes»).
 - Tests: `scroll-layout.spec` (core), `bar-scroll.spec` / `line-scroll.spec` (Angular), `scroll-axis.spec` (React).
+
+## Academic extensions (v0.27, SCA R1–R10 + cross-cutting rules)
+
+Same names in Angular (`input()`) and React (props). Defaults keep the 0.26 DOM byte-for-byte.
+
+### Cross-cutting
+
+- Severity tokens in `tokens.css`: `--kc-critical` (= `--kc-danger`), `--kc-attention` (= `--kc-warning`),
+  `--kc-notice` (= `--kc-info`); `tone.ts` maps `Severity = 'critical' | 'attention' | 'notice'` → token.
+- `emptyText` (string) on `KpiCard`: keeps icon, label, `reserveSlots` layout and `aria-label`; prints the text
+  in `.kc-kpi__empty` where the value goes; spark, target and trend are not drawn. `loading` wins over `emptyText`.
+- `printable` (boolean) on `FunnelChart` and `GaugeChart` (R5): texts drawn as `<text>` inside the `<svg>`
+  (`.kc-funnel__label--svg`, `.kc-gauge__value--svg`, `.kc-gauge__caption--svg`, `.kc-gauge__target--svg`)
+  with `paint-order: stroke` halo; the HTML copies get `aria-hidden` + `.kc-print-hidden` (`visibility: hidden`:
+  the box stays so the layout does not move; only the SVG text is seen, on screen and in print).
+- Text nodes stay Latin-1 (`→` only in `aria-label`/`title`, never in `<text>`): `texts.ts` uses `>`/`-`.
+- Core: `Severity`, `severityToken(s)` (`--kc-critical`…), `severityColor(s, custom?)`
+  (`var(--kc-critical, var(--kc-danger, #dc2626))`), `SEVERITY_TONE`.
+
+### R1 · horizontal bar labels
+
+- `categoryLabelWidth?: number | 'auto'` (`'auto'` = current fixed width) and `categoryLabelLines?: 1 | 2`
+  on `BarChart orientation="horizontal"`. With `2`, core `wrapLabel` splits at a word when the band is at least
+  `2 × fontSize × 1.2` tall (the chart height is fixed, so the band itself cannot grow); a label that still does
+  not fit gets `truncateAtWord` + `<title>`; `1` never wraps. Omitted = the 0.26 rule (two lines only when the
+  widest label exceeds the automatic column and the band allows it).
+- Core: `BarLayoutOptions.categoryLabelWidth`, `.categoryLabelLines`; `layout.categoryTicks[i].lines?: string[]`
+  (set only when the label was split, as in 0.26 — a one-line label keeps `label` and no `lines`, so the
+  default DOM does not change).
+
+### R2 · `labelRotation`
+
+- `labelRotation?: 'auto' | 0 | 35 | 45` (`'auto'`) on `BarChart` and `LineChart`. `0`: never rotate (wrap in
+  two lines when possible, otherwise thin out with `visible` as today for narrow bands); a number: that angle
+  when the labels do not fit. Core: `LabelRotation`, `BottomLabelOptions.rotation`, `fitBottomLabels` honours
+  it (`rotate` is `-35`/`-45`); `BarLayoutOptions.labelRotation`, `LineLayoutOptions.labelRotation`; with `0`
+  and two lines the ticks carry `lines` (straight, `anchor: 'middle'`) and the bottom margin grows one line.
+
+### R3 · dark theme
+
+- `theme: KcTheme | { light: KcTheme; dark: KcTheme; darkSelector?: string }` in `provideKaiCharts` /
+  `KaiChartsProvider`. The pair is emitted once as a `<style data-kc-theme>` rule (`:root { … }` +
+  `${darkSelector} { … }`, default `.dark`, plus `@media (prefers-color-scheme: dark)` when `darkSelector` is
+  `'media'`) instead of inline tokens; the plain `KcTheme` keeps today's inline behaviour. Core:
+  `KcThemePair`, `isThemePair()`, `themeCss(pair, selector = ':root')` returns the rule text (two lines:
+  light rule, then the dark rule or the media block); `themeCss(theme)` with a single theme is unchanged.
+
+### R4 · `KpiCard variant="plain"`
+
+- `variant?: 'card' | 'plain'` (`'card'`). `plain` → root gets `.kc-kpi--plain`: no background, border, radius
+  or shadow (`tokens` untouched); layout, icon, spark, target, trend and `aria-label` unchanged.
+
+### R6 · `partialFrom` without category axis (`LineChart`)
+
+- With `showCategoryAxis={false}` the partial band (`.kc-partial-band`, hatch) is still drawn behind the plot.
+  Core: `LineLayout.partialBand: Rect | null` (from halfway between the last complete category and the first
+  partial one to the right edge of the plot, full plot height; computed with or without the category axis) and
+  `LineLayout.partialPattern: PartialPattern | null` (the same hatch as the bars, to define once in `<defs>`).
+- `partialLegend?: boolean` (`true`): `false` hides the «En curso» legend entry (paired charts).
+
+### R7 · reference label vs. end labels (`LineChart`)
+
+- `referenceLabelAnchor?: 'start' | 'end'` (`'end'`) as chart default, `labelAnchor?: 'start' | 'end'` on
+  `referenceLines[i]` (core `ReferenceLine.labelAnchor`, `LineLayoutOptions.referenceLabelAnchor`). With
+  `showEndValues`, core adds the reference texts to the end-label collision pass: when a reference label at
+  `end` (not set explicitly on the line) overlaps an end label, it moves to `start` automatically
+  (`layout.referenceLines[i].anchor`, `textX` = `plot.x`). `layoutReferenceLines` takes `labelAnchor` too.
+
+### R8 · `Heatmap columnGroups`
+
+- `columnGroups?: readonly { label: string; columns: number }[]` mirrors `rowGroups`: a top header band
+  (`[data-kc-part="column-group"]`, `.kc-heatmap__col-group`, sticky with the column labels), group
+  boundaries drawn with `.kc-heatmap__col-divider` (on the cells of `columns[i].groupStart`). Core:
+  `HeatmapColumnGroup`, `HeatmapLayoutOptions.columnGroups`, `.cellSize` / `.cellGap` (28 / 2, the CSS
+  tokens, for the px geometry); `HeatmapLayout.columnGroups: HeatmapColumnGroupView[] | null`
+  (`{ key, label, from, to, columns, x, width }`), `.columnDividers: number[]` (x of every group but the
+  first), `.columnGroupHeight` (`cellSize` with groups, else 0); `columns[i].group: number | null`,
+  `columns[i].groupStart: boolean`. Columns past the last group stay ungrouped.
+
+### R9 · `ScatterChart includeZero`
+
+- `includeZero?: boolean` as in `LineChart`. Core: `ScatterLayoutOptions.includeZero`. Omitted = the 0.26
+  domain (the nice range of the data, which does **not** force zero: a 10–20 cloud already gets 10–20);
+  `true` forces zero into both linear domains; `false` fits the data range with nice ticks (padding one tick
+  step at each end: 10–20 → 8–22). `yDomain`/`xDomain` still win; log axes ignore it. The renderers keep
+  their input `undefined` by default so the 0.26 DOM does not change.
+
+### R10 · see `emptyText` above.
+
+### Tests
+
+- Core: `academic-r1-r10.spec` (one `describe` per R). Angular: `academic.spec`; React: `academic.spec`.
+- Parts added to `KC_PARTS`: `heatmap.column-group`, `kpi-card.empty`. Both `parts.spec` updated.
+
+### R11 · `KpiCard` footer slot
+
+- Angular: `<ng-content select="[kcFooter]">` rendered in `.kc-kpi__footer` under the spark/target row;
+  React: `footer?: ReactNode`. `reserveSlots` also reserves the footer line (`--kc-kpi-footer-height`,
+  default `1.4em`) so tiles with and without a footer align. The slot is plain content: the consumer puts its
+  own `<a>`/`<Link>`; the card never navigates by itself. Part `kpi-card.footer`.

@@ -106,3 +106,29 @@
   border-radius: 1px;
   background: var(--kc-target, var(--kc-text, currentColor));
 }
+
+/* `printable` (R5): value, caption and target drawn as `<text>` inside the `<svg>` (the HTML
+   copies get `.kc-print-hidden`), with a halo of the surface color over the arc. */
+.kc-gauge__value--svg,
+.kc-gauge__caption--svg,
+.kc-gauge__target--svg {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.kc-gauge__value--svg {
+  fill: var(--kc-gauge-value-color, var(--kc-text, currentColor));
+  font-weight: var(--kc-font-weight-strong, 700);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-gauge__caption--svg,
+.kc-gauge__target--svg {
+  fill: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}

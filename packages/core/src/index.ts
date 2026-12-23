@@ -24,6 +24,7 @@ export {
   wrapLabel,
   type BottomLabelFit,
   type BottomLabelOptions,
+  type LabelRotation,
 } from './text.js';
 export {
   GRADIENT_FROM,
@@ -110,7 +111,16 @@ export {
   type GaugeTarget,
   type GaugeTargetShape,
 } from './gauge.js';
-export { SIGN_COLORS, clamp, toneColor, type Tone } from './tone.js';
+export {
+  SEVERITY_TONE,
+  SIGN_COLORS,
+  clamp,
+  severityColor,
+  severityToken,
+  toneColor,
+  type Severity,
+  type Tone,
+} from './tone.js';
 export { KC_TREND_FORMAT, describeTrend, type TrendDirection, type TrendView } from './trend.js';
 export {
   ANNOTATION_RADIUS,
@@ -241,12 +251,14 @@ export {
   KC_THEMES,
   KC_THEME_SOFT,
   inputTokens,
+  isThemePair,
   mergeTheme,
   resolveTheme,
   themeCss,
   themeStyle,
   type KcTheme,
   type KcThemeInput,
+  type KcThemePair,
 } from './theme.js';
 export {
   buildDataTableModel,
@@ -378,12 +390,16 @@ export {
   type ScatterXType,
 } from './scatter-layout.js';
 export {
+  HEATMAP_CELL_PX,
+  HEATMAP_GAP_PX,
   HEATMAP_SYMBOLS,
   HEATMAP_TEXTS,
   computeHeatmapLayout,
   moveHeatmapFocus,
   type HeatmapCategory,
   type HeatmapCellView,
+  type HeatmapColumnGroup,
+  type HeatmapColumnGroupView,
   type HeatmapColumnView,
   type HeatmapGroupView,
   type HeatmapLayout,

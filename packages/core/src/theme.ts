@@ -211,10 +211,56 @@ export function themeStyle(theme: KcThemeInput | null | undefined): Record<strin
 }
 
 /** `themeStyle` as a CSS declaration list (`--kc-font-size: 13px; …`), for HTML strings and PDFs. */
-export function themeCss(theme: KcThemeInput | null | undefined): string {
+export function themeCss(theme: KcThemeInput | null | undefined): string;
+/**
+ * A light/dark pair (R3) as full rules: `:root { … }` (or `selector { … }`) for the light theme
+ * and `${darkSelector} { … }` (default `.dark`) for the dark one; with `darkSelector: 'media'`
+ * the dark block is `@media (prefers-color-scheme: dark) { :root { … } }`.
+ */
+export function themeCss(theme: KcThemePair, selector?: string): string;
+export function themeCss(
+  theme: KcThemeInput | KcThemePair | null | undefined,
+  selector = ':root',
+): string {
+  if (isThemePair(theme)) {
+    const light = `${selector} { ${declarations(theme.light)} }`;
+    const dark = declarations(theme.dark);
+    const darkSelector = theme.darkSelector ?? '.dark';
+    return darkSelector === 'media'
+      ? `${light}\n@media (prefers-color-scheme: dark) { ${selector} { ${dark} } }`
+      : `${light}\n${darkSelector} { ${dark} }`;
+  }
+  return declarations(theme);
+}
+
+function declarations(theme: KcThemeInput | null | undefined): string {
   return Object.entries(themeStyle(theme))
     .map(([token, value]) => `${token}: ${value};`)
     .join(' ');
+}
+
+/**
+ * A theme for each color scheme (R3): the renderers print it once as a `<style data-kc-theme>`
+ * rule (`themeCss`) instead of inline tokens, so the charts follow the app's `.dark` class.
+ * `darkSelector`: the selector of the dark block (default `.dark`), or `'media'` for
+ * `@media (prefers-color-scheme: dark)`.
+ */
+export interface KcThemePair {
+  light: KcThemeInput;
+  dark: KcThemeInput;
+  darkSelector?: string;
+}
+
+/** True for a `{ light, dark }` pair (a plain theme or a preset name is not one). */
+export function isThemePair(theme: unknown): theme is KcThemePair {
+  return (
+    typeof theme === 'object' &&
+    theme !== null &&
+    'light' in theme &&
+    'dark' in theme &&
+    (theme as KcThemePair).light !== undefined &&
+    (theme as KcThemePair).dark !== undefined
+  );
 }
 
 /**

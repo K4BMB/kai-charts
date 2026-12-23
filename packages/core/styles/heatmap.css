@@ -65,6 +65,28 @@
   background: var(--kc-surface, #fff);
 }
 
+/* Column groups (R8): a top header band over the column labels, same look as the row-group
+   header, sticky at the top with the column labels so it survives a vertical scroll. */
+.kc-heatmap__col-group {
+  text-align: center !important;
+  padding: 0 0 2px !important;
+  font-weight: var(--kc-font-weight-strong, 700);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--kc-surface, #fff);
+  color: var(--kc-text, currentColor);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Boundary between two column groups: a hairline at the left of the first column of a group. */
+.kc-heatmap__col-divider {
+  box-shadow: calc(-1 * var(--kc-heatmap-gap, 2px)) 0 0 0
+    var(--kc-heatmap-divider, var(--kc-border, color-mix(in srgb, currentColor 15%, transparent)));
+}
+
 .kc-heatmap__cell {
   position: relative;
   display: block;

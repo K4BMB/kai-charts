@@ -9,6 +9,12 @@ export interface ReferenceLine {
   label: string;
   /** Line and label color (default `--kc-reference`, red). */
   color?: string;
+  /**
+   * Where the label sits along the line (R7): `end` (default, the far end of the value axis) or
+   * `start`. Line charts move an `end` label to `start` by themselves when it would overlap an
+   * end label (`showEndValues`).
+   */
+  labelAnchor?: 'start' | 'end';
 }
 
 export interface ReferenceLineView {
@@ -24,6 +30,7 @@ export interface ReferenceLineView {
   y2: number;
   textX: number;
   textY: number;
+  /** `text-anchor` of the label: `end` at the right edge of the plot, `start` at its left. */
   anchor: 'start' | 'end';
 }
 
@@ -38,7 +45,8 @@ export function referenceValues(lines: readonly ReferenceLine[] | undefined): nu
 /**
  * Positions of the reference lines: across the whole plot, perpendicular to the value axis,
  * with `Label: value` at the far end (above the line; below it when there is no room above).
- * On a horizontal bar chart the line is vertical and its label sits at the top.
+ * On a horizontal bar chart the line is vertical and its label sits at the top. Vertical lines
+ * honour `labelAnchor` (per line, else `o.labelAnchor`, else `end`).
  */
 export function layoutReferenceLines(
   lines: readonly ReferenceLine[] | undefined,
@@ -49,6 +57,8 @@ export function layoutReferenceLines(
     format: ValueFormatter;
     width: number;
     fontSize: number;
+    /** Default `labelAnchor` of the lines that do not set one (`end`). */
+    labelAnchor?: 'start' | 'end';
   },
 ): ReferenceLineView[] {
   return (lines ?? [])
@@ -72,15 +82,16 @@ export function layoutReferenceLines(
         };
       }
       const above = p - 4 - o.fontSize >= 0;
+      const anchor = line.labelAnchor ?? o.labelAnchor ?? 'end';
       return {
         ...base,
         x1: o.plot.x,
         y1: p,
         x2: round2(o.plot.x + o.plot.w),
         y2: p,
-        textX: round2(o.plot.x + o.plot.w),
+        textX: anchor === 'start' ? o.plot.x : round2(o.plot.x + o.plot.w),
         textY: round2(above ? p - 4 - o.fontSize / 2 : p + 4 + o.fontSize / 2),
-        anchor: 'end',
+        anchor,
       };
     });
 }

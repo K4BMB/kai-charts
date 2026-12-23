@@ -44,6 +44,16 @@
   background: var(--kc-surface, #fff);
 }
 
+/* variant="plain" (R4): inside an app card — no surface, border, radius or shadow of its own; the
+   layout, icon, spark, target and trend are untouched. */
+.kc-kpi--plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .kc-kpi__body {
   min-width: 0;
 }
@@ -66,6 +76,22 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   color: var(--kc-kpi-value-color, inherit);
+}
+
+/* Empty state (`emptyText`, R10): a muted sentence in the slot of the value, same rhythm. */
+.kc-kpi__empty {
+  margin-top: 2px;
+  font-size: var(--kc-kpi-empty-size, 1em);
+  font-weight: 600;
+  line-height: 1.15;
+  min-height: calc(var(--kc-kpi-value-size, 1.7rem) * 1.15);
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+  color: var(
+    --kc-kpi-empty-color,
+    var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent))
+  );
 }
 
 .kc-kpi__meta {

@@ -23,6 +23,16 @@ export interface HeatmapRowGroup {
   rows: number;
 }
 
+/** A column group (R8): `columns` consecutive columns under one top label (`07:00`). */
+export interface HeatmapColumnGroup {
+  label: string;
+  columns: number;
+}
+
+/** Default size of a cell and of the gap between cells, px (`--kc-heatmap-cell`, `--kc-heatmap-gap`). */
+export const HEATMAP_CELL_PX = 28;
+export const HEATMAP_GAP_PX = 2;
+
 export type HeatmapRowSort = 'none' | 'total-desc' | 'label';
 
 export interface HeatmapLayoutOptions {
@@ -44,6 +54,14 @@ export interface HeatmapLayoutOptions {
   rowTotals?: boolean;
   columnTotals?: boolean;
   rowGroups?: readonly HeatmapRowGroup[];
+  /**
+   * Column groups (R8), mirroring `rowGroups`: a top header band over the column labels with
+   * one label per `columns` consecutive columns; columns past the last group stay ungrouped.
+   */
+  columnGroups?: readonly HeatmapColumnGroup[];
+  /** Cell size and gap in px for the geometry of `columnGroups` (default 28 and 2, the CSS tokens). */
+  cellSize?: number;
+  cellGap?: number;
   /** Tooltip text per cell (`Faltan 7 trámites`). */
   details?: readonly (readonly (string | null)[])[];
   /** Column index highlighted as today. */
@@ -132,6 +150,26 @@ export interface HeatmapColumnView {
   partial: boolean;
   total: string;
   totalValue: number;
+  /** Index in `columnGroups` (`null` when the column is in no group or there are no groups). */
+  group: number | null;
+  /** First column of a group other than the first: draws `.kc-heatmap__col-divider` at its left. */
+  groupStart: boolean;
+}
+
+/** A column group as laid out (R8): `from`…`to` column indexes, `x`/`width` in px from the first column. */
+export interface HeatmapColumnGroupView {
+  key: string;
+  label: string;
+  /** First column index of the group (inclusive). */
+  from: number;
+  /** Last column index of the group (inclusive). */
+  to: number;
+  /** Number of columns (`colspan`). */
+  columns: number;
+  /** Left edge, px from the left edge of the first column. */
+  x: number;
+  /** Width in px: `columns × cellSize + (columns − 1) × cellGap`. */
+  width: number;
 }
 
 export interface HeatmapLegendItem {
@@ -149,6 +187,12 @@ export interface HeatmapLayout {
   rows: HeatmapRowView[];
   /** `null` without `rowGroups`. */
   groups: HeatmapGroupView[] | null;
+  /** `null` without `columnGroups` (R8). */
+  columnGroups: HeatmapColumnGroupView[] | null;
+  /** x positions (px from the first column) of the boundaries between column groups: the left edge of every group but the first. */
+  columnDividers: number[];
+  /** Height of the column-group header band, px (`cellSize` with groups, 0 without). */
+  columnGroupHeight: number;
   /** Categorical: one item per category; sequential/diverging: `null` (see `gradient`). */
   legend: HeatmapLegendItem[] | null;
   /** Sequential/diverging: the gradient ends with their texts. */
@@ -298,6 +342,32 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
   } else rows = sortRows(rowViews);
 
   // Columns and their totals.
+  // Column groups (R8): consecutive columns under one top label; geometry from the cell size.
+  const cellSize = o.cellSize ?? HEATMAP_CELL_PX;
+  const cellGap = o.cellGap ?? HEATMAP_GAP_PX;
+  let columnGroups: HeatmapColumnGroupView[] | null = null;
+  const groupOf: (number | null)[] = o.columns.map(() => null);
+  if (o.columnGroups?.length) {
+    columnGroups = [];
+    let start = 0;
+    o.columnGroups.forEach((g, i) => {
+      const columns = Math.max(0, Math.min(Math.floor(g.columns), colCount - start));
+      if (columns === 0) return;
+      for (let c = start; c < start + columns; c++) groupOf[c] = columnGroups!.length;
+      columnGroups!.push({
+        key: `cg${i}`,
+        label: g.label,
+        from: start,
+        to: start + columns - 1,
+        columns,
+        x: start * (cellSize + cellGap),
+        width: columns * cellSize + (columns - 1) * cellGap,
+      });
+      start += columns;
+    });
+    if (columnGroups.length === 0) columnGroups = null;
+  }
+  const columnDividers = (columnGroups ?? []).slice(1).map((g) => g.x);
   const columns: HeatmapColumnView[] = o.columns.map((label, c) => {
     let totalValue = 0;
     let total = '';
@@ -315,6 +385,7 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       totalValue = o.totals === 'mean' && present.length ? sum / present.length : sum;
       total = present.length ? o.format(totalValue) : '—';
     }
+    const group = groupOf[c];
     return {
       key: `c${c}`,
       index: c,
@@ -323,6 +394,8 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       partial: partialFrom !== null && c >= partialFrom,
       total: o.columnTotals ? total : '',
       totalValue,
+      group,
+      groupStart: group !== null && group > 0 && columnGroups![group].from === c,
     };
   });
 
@@ -352,6 +425,9 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
     columns,
     rows,
     groups,
+    columnGroups,
+    columnDividers,
+    columnGroupHeight: columnGroups ? cellSize : 0,
     legend,
     gradient,
     domain,

@@ -119,6 +119,7 @@ export const KC_PARTS = {
     'plot',
     'scroll',
     'column-header',
+    'column-group',
     'row-header',
     'group-header',
     'cell',
@@ -158,6 +159,7 @@ export const KC_PARTS = {
   'kpi-card': [
     'label',
     'value',
+    'empty',
     'icon',
     'caption',
     'meta',

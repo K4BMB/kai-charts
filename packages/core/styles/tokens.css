@@ -29,6 +29,11 @@
   --kc-positive: var(--kc-success);
   --kc-negative: var(--kc-danger);
 
+  /* Severity of alerts (academic dashboards): critical / attention / notice, over the tones. */
+  --kc-critical: var(--kc-danger);
+  --kc-attention: var(--kc-warning);
+  --kc-notice: var(--kc-info);
+
   /* Background behind the charts: borders between map regions, badges. */
   --kc-surface: #ffffff;
 

@@ -1,15 +1,22 @@
 import { AxisTick, Line, Rect, ResolvedSeries, ScrollLayout, ValueLabel } from './bar-layout.js';
 import { niceDomain, scaleLinear } from './scale.js';
 import {
+  LINE_HEIGHT,
   clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
   round2,
   truncateLabel,
   visibleTickIndexes,
+  type LabelRotation,
 } from './text.js';
 import { ChartValue, LineDash, ValueFormatter } from './types.js';
-import { PARTIAL_LABEL, resolvePartialFrom } from './partial.js';
+import {
+  PARTIAL_LABEL,
+  PARTIAL_PATTERN,
+  resolvePartialFrom,
+  type PartialPattern,
+} from './partial.js';
 import {
   consecutiveRuns,
   layoutReferenceLines,
@@ -90,6 +97,13 @@ export interface LineLayoutOptions {
   forecastLabel?: string;
   /** Space reserved above the plot for annotation flags (px). */
   annotationRoom?: number;
+  /** Bottom labels (R2): `auto` (default), `0` = never rotate, `35` / `45` = that angle. */
+  labelRotation?: LabelRotation;
+  /**
+   * Default `labelAnchor` of the reference lines (R7): `end` (right edge, default) or `start`.
+   * With `showEndValues`, an `end` label that would overlap an end label moves to `start`.
+   */
+  referenceLabelAnchor?: 'start' | 'end';
 }
 
 /** Band around the reference series (`ranges[i]` is `null` where the reference is missing). */
@@ -179,6 +193,15 @@ export interface LineLayout {
   /** Resolved first partial category (`null` = none). */
   partialFrom: number | null;
   partialLabel: string;
+  /**
+   * Band behind the partial categories (R6): from halfway between the last complete category
+   * and the first partial one to the right edge of the plot, the full plot height. Computed
+   * whether or not the category axis is shown, so a chart with `showCategoryAxis: false` reads
+   * the same cut as its paired bar chart. `null` without partial categories.
+   */
+  partialBand: Rect | null;
+  /** Hatch of `partialBand` to define once in `<defs>`, `null` without partial categories. */
+  partialPattern: PartialPattern | null;
 }
 
 const PAD = 10;
@@ -271,11 +294,14 @@ function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
   // Category labels wider than the point spacing are rotated (fitBottomLabels).
   const spacingGuess = n > 1 ? (o.width - left - right) / (n - 1) : o.width - left - right;
   const bottomFit = showCategoryAxis
-    ? fitBottomLabels(categories, spacingGuess, fontSize)
+    ? fitBottomLabels(categories, spacingGuess, fontSize, { rotation: o.labelRotation })
     : fitBottomLabels([], 1, fontSize);
   if (bottomFit.rotate) {
     bottom = TICK_GAP + bottomFit.height + PAD;
     left = Math.max(left, bottomFit.reachLeft + 4);
+  } else if (bottomFit.lines) {
+    // `labelRotation: 0` with two straight lines: the second line needs its room.
+    bottom = TICK_GAP + bottomFit.height + PAD;
   }
   const plot: Rect = {
     x: left,
@@ -418,8 +444,23 @@ function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
   const valueTicks = allValueTicks.filter((_, i) => shownTicks.has(i));
   const band = n > 1 ? step : plot.w;
   const thinned = showCategoryAxis && bottomFit.visible.length < categories.length;
-  const allCategoryTicks: AxisTick[] = categories.map((category, i) =>
-    bottomFit.rotate
+  const allCategoryTicks: AxisTick[] = categories.map((category, i) => {
+    const straightLines = !bottomFit.rotate ? bottomFit.lines?.[i] : undefined;
+    if (bottomFit.lines && !bottomFit.rotate) {
+      // `labelRotation: 0`: straight labels in up to two lines, centred on `y` by the renderers
+      // (first `dy` = −0.6em per extra line); measured to fit their band, never cut.
+      const extra = straightLines ? ((straightLines.length - 1) * LINE_HEIGHT * fontSize) / 2 : 0;
+      return {
+        key: `c${i}`,
+        x: xFor(i),
+        y: round2(plot.y + plot.h + TICK_GAP + fontSize / 2 + extra),
+        anchor: 'middle',
+        label: category,
+        ...(straightLines ? { lines: straightLines } : {}),
+        title: category,
+      };
+    }
+    return bottomFit.rotate
       ? {
           key: `c${i}`,
           x: xFor(i),
@@ -438,8 +479,8 @@ function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
           anchor: 'middle',
           label: thinned ? category : truncateLabel(category, band - 4, fontSize),
           title: category,
-        },
-  );
+        };
+  });
   // A dense axis (e.g. 90 days) draws one label of every N; tooltips keep every point.
   const shownCategories = new Set(bottomFit.visible);
   const categoryTicks = allCategoryTicks.filter((_, i) => shownCategories.has(i));
@@ -451,6 +492,7 @@ function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
     format,
     width: o.width,
     fontSize,
+    labelAnchor: o.referenceLabelAnchor,
   });
   let bandView: LineBand | null = null;
   if (refSeries) {
@@ -548,6 +590,47 @@ function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
     });
     // Series order in the DOM, as before (positions are already resolved).
     endLabels.sort((a, b) => Number(a.key.slice(1)) - Number(b.key.slice(1)));
+    // R7: a reference label anchored at the right edge that crosses an end label's box moves to
+    // the left edge (`start`); only when the line did not ask for an anchor of its own.
+    const explicit = new Set(
+      (o.referenceLines ?? [])
+        .filter((line) => Number.isFinite(line.value))
+        .map((line, i) => (line.labelAnchor ? `r${i}` : null)),
+    );
+    const endBoxes = endLabels.map((e) => ({
+      x1: e.x,
+      x2: e.x + estimateTextWidth(e.text, valueFont),
+      y1: e.y - gap / 2,
+      y2: e.y + gap / 2,
+    }));
+    for (const ref of referenceLines) {
+      if (ref.anchor !== 'end' || explicit.has(ref.key)) continue;
+      const box = {
+        x1: ref.textX - estimateTextWidth(ref.text, fontSize),
+        x2: ref.textX,
+        y1: ref.textY - fontSize / 2,
+        y2: ref.textY + fontSize / 2,
+      };
+      const overlaps = endBoxes.some(
+        (e) => box.x1 < e.x2 && e.x1 < box.x2 && box.y1 < e.y2 && e.y1 < box.y2,
+      );
+      if (overlaps) {
+        ref.anchor = 'start';
+        ref.textX = plot.x;
+      }
+    }
+  }
+
+  // R6: the band behind the partial categories, whether or not the category axis is drawn.
+  let partialBand: Rect | null = null;
+  if (partialFrom !== null) {
+    const from = partialFrom > 0 ? (xFor(partialFrom - 1) + xFor(partialFrom)) / 2 : plot.x;
+    partialBand = {
+      x: round2(from),
+      y: plot.y,
+      w: round2(Math.max(0, plot.x + plot.w - from)),
+      h: round2(plot.h),
+    };
   }
 
   return {
@@ -569,6 +652,8 @@ function computeLineLayoutAt(o: LineLayoutOptions): LineLayout {
     alerts,
     partialFrom,
     partialLabel,
+    partialBand,
+    partialPattern: partialBand ? PARTIAL_PATTERN : null,
   };
 }
 

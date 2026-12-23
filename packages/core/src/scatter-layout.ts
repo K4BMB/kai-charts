@@ -44,6 +44,13 @@ export interface ScatterLayoutOptions {
   yTicks?: readonly number[];
   xDomain?: readonly [number, number];
   yDomain?: readonly [number, number];
+  /**
+   * Linear axes (R9): `true` forces zero into both domains (as `LineChart`); `false` fits the
+   * data range with nice ticks and one tick step of padding at each end (a cloud of 10–20 is not
+   * squashed over an empty 0–10 band). Omitted = the nice domain of the data as before (no
+   * padding, zero only when the data reach it). `xDomain` / `yDomain` still win; log axes ignore it.
+   */
+  includeZero?: boolean;
   /** Formats x (numbers, or timestamps when `xType: 'date'`). */
   xFormat: ValueFormatter;
   yFormat: ValueFormatter;
@@ -207,6 +214,7 @@ function domainOf(
   fixed: readonly [number, number] | undefined,
   ticks: readonly number[] | undefined,
   count: number,
+  includeZero?: boolean,
 ): { domain: [number, number]; ticks: number[] } {
   const positive = scale === 'log' ? values.filter((v) => v > 0) : values;
   const min = fixed?.[0] ?? (positive.length ? Math.min(...positive) : scale === 'log' ? 1 : 0);
@@ -221,7 +229,13 @@ function domainOf(
     const t = ticks ? [...ticks] : niceDomain(min, max, count, false, false).ticks;
     return { domain: [min, max], ticks: t.filter((v) => v >= min && v <= max) };
   }
-  const nice = niceDomain(min, max, count, false, false);
+  if (includeZero === false && positive.length) {
+    // R9: the data range padded by one tick step at each end, then made nice again.
+    const step = niceDomain(min, max, count, false, false).step;
+    const nice = niceDomain(min - step, max + step, count, false, false);
+    return { domain: [nice.min, nice.max], ticks: ticks ? [...ticks] : nice.ticks };
+  }
+  const nice = niceDomain(min, max, count, false, includeZero === true);
   return { domain: [nice.min, nice.max], ticks: ticks ? [...ticks] : nice.ticks };
 }
 
@@ -285,8 +299,15 @@ export function computeScatterLayout(o: ScatterLayoutOptions): ScatterLayout {
   // 2. Domains and ticks.
   const xs = raw.map((p) => p.x);
   const ys = raw.map((p) => p.y);
-  const xd = domainOf(xs, xScale, o.xDomain, o.xTicks, Math.max(3, Math.floor(o.width / 90)));
-  const yd = domainOf(ys, yScale, o.yDomain, o.yTicks, 5);
+  const xd = domainOf(
+    xs,
+    xScale,
+    o.xDomain,
+    o.xTicks,
+    Math.max(3, Math.floor(o.width / 90)),
+    o.includeZero,
+  );
+  const yd = domainOf(ys, yScale, o.yDomain, o.yTicks, 5, o.includeZero);
   const xTexts = xd.ticks.map((v) => (xType === 'date' ? dateFormat(v) : o.xFormat(v)));
   const yTexts = yd.ticks.map((v) => o.yFormat(v));
   const left = Math.max(...yTexts.map((t) => estimateTextWidth(t, fontSize)), 0) + TICK_GAP + 2;

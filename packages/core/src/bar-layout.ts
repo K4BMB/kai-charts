@@ -1,12 +1,15 @@
 import { niceDomain, scaleLinear } from './scale.js';
 import {
+  LINE_HEIGHT,
   clampLabelX,
   estimateTextWidth,
   fitBottomLabels,
   round2,
+  truncateAtWord,
   truncateLabel,
   visibleTickIndexes,
   wrapLabel,
+  type LabelRotation,
 } from './text.js';
 import { SIGN_COLORS } from './tone.js';
 import {
@@ -106,6 +109,23 @@ export interface BarLayoutOptions {
   partialLabel?: string;
   /** Space reserved for annotation flags (px): above the plot, or at its left when horizontal. */
   annotationRoom?: number;
+  /**
+   * Bottom labels of a vertical chart (R2): `auto` (default) rotates by `LABEL_ANGLE` when they
+   * do not fit; `0` never rotates (two lines when possible, else one of every N); `35` / `45`
+   * rotate by that angle when they do not fit.
+   */
+  labelRotation?: LabelRotation;
+  /**
+   * Horizontal charts (R1): width of the label column in px, or `'auto'` (default: the widest
+   * label, at most 35 % of the chart width).
+   */
+  categoryLabelWidth?: number | 'auto';
+  /**
+   * Horizontal charts (R1): `1` = one line (cut at a word with `…`); `2` = split long labels in
+   * two lines at a word when the band is tall enough for two. Default: two lines only when the
+   * labels do not fit the automatic column and the band allows it (as before).
+   */
+  categoryLabelLines?: 1 | 2;
 }
 
 /** Marks aligned with the categories, on the same scale as the bars (`null` = no mark). */
@@ -354,11 +374,21 @@ function computeBarLayoutAt(o: BarLayoutOptions): BarLayout {
   // band are rotated (fitBottomLabels).
   let wrapped: string[][] | null = null;
   let bottomFit = fitBottomLabels([], 1, fontSize);
+  // R1: an explicit label column or line count switches the horizontal labels to word cuts.
+  const explicitLabels =
+    o.categoryLabelLines !== undefined || typeof o.categoryLabelWidth === 'number';
   if (horizontal) {
     if (!showValueAxis) bottom = PAD;
-    let labelSpace = Math.min(categoryLabelWidth, o.width * 0.35);
+    let labelSpace =
+      typeof o.categoryLabelWidth === 'number' && o.categoryLabelWidth > 0
+        ? Math.min(o.categoryLabelWidth, Math.max(0, o.width - 2 * PAD))
+        : Math.min(categoryLabelWidth, o.width * 0.35);
     const bandGuess = (o.height - PAD - bottom) / Math.max(1, categoryCount);
-    if (showCategoryAxis && categoryLabelWidth > labelSpace && bandGuess >= fontSize * 2.4) {
+    const twoLines =
+      o.categoryLabelLines === 2
+        ? bandGuess >= fontSize * 2 * LINE_HEIGHT
+        : o.categoryLabelLines !== 1 && bandGuess >= fontSize * 2.4;
+    if (showCategoryAxis && categoryLabelWidth > labelSpace && twoLines) {
       wrapped = categories.map((c) => wrapLabel(c, labelSpace, fontSize, 2));
       labelSpace = Math.min(labelSpace, maxWidth(wrapped.flat(), fontSize));
     }
@@ -374,10 +404,13 @@ function computeBarLayoutAt(o: BarLayoutOptions): BarLayout {
     top = PAD + (o.showValues ? valueFont + 4 : 0) + (o.annotationRoom ?? 0);
     if (showCategoryAxis) {
       const bandGuess = (o.width - left - right) / Math.max(1, categoryCount);
-      bottomFit = fitBottomLabels(categories, bandGuess, fontSize);
+      bottomFit = fitBottomLabels(categories, bandGuess, fontSize, { rotation: o.labelRotation });
       if (bottomFit.rotate) {
         bottom = TICK_GAP + bottomFit.height + PAD;
         left = Math.max(left, bottomFit.reachLeft - bandGuess / 2 + 4);
+      } else if (bottomFit.lines) {
+        // `labelRotation: 0` with two straight lines: the second line needs its room.
+        bottom = TICK_GAP + bottomFit.height + PAD;
       }
     }
     if (negativeLabelRoom) bottom += valueFont + 4;
@@ -543,6 +576,7 @@ function computeBarLayoutAt(o: BarLayoutOptions): BarLayout {
     const center = round2(bandOrigin + i * band + band / 2);
     if (horizontal) {
       const lines = wrapped?.[i];
+      const room = plot.x - TICK_GAP - categoryShift - 2;
       return {
         key: `c${i}`,
         x: round2(plot.x - TICK_GAP - categoryShift),
@@ -551,12 +585,29 @@ function computeBarLayoutAt(o: BarLayoutOptions): BarLayout {
         label:
           lines && lines.length > 1
             ? lines.join(' ')
-            : truncateLabel(category, plot.x - TICK_GAP - categoryShift - 2, fontSize),
+            : explicitLabels
+              ? truncateAtWord(category, room, fontSize)
+              : truncateLabel(category, room, fontSize),
         ...(lines && lines.length > 1 ? { lines } : {}),
         title: category,
       };
     }
     const y = plot.y + plot.h + TICK_GAP + categoryShift;
+    const straightLines = !bottomFit.rotate ? bottomFit.lines?.[i] : undefined;
+    if (bottomFit.lines && !bottomFit.rotate) {
+      // `labelRotation: 0`: straight labels in up to two lines, centred on `y` by the renderers
+      // (first `dy` = −0.6em per extra line); measured to fit their band, never cut.
+      const extra = straightLines ? ((straightLines.length - 1) * LINE_HEIGHT * fontSize) / 2 : 0;
+      return {
+        key: `c${i}`,
+        x: center,
+        y: round2(y + fontSize / 2 + extra),
+        anchor: 'middle',
+        label: category,
+        ...(straightLines ? { lines: straightLines } : {}),
+        title: category,
+      };
+    }
     return bottomFit.rotate
       ? {
           key: `c${i}`,

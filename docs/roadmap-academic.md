@@ -17,13 +17,13 @@ Status: proposed 2026-12-22 · consumers: SCA (React), JEMA Central (Angular, re
 
 ## 0. Cross-cutting rules (apply to everything new)
 
-| Rule                                                      | Why                                                                                                   |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Everything clickable emits `{ datum, index }`             | SCA uses charts as filters (bar → student list filtered); the consumer must not re-derive the key.    |
-| Empty state inside the component (`emptyText`)            | "0 of 8,881 classes closed" must read as *no data yet*, not as 0 %. Today SCA wraps a custom box.     |
-| Severity tokens `--kc-critical`, `--kc-attention`, `--kc-notice` | Alerts, conflicts and risk use the same three levels in SCA and JEMA. Defaults: danger/warning/info. |
-| Print-safe: value, caption and target drawn **inside** the `<svg>` when `printable` is set | PDF exports rasterise the SVG only (R5 for the gauge; same for KPI sparks and funnels).   |
-| `locale` `es-VE`, Latin‑1 safe labels for PDF             | jsPDF core fonts have no `→`; components should not emit glyphs outside Latin‑1 in text nodes.        |
+| Rule                                                                                       | Why                                                                                                  |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Everything clickable emits `{ datum, index }`                                              | SCA uses charts as filters (bar → student list filtered); the consumer must not re-derive the key.   |
+| Empty state inside the component (`emptyText`)                                             | "0 of 8,881 classes closed" must read as _no data yet_, not as 0 %. Today SCA wraps a custom box.    |
+| Severity tokens `--kc-critical`, `--kc-attention`, `--kc-notice`                           | Alerts, conflicts and risk use the same three levels in SCA and JEMA. Defaults: danger/warning/info. |
+| Print-safe: value, caption and target drawn **inside** the `<svg>` when `printable` is set | PDF exports rasterise the SVG only (R5 for the gauge; same for KPI sparks and funnels).              |
+| `locale` `es-VE`, Latin‑1 safe labels for PDF                                              | jsPDF core fonts have no `→`; components should not emit glyphs outside Latin‑1 in text nodes.       |
 
 ---
 
@@ -43,19 +43,19 @@ The backend already sends it ordered:
 
 ### Inputs
 
-| Input          | Type                                               | Default    | Description                                            |
-| -------------- | -------------------------------------------------- | ---------- | ------------------------------------------------------ |
-| `items`        | `AlertItem[]` (`id, severity, title, why?, who?, count?, href?, meta?`) | `[]` | Already sorted by the backend; the component does not re-sort unless `sort` is set |
-| `sort`         | `'none' \| 'severity'`                             | `'none'`   |                                                        |
-| `severities`   | `Record<Severity, { label, token }>`               | critical/attention/notice | Labels and colour tokens                   |
-| `limit`        | `number \| null`                                   | `null`     | Show N and "ver todas (M)"                             |
-| `emptyText`    | `string`                                           | `'Sin alertas'` |                                                   |
-| `onSelect`     | `(item) => void`                                   | —          | Fired on click/Enter when there is no `href`           |
+| Input        | Type                                                                    | Default                   | Description                                                                        |
+| ------------ | ----------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| `items`      | `AlertItem[]` (`id, severity, title, why?, who?, count?, href?, meta?`) | `[]`                      | Already sorted by the backend; the component does not re-sort unless `sort` is set |
+| `sort`       | `'none' \| 'severity'`                                                  | `'none'`                  |                                                                                    |
+| `severities` | `Record<Severity, { label, token }>`                                    | critical/attention/notice | Labels and colour tokens                                                           |
+| `limit`      | `number \| null`                                                        | `null`                    | Show N and "ver todas (M)"                                                         |
+| `emptyText`  | `string`                                                                | `'Sin alertas'`           |                                                                                    |
+| `onSelect`   | `(item) => void`                                                        | —                         | Fired on click/Enter when there is no `href`                                       |
 
 ### Behaviour
 
-- `<ul>` of `<li>` with a 4 px left border in the severity token, a severity icon slot, title, *why*
-  (muted), *who acts* (small caps) and the count as a badge; the whole row is a link when `href` is
+- `<ul>` of `<li>` with a 4 px left border in the severity token, a severity icon slot, title, _why_
+  (muted), _who acts_ (small caps) and the count as a badge; the whole row is a link when `href` is
   set (router-agnostic: the consumer passes `renderLink`).
 - Keyboard: rows are focusable; Enter activates.
 - CSV export like the other lists (`title, severity, count, who`).
@@ -80,15 +80,15 @@ week grid where each class is a block spanning its real start–end time, with o
 
 ### Inputs
 
-| Input         | Type                                   | Default     | Description                                                   |
-| ------------- | -------------------------------------- | ----------- | ------------------------------------------------------------- |
-| `days`        | `string[]`                             | Mon–Sat     |                                                               |
-| `range`       | `{ start, end, stepMinutes }`          | 07:00–21:00 / 30 | Vertical scale                                           |
-| `events`      | `TimetableEvent[]`                     | `[]`        | `day` index, `start`/`end` `HH:mm`, `title`, `subtitle?`, `group?`, `conflict?`, `meta?` |
-| `colorBy`     | `'group' \| 'conflict' \| 'none'`      | `'group'`   | Categorical palette by `group`; conflicts get `--kc-critical` outline |
-| `density`     | `'comfortable' \| 'compact'`           | responsive  | Compact on < 640 px: one day per screen with a day switcher   |
-| `onEventClick`| `(event) => void`                      | —           |                                                               |
-| `nowLine`     | `boolean`                              | `false`     | Current time marker (professor "today" view)                  |
+| Input          | Type                              | Default          | Description                                                                              |
+| -------------- | --------------------------------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| `days`         | `string[]`                        | Mon–Sat          |                                                                                          |
+| `range`        | `{ start, end, stepMinutes }`     | 07:00–21:00 / 30 | Vertical scale                                                                           |
+| `events`       | `TimetableEvent[]`                | `[]`             | `day` index, `start`/`end` `HH:mm`, `title`, `subtitle?`, `group?`, `conflict?`, `meta?` |
+| `colorBy`      | `'group' \| 'conflict' \| 'none'` | `'group'`        | Categorical palette by `group`; conflicts get `--kc-critical` outline                    |
+| `density`      | `'comfortable' \| 'compact'`      | responsive       | Compact on < 640 px: one day per screen with a day switcher                              |
+| `onEventClick` | `(event) => void`                 | —                |                                                                                          |
+| `nowLine`      | `boolean`                         | `false`          | Current time marker (professor "today" view)                                             |
 
 ### Behaviour
 
@@ -122,14 +122,14 @@ with a status. The most-asked "chart" in an academic system and not expressible 
 
 ### Inputs
 
-| Input          | Type                                              | Default | Description                                                        |
-| -------------- | ------------------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `semesters`    | `string[]`                                        | `[]`    | Column headers                                                     |
-| `subjects`     | `PensumSubject[]`                                 | `[]`    | `status`: `approved \| in-progress \| failed \| pending \| blocked \| exempt` |
-| `statusStyles` | `Record<Status, { label, token }>`                | defaults| approved=success, in-progress=primary, failed=danger, pending=muted, blocked=hatched |
-| `showCredits`  | `boolean`                                         | `true`  | "4 UC" on the tile and a per-column total                          |
-| `highlightPath`| `string \| null`                                  | `null`  | Code whose prerequisite chain is highlighted on hover/click         |
-| `onSubjectClick` | `(subject) => void`                             | —       |                                                                    |
+| Input            | Type                               | Default  | Description                                                                          |
+| ---------------- | ---------------------------------- | -------- | ------------------------------------------------------------------------------------ |
+| `semesters`      | `string[]`                         | `[]`     | Column headers                                                                       |
+| `subjects`       | `PensumSubject[]`                  | `[]`     | `status`: `approved \| in-progress \| failed \| pending \| blocked \| exempt`        |
+| `statusStyles`   | `Record<Status, { label, token }>` | defaults | approved=success, in-progress=primary, failed=danger, pending=muted, blocked=hatched |
+| `showCredits`    | `boolean`                          | `true`   | "4 UC" on the tile and a per-column total                                            |
+| `highlightPath`  | `string \| null`                   | `null`   | Code whose prerequisite chain is highlighted on hover/click                          |
+| `onSubjectClick` | `(subject) => void`                | —        |                                                                                      |
 
 ### Behaviour
 
@@ -155,30 +155,30 @@ component if the triangular layout does not fit the heatmap core.
 
 ## 5. Extensions to existing components
 
-| Component       | Extension                                                                                     | Filed as |
-| --------------- | --------------------------------------------------------------------------------------------- | -------- |
-| `KpiCard`       | `emptyText` keeping icon/label/`reserveSlots`; `variant="plain"` to nest in a host card        | R10, R4  |
-| `GaugeChart`    | `valueInSvg` / `renderValue` for PDF export                                                   | R5       |
-| `LineChart`     | end labels vs. reference-line label collision; `partialFrom` band when the category axis is hidden | R7, R6 |
-| `ScatterChart`  | `includeZero` like `LineChart`; `shapeBy` (status) in addition to `colorBy` (cohort)           | R9, new  |
-| `Heatmap`       | `columnGroups` (61 half-hour blocks grouped by hour)                                          | R8       |
-| `BarChart`      | category label width / two lines (horizontal); `labelRotation: 'auto' \| 0`                   | R1, R2   |
-| `KaiChartsProvider` | `theme: { light, dark }` following `.dark`                                                | R3       |
-| `FunnelChart`   | `printable` (step labels inside the SVG with paint-order) — SCA's PDF rasteriser lost them     | new      |
-| `ProgressList`  | `expectedAtCut` marker label per item (today one `targetLabel` for the list)                   | new      |
+| Component           | Extension                                                                                          | Filed as |
+| ------------------- | -------------------------------------------------------------------------------------------------- | -------- |
+| `KpiCard`           | `emptyText` keeping icon/label/`reserveSlots`; `variant="plain"` to nest in a host card            | R10, R4  |
+| `GaugeChart`        | `valueInSvg` / `renderValue` for PDF export                                                        | R5       |
+| `LineChart`         | end labels vs. reference-line label collision; `partialFrom` band when the category axis is hidden | R7, R6   |
+| `ScatterChart`      | `includeZero` like `LineChart`; `shapeBy` (status) in addition to `colorBy` (cohort)               | R9, new  |
+| `Heatmap`           | `columnGroups` (61 half-hour blocks grouped by hour)                                               | R8       |
+| `BarChart`          | category label width / two lines (horizontal); `labelRotation: 'auto' \| 0`                        | R1, R2   |
+| `KaiChartsProvider` | `theme: { light, dark }` following `.dark`                                                         | R3       |
+| `FunnelChart`       | `printable` (step labels inside the SVG with paint-order) — SCA's PDF rasteriser lost them         | new      |
+| `ProgressList`      | `expectedAtCut` marker label per item (today one `targetLabel` for the list)                       | new      |
 
 ---
 
 ## 6. Already covered by the current components (SCA 1.7.0)
 
-| SCA view                 | Components used today                                                                              |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| Inicio (today panel)     | `KpiCard` stacked (spark, target), `AlertList` (ad hoc → §1)                                       |
-| Estadísticas · Resumen   | `KpiCard`, `ProgressList` (target at cut), `FunnelChart` ×2, `LineChart` multi-series (reference 10) |
-| Estadísticas · Población | `BarChart` (click → filter), `RingChart` (click → filter), `BarChart` + `LineChart` (`partialFrom`)  |
-| Estadísticas · Rendimiento | `BarChart` horizontal (reference line), `GaugeChart`, `ScatterChart` (click → sheet), `RankingList` |
-| Estadísticas · Horarios  | `Heatmap` (→ §2 `Timetable` for the real grid), `RankingList` ×2                                    |
-| Estadísticas · Sedes     | `VenezuelaMap` (`colorScale`, `dimOthers`), `StateMap`                                              |
+| SCA view                   | Components used today                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Inicio (today panel)       | `KpiCard` stacked (spark, target), `AlertList` (ad hoc → §1)                                         |
+| Estadísticas · Resumen     | `KpiCard`, `ProgressList` (target at cut), `FunnelChart` ×2, `LineChart` multi-series (reference 10) |
+| Estadísticas · Población   | `BarChart` (click → filter), `RingChart` (click → filter), `BarChart` + `LineChart` (`partialFrom`)  |
+| Estadísticas · Rendimiento | `BarChart` horizontal (reference line), `GaugeChart`, `ScatterChart` (click → sheet), `RankingList`  |
+| Estadísticas · Horarios    | `Heatmap` (→ §2 `Timetable` for the real grid), `RankingList` ×2                                     |
+| Estadísticas · Sedes       | `VenezuelaMap` (`colorScale`, `dimOthers`), `StateMap`                                               |
 
 ---
 
@@ -191,5 +191,6 @@ component if the triangular layout does not fit the heatmap core.
 5. `CohortMatrix` preset.
 
 Each one: core (layout / scale / format) + Angular + React + tests + section in `docs/contract.md`
-+ README row + demo card. The SCA bumps `kai-charts-react` and replaces its ad hoc pieces in the
-same release (one commit per component, verified with the screenshots in `C:/sca-build/shots_*`).
+
+- README row + demo card. The SCA bumps `kai-charts-react` and replaces its ad hoc pieces in the
+  same release (one commit per component, verified with the screenshots in `C:/sca-build/shots_*`).

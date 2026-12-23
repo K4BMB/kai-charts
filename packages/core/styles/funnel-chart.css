@@ -73,6 +73,18 @@
   fill: var(--kc-positive, var(--kc-success, #16a34a));
 }
 
+/* `printable` (R5): the step labels drawn as `<text>` inside the `<svg>`, with a halo of the
+   surface color so they stay legible over the bars and in a serialized SVG. */
+.kc-funnel__label--svg {
+  fill: var(--kc-text, currentColor);
+  dominant-baseline: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kc-funnel__bar {
     transition: none;

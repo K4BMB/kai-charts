@@ -20,6 +20,31 @@ export function toneColor(tone: Tone = 'neutral', custom?: string): string {
   return `var(--kc-${tone}, ${TONE_FALLBACK[tone]})`;
 }
 
+/** Severity of an alert (academic dashboards): mapped to the `--kc-critical/attention/notice` tokens. */
+export type Severity = 'critical' | 'attention' | 'notice';
+
+/** The tone each severity token falls back to (`--kc-critical` = `--kc-danger`, …). */
+export const SEVERITY_TONE: Record<Severity, Exclude<Tone, 'neutral'>> = {
+  critical: 'danger',
+  attention: 'warning',
+  notice: 'info',
+};
+
+/** Name of the CSS token of a severity: `--kc-critical`, `--kc-attention`, `--kc-notice`. */
+export function severityToken(severity: Severity): `--kc-${Severity}` {
+  return `--kc-${severity}`;
+}
+
+/**
+ * CSS color of a severity: `var(--kc-critical, var(--kc-danger, #dc2626))`, so an app that only
+ * sets the tones still gets the right color. A custom color takes precedence.
+ */
+export function severityColor(severity: Severity, custom?: string): string {
+  if (custom) return custom;
+  const tone = SEVERITY_TONE[severity];
+  return `var(${severityToken(severity)}, var(--kc-${tone}, ${TONE_FALLBACK[tone]}))`;
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

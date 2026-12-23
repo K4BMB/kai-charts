@@ -108,14 +108,24 @@ export function round2(value: number): number {
 
 /** Angle of category labels that do not fit their band (counter-clockwise, degrees). */
 export const LABEL_ANGLE = -35;
-const ANGLE_SIN = Math.sin((Math.abs(LABEL_ANGLE) * Math.PI) / 180);
-const ANGLE_COS = Math.cos((Math.abs(LABEL_ANGLE) * Math.PI) / 180);
 /** Longest rotated label before it is cut with an ellipsis (the full name stays in `title`). */
 const MAX_ROTATED_WIDTH = 120;
 
+/** Sine and cosine of a rotation angle (its absolute value, in degrees). */
+function trig(angle: number): { sin: number; cos: number } {
+  const rad = (Math.abs(angle) * Math.PI) / 180;
+  return { sin: Math.sin(rad), cos: Math.cos(rad) };
+}
+
+/**
+ * How bottom labels may rotate (R2): `auto` = `LABEL_ANGLE` when they do not fit (default);
+ * `0` = never (two lines when possible, else one of every N); `35` / `45` = that angle.
+ */
+export type LabelRotation = 'auto' | 0 | 35 | 45;
+
 /** How the labels of a horizontal category axis (bottom) are drawn. */
 export interface BottomLabelFit {
-  /** `0` or `LABEL_ANGLE` (labels slant down to the left, ending at their tick). */
+  /** `0`, `LABEL_ANGLE` or the `rotation` asked for (labels slant down to the left, ending at their tick). */
   rotate: number;
   labels: string[];
   /** Height the labels take below the axis, in px. */
@@ -124,7 +134,7 @@ export interface BottomLabelFit {
   reachLeft: number;
   /** Indexes of the labels drawn: all of them, or one of every N on a dense axis. */
   visible: number[];
-  /** `wrap` mode: the lines of each label (`undefined` for a label drawn in one line). */
+  /** `wrap` mode or `rotation: 0`: the lines of each label (`undefined` for a label drawn in one line). */
   lines?: (string[] | undefined)[];
 }
 
@@ -134,10 +144,16 @@ export interface BottomLabelOptions {
    * and rotate in up to two lines instead of cutting it (waterfall step names).
    */
   wrap?: boolean;
+  /**
+   * `auto` (default): rotate by `LABEL_ANGLE` when the labels do not fit; `0`: never rotate —
+   * wrap in two lines when every label fits that way, otherwise draw one of every N; `35` or
+   * `45`: rotate by that angle when they do not fit.
+   */
+  rotation?: LabelRotation;
 }
 
-/** Spacing two rotated labels need so their lines do not touch (≈ 24 px at 12 px). */
-const rotatedSpacing = (fontSize: number) => (fontSize * 1.15) / ANGLE_SIN;
+/** Spacing two rotated labels need so their lines do not touch (≈ 24 px at 12 px and 35°). */
+const rotatedSpacing = (fontSize: number, sin: number) => (fontSize * 1.15) / sin;
 
 /**
  * Bottom category labels: straight when every label fits its band; otherwise all rotated by
@@ -157,20 +173,29 @@ export function fitBottomLabels(
   if (widest <= band - 4) {
     return { rotate: 0, labels: [...categories], height: fontSize, reachLeft: 0, visible: all };
   }
+  const rotation = options.rotation ?? 'auto';
+  const angle = rotation === 'auto' ? LABEL_ANGLE : rotation === 0 ? 0 : -rotation;
   if (options.wrap) {
-    const wrapped = wrapBottomLabels(categories, band, fontSize);
+    const wrapped = wrapBottomLabels(categories, band, fontSize, angle);
     if (wrapped) return wrapped;
   }
-  if (band >= rotatedSpacing(fontSize)) {
-    const labels = categories.map((c) => truncateLabel(c, MAX_ROTATED_WIDTH, fontSize));
-    const longest = Math.max(0, ...labels.map((l) => estimateTextWidth(l, fontSize)));
-    return {
-      rotate: LABEL_ANGLE,
-      labels,
-      height: longest * ANGLE_SIN + fontSize * ANGLE_COS,
-      reachLeft: estimateTextWidth(labels[0] ?? '', fontSize) * ANGLE_COS,
-      visible: all,
-    };
+  if (angle === 0) {
+    // Never rotated: two straight lines when every label fits that way, else one of every N.
+    const straight = straightLines(categories, band, fontSize);
+    if (straight) return straight;
+  } else {
+    const { sin, cos } = trig(angle);
+    if (band >= rotatedSpacing(fontSize, sin)) {
+      const labels = categories.map((c) => truncateLabel(c, MAX_ROTATED_WIDTH, fontSize));
+      const longest = Math.max(0, ...labels.map((l) => estimateTextWidth(l, fontSize)));
+      return {
+        rotate: angle,
+        labels,
+        height: longest * sin + fontSize * cos,
+        reachLeft: estimateTextWidth(labels[0] ?? '', fontSize) * cos,
+        visible: all,
+      };
+    }
   }
   const step = Math.max(1, Math.ceil((widest + 8) / Math.max(band, 0.01)));
   return {
@@ -185,29 +210,42 @@ export function fitBottomLabels(
 /** Line height of a label split in lines, relative to the font size (the renderers' `1.2em`). */
 export const LINE_HEIGHT = 1.2;
 
+/** Straight labels in up to two lines when every one fits its band that way; `null` otherwise. */
+function straightLines(
+  categories: readonly string[],
+  band: number,
+  fontSize: number,
+): BottomLabelFit | null {
+  const straight = categories.map((c) => splitLines(c, band - 4, fontSize, 2));
+  if (!straight.every((l) => l !== null)) return null;
+  const twoLines = straight.some((l) => l!.length > 1);
+  return {
+    rotate: 0,
+    labels: [...categories],
+    height: fontSize + (twoLines ? LINE_HEIGHT * fontSize : 0),
+    reachLeft: 0,
+    visible: categories.map((_, i) => i),
+    lines: straight.map((l) => (l!.length > 1 ? l! : undefined)),
+  };
+}
+
 /**
  * `wrap` mode of `fitBottomLabels`: straight in up to two lines when every label fits its band
- * that way; otherwise rotated in up to two lines of `MAX_ROTATED_WIDTH` (words are never cut)
- * when the band leaves room for two rotated lines; `null` to fall back to the default rules.
+ * that way; otherwise rotated by `angle` in up to two lines of `MAX_ROTATED_WIDTH` (words are
+ * never cut) when the band leaves room for two rotated lines; `null` to fall back to the default
+ * rules (always when `angle` is 0 and the straight lines do not fit).
  */
 function wrapBottomLabels(
   categories: readonly string[],
   band: number,
   fontSize: number,
+  angle: number,
 ): BottomLabelFit | null {
   const all = categories.map((_, i) => i);
-  const straight = categories.map((c) => splitLines(c, band - 4, fontSize, 2));
-  if (straight.every((l) => l !== null)) {
-    const twoLines = straight.some((l) => l!.length > 1);
-    return {
-      rotate: 0,
-      labels: [...categories],
-      height: fontSize + (twoLines ? LINE_HEIGHT * fontSize : 0),
-      reachLeft: 0,
-      visible: all,
-      lines: straight.map((l) => (l!.length > 1 ? l! : undefined)),
-    };
-  }
+  const straight = straightLines(categories, band, fontSize);
+  if (straight) return straight;
+  if (angle === 0) return null;
+  const { sin, cos } = trig(angle);
   const rotated = categories.map(
     (c) =>
       splitLines(c, MAX_ROTATED_WIDTH, fontSize, 2) ?? [
@@ -218,16 +256,16 @@ function wrapBottomLabels(
   // Two rotated lines need the room of a second line between neighbours; without it, one rotated
   // line cut at a word boundary.
   const spacing =
-    rotatedSpacing(fontSize) + (lineCount - 1) * ((LINE_HEIGHT * fontSize) / ANGLE_SIN);
+    rotatedSpacing(fontSize, sin) + (lineCount - 1) * ((LINE_HEIGHT * fontSize) / sin);
   if (band < spacing) {
-    if (band < rotatedSpacing(fontSize)) return null;
+    if (band < rotatedSpacing(fontSize, sin)) return null;
     const labels = categories.map((c) => truncateAtWord(c, MAX_ROTATED_WIDTH, fontSize));
     const longest = Math.max(0, ...labels.map((l) => measureLabel(l, fontSize)));
     return {
-      rotate: LABEL_ANGLE,
+      rotate: angle,
       labels,
-      height: longest * ANGLE_SIN + fontSize * ANGLE_COS,
-      reachLeft: measureLabel(labels[0] ?? '', fontSize) * ANGLE_COS,
+      height: longest * sin + fontSize * cos,
+      reachLeft: measureLabel(labels[0] ?? '', fontSize) * cos,
       visible: all,
       lines: labels.map(() => undefined),
     };
@@ -235,10 +273,10 @@ function wrapBottomLabels(
   const longest = Math.max(0, ...rotated.flat().map((l) => measureLabel(l, fontSize)));
   const first = Math.max(0, ...(rotated[0] ?? ['']).map((l) => measureLabel(l, fontSize)));
   return {
-    rotate: LABEL_ANGLE,
+    rotate: angle,
     labels: rotated.map((l) => l.join(' ')),
-    height: longest * ANGLE_SIN + (fontSize + (lineCount - 1) * LINE_HEIGHT * fontSize) * ANGLE_COS,
-    reachLeft: first * ANGLE_COS,
+    height: longest * sin + (fontSize + (lineCount - 1) * LINE_HEIGHT * fontSize) * cos,
+    reachLeft: first * cos,
     visible: all,
     lines: rotated.map((l) => (l.length > 1 ? l : undefined)),
   };

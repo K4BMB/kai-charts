@@ -37,6 +37,13 @@
   white-space: nowrap;
 }
 
+/* `printable` (R5): the HTML copy of a text that is also drawn inside the `<svg>`. It keeps its
+   box (the layout does not move) but is never seen, on screen or in print — the SVG text is the
+   visible one, so a serialized `<svg>` is self-describing and nothing is drawn twice. */
+.kc-print-hidden {
+  visibility: hidden;
+}
+
 @keyframes kc-shimmer {
   from {
     transform: translateX(-100%);
