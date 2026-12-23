@@ -6,6 +6,7 @@ import { DataTable } from './data-table';
 import { FunnelChart } from './funnel-chart';
 import { ScatterChart } from './scatter-chart';
 import { Heatmap } from './heatmap';
+import { Timetable } from './timetable';
 import { GaugeChart } from './gauge-chart';
 import { KpiCard } from './kpi-card';
 import { LineChart } from './line-chart';
@@ -231,6 +232,25 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'total-cell',
     'totals',
   ],
+  timetable: [
+    'block',
+    'csv',
+    'day-button',
+    'day-header',
+    'day-switch',
+    'empty',
+    'event',
+    'grid-line',
+    'legend',
+    'legend-item',
+    'loading',
+    'mirror-table',
+    'now-line',
+    'plot',
+    'subtitle',
+    'time-label',
+    'title',
+  ],
 };
 
 /** Each component drawn with most of its features, with no data and loading. */
@@ -411,6 +431,34 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
       markers={[{ id: 'm1', lat: 10.5, lng: -66.9, label: 'Sede' }]}
     />,
     <VenezuelaMap data={[]} loading />,
+  ],
+  timetable: [
+    <Timetable
+      events={[
+        {
+          id: 1,
+          day: 0,
+          start: '08:00',
+          end: '10:00',
+          title: 'Matemática',
+          subtitle: 'A-1',
+          group: 'A',
+        },
+        { id: 2, day: 0, start: '09:00', end: '11:00', title: 'Física', group: 'B' },
+      ]}
+      nowLine
+      now="09:15"
+      density="comfortable"
+      csv
+      showTable
+    />,
+    <Timetable
+      events={[{ id: 1, day: 1, start: '08:00', end: '10:00', title: 'Matemática' }]}
+      density="compact"
+      day={1}
+    />,
+    <Timetable events={[]} />,
+    <Timetable events={[]} loading />,
   ],
   'data-table': [
     <DataTable

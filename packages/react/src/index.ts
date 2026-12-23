@@ -47,6 +47,13 @@ export {
 export { FunnelChart, type FunnelChartProps } from './funnel-chart';
 export { ScatterChart, type ScatterChartProps, type ScatterPointEvent } from './scatter-chart';
 export { Heatmap, type HeatmapProps, type HeatmapCellEvent } from './heatmap';
+export {
+  Timetable,
+  COMPACT_BREAKPOINT_PX,
+  type TimetableProps,
+  type TimetableDensityProp,
+  type TimetableEventClickEvent,
+} from './timetable';
 export type {
   RenderCell,
   RenderCenter,

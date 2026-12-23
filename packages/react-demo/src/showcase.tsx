@@ -19,6 +19,7 @@ import {
   RingChart,
   ScatterChart,
   STATE_MAPS,
+  Timetable,
   StateMap,
   VenezuelaMap,
   WaterfallChart,
@@ -42,6 +43,7 @@ import {
   type RingItem,
   type ScatterPointEvent,
   type SortChangeEvent,
+  type TimetableEventClickEvent,
   type TableRow,
   type WaterfallStepEvent,
   type GaugeBand,
@@ -55,6 +57,10 @@ import {
   COHORT_AVERAGE,
   COHORT_GRADES,
   RISK_SCATTER,
+  COHORT_STATUS_SCATTER,
+  COHORT_STATUS_SHAPES,
+  WEEK_SCHEDULE,
+  WEEK_SCHEDULE_DAYS,
   TERM_FUNNEL,
   TIMETABLE,
   TODAY_ALERTS,
@@ -318,6 +324,8 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   const [calendarMonth, setCalendarMonth] = useState<MonthChangeEvent>(CALENDAR_START);
   const [tableSort, setTableSort] = useState<SortChangeEvent>(TABLE_SORT);
   const [alertSort, setAlertSort] = useState<AlertSort>('none');
+  /** Day of the compact timetable in the phone frame (starts on the triple overlap). */
+  const [compactDay, setCompactDay] = useState(2);
   // State map card: the picked state (also set by clicking the national map: drill-down).
   const [stateId, setStateId] = useState('VE-V');
   const stateMap = useStateArrival(stateId);
@@ -408,6 +416,18 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
       label: `${e.series.name} · día ${String(e.point.x)}`,
       source: 'Dispersión',
       value: `${HOURS.format(e.point.y)} h`,
+    });
+  const onCohortClick = (e: ScatterPointEvent) =>
+    setLastEvent({
+      label: `${e.series.name} · ${e.point.label ?? ''}`,
+      source: 'Dispersión §5',
+      value: e.point.shapeKey ?? 'regular',
+    });
+  const onClassClick = (e: TimetableEventClickEvent) =>
+    setLastEvent({
+      label: e.datum.title,
+      source: 'Horario',
+      value: `${WEEK_SCHEDULE_DAYS[e.datum.day]} ${e.datum.start}–${e.datum.end}`,
     });
   /** «Personalizada»: the row, the button inside the cell and the app's toolbar button. */
   const onOfficeRow = (row: DataTableRow) =>
@@ -1828,6 +1848,26 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   onPointClick={onScatterClick}
                 />
               </section>
+              <section className="card">
+                <h2>Dispersión: color por cohorte, forma por estado (§5)</h2>
+                <p className="hint">
+                  Dos variables categóricas a la vez: el color es la serie (cohorte) y la forma
+                  viene de <code>shapeKey</code> → <code>shapeBy</code> (regular, en riesgo,
+                  retirado). La fila de formas sale sola bajo el gráfico.
+                </p>
+                <ScatterChart
+                  series={empty ? [] : COHORT_STATUS_SCATTER}
+                  shapeBy={COHORT_STATUS_SHAPES}
+                  includeZero={false}
+                  showTable={showTable}
+                  loading={loading}
+                  xHeader="Asistencia (%)"
+                  valueHeader="Índice"
+                  height={260}
+                  label="Estado por cohorte y asistencia"
+                  onPointClick={onCohortClick}
+                />
+              </section>
             </div>
           )}
 
@@ -2017,6 +2057,49 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   />
                 </section>
               </div>
+              <section className="card">
+                <h2>Horario semanal con choques (SCA)</h2>
+                <p className="hint">
+                  Seis días, nueve clases: el lunes dos se solapan y el miércoles tres comparten la
+                  columna (carriles) con el borde de choque; color por <code>group</code>, línea
+                  «Ahora» fija en 10:15 (<code>now</code>), CSV y tabla espejo. Clic o Enter en un
+                  bloque emite <code>onEventClick</code>; bajo 640 px pasa a un día por pantalla con
+                  el selector ← →.
+                </p>
+                <Timetable
+                  days={WEEK_SCHEDULE_DAYS}
+                  events={empty ? [] : WEEK_SCHEDULE}
+                  range={{ start: '07:00', end: '17:00', stepMinutes: 30 }}
+                  colorBy="group"
+                  nowLine
+                  now="10:15"
+                  csv
+                  csvFileName="horario-semanal"
+                  showTable={showTable}
+                  loading={loading}
+                  label="Horario semanal"
+                  onEventClick={onClassClick}
+                />
+                <p className="hint">
+                  La misma semana a 340 px (modo compacto, un día por pantalla):
+                </p>
+                <div className="phone-frame">
+                  <Timetable
+                    days={WEEK_SCHEDULE_DAYS}
+                    events={empty ? [] : WEEK_SCHEDULE}
+                    range={{ start: '07:00', end: '17:00', stepMinutes: 30 }}
+                    colorBy="group"
+                    density="compact"
+                    day={compactDay}
+                    onDayChange={setCompactDay}
+                    nowLine
+                    now="10:15"
+                    loading={loading}
+                    label="Horario semanal (compacto)"
+                    onEventClick={onClassClick}
+                  />
+                </div>
+              </section>
             </>
           )}
 

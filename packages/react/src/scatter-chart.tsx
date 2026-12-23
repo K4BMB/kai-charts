@@ -12,6 +12,7 @@ import {
   computeScatterLayout,
   createValueFormatter,
   isLegendVisible,
+  markerPath,
   nearestScatterPoint,
   scatterTooltip,
   seriesColor,
@@ -24,6 +25,7 @@ import {
   type ScatterPointShape,
   type ScatterScale,
   type ScatterSeries,
+  type ScatterShape,
   type ScatterXType,
   type TooltipState,
   type TooltipTheme,
@@ -46,6 +48,9 @@ export interface ScatterPointEvent {
   point: ScatterPoint;
   index: number;
 }
+
+/** Radius of the markers in the shape legend row (§5). */
+const SHAPE_LEGEND_R = 5;
 
 export interface ScatterChartProps {
   /** One cloud per series: `{ name, color?, shape?, points: { x, y, size?, id?, label? }[] }`. */
@@ -78,6 +83,11 @@ export interface ScatterChartProps {
   legendPosition?: LegendPosition;
   /** Smallest and largest marker with their values, under the chart. */
   showSizeLegend?: boolean;
+  /**
+   * Shape per `point.shapeKey` (§5): colour = series, shape = key (`{ regular: 'circle',
+   * retirado: 'triangle' }`). Points without a key keep the series shape. Adds a shape legend row.
+   */
+  shapeBy?: Record<string, ScatterShape> | null;
   /** Mirror table: one row per point (excluded points included). */
   showTable?: boolean;
   label?: string;
@@ -130,6 +140,7 @@ export function ScatterChart({
   showLegend = true,
   legendPosition = 'bottom',
   showSizeLegend = false,
+  shapeBy = null,
   showTable = false,
   label = '',
   loading = false,
@@ -203,6 +214,7 @@ export function ScatterChart({
         sizeRangePx,
         showMedian,
         referenceLines,
+        shapeBy,
         fontSize: fonts.tick,
         medianLabel: config.texts.medianLabel,
         excludedNote: config.texts.excludedLogNote,
@@ -226,6 +238,7 @@ export function ScatterChart({
       sizeRangePx,
       showMedian,
       referenceLines,
+      shapeBy,
       fonts.tick,
       config.texts,
     ],
@@ -559,6 +572,26 @@ export function ScatterChart({
               <circle cx={l.sizeLegend.maxR + 1} cy={l.sizeLegend.maxR + 1} r={l.sizeLegend.maxR} />
             </svg>
             <span>{yFormatter(l.sizeLegend.max)}</span>
+          </div>
+        )}
+        {l.shapeLegend && l.shapeLegend.length > 0 && (
+          <div data-kc-part="shape-legend" className="kc-scatter__sizes kc-scatter__shapes">
+            {l.shapeLegend.map((s) => {
+              const d = markerPath(s.shape, SHAPE_LEGEND_R + 1, SHAPE_LEGEND_R + 1, SHAPE_LEGEND_R);
+              const size = SHAPE_LEGEND_R * 2 + 2;
+              return (
+                <span key={s.key} className="kc-scatter__shape" data-shape={s.shape}>
+                  <svg width={size} height={size} aria-hidden="true">
+                    {d ? (
+                      <path d={d} />
+                    ) : (
+                      <circle cx={SHAPE_LEGEND_R + 1} cy={SHAPE_LEGEND_R + 1} r={SHAPE_LEGEND_R} />
+                    )}
+                  </svg>
+                  <span>{s.key}</span>
+                </span>
+              );
+            })}
           </div>
         )}
         {legendPosition === 'bottom' && legend}

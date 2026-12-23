@@ -22,6 +22,7 @@ import type {
   RingItem,
   ScatterSeries,
   TableColumn,
+  TimetableEvent,
   TableRow,
   ChartAnnotation,
 } from 'kai-charts-react';
@@ -1502,6 +1503,123 @@ export const TIMETABLE: MatrixSample & { columnGroups: { label: string; columns:
     { label: '11 h', columns: 1 },
   ],
 };
+
+/**
+ * SCA (v0.29): a weekly schedule of one section, 6 days; Monday has a pair of overlapping
+ * classes and Wednesday a triple (three lanes), so the conflict outline shows both cases.
+ */
+export const WEEK_SCHEDULE_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+export const WEEK_SCHEDULE: TimetableEvent[] = [
+  {
+    id: 'mat',
+    day: 0,
+    start: '08:00',
+    end: '09:30',
+    title: 'Matemática I',
+    subtitle: 'Aula 2-1',
+    group: 'Sección A',
+  },
+  {
+    id: 'fis',
+    day: 0,
+    start: '09:00',
+    end: '10:30',
+    title: 'Física I',
+    subtitle: 'Lab. 3',
+    group: 'Sección B',
+  },
+  {
+    id: 'pro',
+    day: 1,
+    start: '10:00',
+    end: '12:00',
+    title: 'Programación',
+    subtitle: 'Sala de cómputo',
+    group: 'Sección A',
+  },
+  {
+    id: 'qui',
+    day: 2,
+    start: '08:00',
+    end: '10:00',
+    title: 'Química',
+    subtitle: 'Lab. 1',
+    group: 'Sección A',
+  },
+  {
+    id: 'ing',
+    day: 2,
+    start: '09:00',
+    end: '10:00',
+    title: 'Inglés II',
+    subtitle: 'Aula 1-4',
+    group: 'Sección B',
+  },
+  {
+    id: 'alg',
+    day: 2,
+    start: '09:30',
+    end: '11:00',
+    title: 'Álgebra',
+    subtitle: 'Aula 2-3',
+    group: 'Sección C',
+  },
+  {
+    id: 'his',
+    day: 3,
+    start: '14:00',
+    end: '16:00',
+    title: 'Historia',
+    subtitle: 'Aula 1-1',
+    group: 'Sección C',
+  },
+  {
+    id: 'dep',
+    day: 4,
+    start: '07:00',
+    end: '08:30',
+    title: 'Deporte',
+    subtitle: 'Cancha',
+    group: 'Sección B',
+  },
+  {
+    id: 'tut',
+    day: 5,
+    start: '09:00',
+    end: '10:00',
+    title: 'Tutoría',
+    subtitle: 'Cubículo 7',
+    group: 'Sección A',
+  },
+];
+
+/** §5: colour = cohort (series), shape = status (`shapeKey` → `shapeBy`). */
+export const COHORT_STATUS_SHAPES = {
+  regular: 'circle',
+  'en riesgo': 'diamond',
+  retirado: 'triangle',
+} as const;
+const STATUS_KEYS = Object.keys(COHORT_STATUS_SHAPES);
+export const COHORT_STATUS_SCATTER: ScatterSeries[] = [
+  {
+    name: 'Cohorte 2024',
+    points: Array.from({ length: 18 }, (_, i) => ({
+      x: 55 + ((i * 23) % 45),
+      y: 8 + ((i * 7) % 12),
+      label: `Estudiante ${i + 1}`,
+      shapeKey: STATUS_KEYS[i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0],
+    })),
+  },
+  {
+    name: 'Cohorte 2025',
+    points: Array.from({ length: 18 }, (_, i) => ({
+      x: 62 + ((i * 29) % 38),
+      y: 10 + ((i * 5) % 10),
+      label: `Estudiante ${i + 19}`,
+      shapeKey: STATUS_KEYS[i % 5 === 0 ? 2 : i % 4 === 0 ? 1 : 0],
+    })),
+  },
+];
 
 /** R9: risk index (10–20) per student against attendance — zero is far from the data. */
 export const RISK_SCATTER: ScatterSeries[] = [
