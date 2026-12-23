@@ -4,8 +4,10 @@ export * from 'kai-charts-core';
 export {
   KC_CONFIG,
   KC_DEFAULT_CONFIG,
+  KC_THEME_PAIR,
   provideKaiCharts,
   type KaiChartsConfig,
+  type KaiChartsProvideConfig,
 } from './core/config';
 export { KcThemed } from './core/themed';
 export { type ItemClickEvent } from './core/events';
@@ -17,7 +19,7 @@ export { KcChartTable } from './core/chart-table';
 export { KcChartState } from './core/chart-state';
 export { KcTrendChip } from './core/trend-chip';
 export { KcBarChart } from './bar-chart/bar-chart';
-export { KcIcon, KcKpiCard } from './kpi-card/kpi-card';
+export { KcFooter, KcIcon, KcKpiCard } from './kpi-card/kpi-card';
 export { KcProgressList } from './progress-list/progress-list';
 export { KcRankingList } from './ranking-list/ranking-list';
 export { KcVenezuelaMap, type MapRegionClickEvent } from './venezuela-map/venezuela-map';

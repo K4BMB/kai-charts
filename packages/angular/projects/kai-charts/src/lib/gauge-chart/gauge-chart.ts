@@ -45,6 +45,7 @@ import { NgTemplateOutlet } from '@angular/common';
   styles: `
     @import 'kai-charts-core/styles/gauge-chart.css';
     @import 'kai-charts-core/styles/chart-table.css';
+    @import 'kai-charts-core/styles/chart-state.css';
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,6 +97,12 @@ export class KcGaugeChart {
   readonly label = input('');
   /** Shows a mirror table with the value, its band and the goal. */
   readonly showTable = input(false, { transform: booleanAttribute });
+  /**
+   * Print-safe (R5): the value, the band label, the caption and the target are also drawn as
+   * `<text>` inside the `<svg>` (`.kc-gauge__value--svg`…); the HTML copies keep their box but
+   * get `aria-hidden` + `.kc-print-hidden`, so a serialized `<svg>` is self-describing.
+   */
+  readonly printable = input(false, { transform: booleanAttribute });
   readonly loading = input(false, { transform: booleanAttribute });
   /** Locale for `Intl` formatting (defaults to the global config, `es-VE`). */
   readonly locale = input<string | undefined>(undefined);
@@ -141,6 +148,43 @@ export class KcGaugeChart {
   protected readonly numberSize = computed(() => {
     const l = this.layout();
     return l.hasValue ? `var(--kc-gauge-value-size, ${l.valueFontSize}px)` : null;
+  });
+  /** Positions of the SVG texts (`printable`, R5): the value on the baseline of the arc, the rest under it. */
+  protected readonly svgTexts = computed(() => {
+    const l = this.layout();
+    const base = l.height * (1 - l.centerBottom / 100);
+    const small = Math.max(10, Math.round(l.size * 0.045));
+    const valueSize = l.hasValue ? l.valueFontSize : small + 2;
+    const lines: { key: string; cls: string; text: string; y: number; size: number }[] = [];
+    let y = base + small * 0.9;
+    if (l.bandLabel) {
+      lines.push({ key: 'band', cls: 'kc-gauge__caption--svg', text: l.bandLabel, y, size: small });
+      y += small * 1.3;
+    }
+    if (this.caption()) {
+      lines.push({
+        key: 'caption',
+        cls: 'kc-gauge__caption--svg',
+        text: this.caption(),
+        y,
+        size: small,
+      });
+      y += small * 1.3;
+    }
+    if (l.target) {
+      lines.push({
+        key: 'target',
+        cls: 'kc-gauge__target--svg',
+        text: l.target.text,
+        y,
+        size: small,
+      });
+    }
+    return {
+      value: { text: l.valueText, y: base - valueSize * 0.5, size: valueSize },
+      lines,
+      x: l.cx,
+    };
   });
   protected readonly skeletonHeight = computed(() =>
     Math.round(Math.min(this.width(), this.maxSizePx()) * 0.62),

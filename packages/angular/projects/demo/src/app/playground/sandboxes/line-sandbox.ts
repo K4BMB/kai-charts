@@ -5,6 +5,7 @@ import {
   CurveType,
   EndLabelMode,
   KcLineChart,
+  LabelRotation,
   ReferenceBand,
   ReferenceLine,
   LegendAlign,
@@ -69,6 +70,12 @@ export class LineSandbox {
   protected readonly showGrid = signal(true);
   protected readonly showValueAxis = signal(true);
   protected readonly showCategoryAxis = signal(true);
+  protected readonly labelRotation = signal<LabelRotation>('auto');
+  protected readonly referenceLabelAnchor = signal<'start' | 'end'>('end');
+  protected readonly String = String;
+  protected rotationOf(value: string): LabelRotation {
+    return value === '0' ? 0 : value === '35' ? 35 : value === '45' ? 45 : 'auto';
+  }
   protected readonly legend = signal<LegendMode>('auto');
   protected readonly height = signal(280);
   protected readonly pointRadius = signal(3);
@@ -157,6 +164,10 @@ export class LineSandbox {
     if (!this.showGrid()) attrs.push(bind('showGrid', false));
     if (!this.showValueAxis()) attrs.push(bind('showValueAxis', false));
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
+    if (this.labelRotation() !== 'auto')
+      attrs.push(attr('labelRotation', String(this.labelRotation())));
+    if (this.referenceLabelAnchor() !== 'end' && this.referenceLines().length)
+      attrs.push(attr('referenceLabelAnchor', this.referenceLabelAnchor()));
     if (this.legend() !== 'auto') attrs.push(bind('showLegend', this.legend()));
     if (this.height() !== 280) attrs.push(attr('height', String(this.height())));
     if (this.pointRadius() !== 3) attrs.push(attr('pointRadius', String(this.pointRadius())));

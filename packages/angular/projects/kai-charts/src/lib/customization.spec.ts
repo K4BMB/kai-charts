@@ -135,7 +135,7 @@ describe('KPI compact and sizes (C14.5)', () => {
     expect(sized.style.getPropertyValue('--kc-kpi-meta-size')).toBe('11px');
 
     const plain = root.querySelector('#plain')!;
-    expect(plain.className).toBe('kc-chart kc-kpi');
+    expect(plain.className).toBe('kc-chart kc-kpi kc-kpi--plain');
     expect(plain.getAttribute('style')).toBeNull();
     expect(plain.querySelector('[title]')).toBeNull();
   });

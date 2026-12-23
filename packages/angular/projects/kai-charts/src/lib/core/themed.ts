@@ -1,6 +1,6 @@
 import { Directive, ElementRef, Renderer2, RendererStyleFlags2, inject } from '@angular/core';
 import { themeStyle } from 'kai-charts-core';
-import { KC_CONFIG } from './config';
+import { KC_CONFIG, KC_THEME_PAIR, ensureThemeStyle } from './config';
 
 /**
  * Host directive of every component.
@@ -26,7 +26,12 @@ export class KcThemed {
       if (name.startsWith('--kc-')) own[name] = style.getPropertyValue(name).trim();
     }
     const base: Record<string, string> = {};
-    for (const [token, value] of Object.entries(themeStyle(inject(KC_CONFIG).theme))) {
+    // R3: a theme pair lives in a `<style data-kc-theme>` sheet, never as inline tokens (an inline
+    // token would beat the `.dark` rule).
+    const pair = inject(KC_THEME_PAIR);
+    if (pair) ensureThemeStyle(pair);
+    const tokens = pair ? {} : themeStyle(inject(KC_CONFIG).theme);
+    for (const [token, value] of Object.entries(tokens)) {
       if (own[token] !== undefined || style?.getPropertyValue(token)) continue;
       base[token] = value;
       renderer.setStyle(host, token, value, RendererStyleFlags2.DashCase);

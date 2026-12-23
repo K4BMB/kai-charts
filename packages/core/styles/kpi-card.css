@@ -360,3 +360,15 @@
 .kc-kpi__slot--target {
   height: var(--kc-kpi-target-height, 4px);
 }
+
+/* Footer slot (R11): plain content under the spark/target row (a link, a note). With
+   `reserveSlots` the line is reserved even when empty so tiles with and without one align. */
+.kc-kpi__footer {
+  margin-top: 6px;
+  font-size: var(--kc-kpi-meta-size, 1em);
+  line-height: var(--kc-kpi-footer-height, 1.4em);
+}
+
+.kc-kpi__footer--reserved {
+  min-height: var(--kc-kpi-footer-height, 1.4em);
+}

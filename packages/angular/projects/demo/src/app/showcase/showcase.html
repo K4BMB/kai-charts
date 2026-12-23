@@ -145,6 +145,64 @@
                 }
               </div>
             </section>
+            <section class="card card--wide">
+              <h2>KPI plano, vacío y con enlace (R4·R10·R11)</h2>
+              <p class="hint">
+                Dentro de una tarjeta propia: <code>variant="plain"</code> no añade borde ni fondo
+                (el de la izquierda va dentro de un marco de la app).
+                <code>emptyText</code> mantiene icono, etiqueta y huecos reservados y pone la frase
+                donde iría la cifra. El enlace del pie se proyecta con <code>kcFooter</code>; la
+                tarjeta nunca navega sola y <code>reserveSlots</code> reserva la línea en las que no
+                lo tienen.
+              </p>
+              <div class="academic-kpis">
+                <div class="app-card">
+                  <kc-kpi-card
+                    variant="plain"
+                    label="Estudiantes sin foto"
+                    [value]="empty() ? '—' : 128"
+                    [trend]="-0.08"
+                    invertTrend
+                    subtext="vs período anterior"
+                    reserveSlots
+                    [loading]="loading()"
+                  >
+                    <app-kpi-icon kcIcon name="users" />
+                    <a kcFooter routerLink="/playground" fragment="kpi">Ver detalle ›</a>
+                  </kc-kpi-card>
+                </div>
+                <div class="app-card">
+                  <kc-kpi-card
+                    variant="plain"
+                    label="Asistencia registrada"
+                    [value]="0"
+                    [emptyText]="
+                      empty() ? 'Sin datos en el período' : 'Sin clases cerradas en este período'
+                    "
+                    [spark]="kpiSpark"
+                    [target]="0.8"
+                    reserveSlots
+                    [loading]="loading()"
+                  >
+                    <app-kpi-icon kcIcon name="calendar" />
+                    <a kcFooter routerLink="/playground" fragment="kpi">Registrar asistencia ›</a>
+                  </kc-kpi-card>
+                </div>
+                <div class="app-card">
+                  <kc-kpi-card
+                    variant="plain"
+                    label="Inscritos este período"
+                    [value]="empty() ? '—' : 1964"
+                    [spark]="kpiSpark"
+                    [target]="0.92"
+                    reserveSlots
+                    [loading]="loading()"
+                  >
+                    <app-kpi-icon kcIcon name="user-plus" />
+                  </kc-kpi-card>
+                </div>
+              </div>
+            </section>
           </div>
         }
         @case ('mapas') {
@@ -525,6 +583,46 @@
                 (visibleRangeChange)="ninetyRange.set($event)"
               />
             </section>
+            <section class="card">
+              <h2>Etiquetas largas en barras horizontales (R1)</h2>
+              <p class="hint">
+                «Ingeniería de Sistemas (Diurno)» y «(Nocturno)» se cortaban al mismo texto. Con
+                <code>categoryLabelLines="2"</code> cada nombre se parte en dos líneas por una
+                palabra; <code>categoryLabelWidth</code> (px) ensancha la columna si se prefiere una
+                sola línea.
+              </p>
+              <kc-bar-chart
+                orientation="horizontal"
+                [categoryLabelLines]="2"
+                [height]="300"
+                [categories]="careers.categories"
+                [series]="empty() ? noData : careers.series"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                showValues
+                label="Inscritos por carrera"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
+            <section class="card">
+              <h2>Etiquetas cortas sin girar (R2)</h2>
+              <p class="hint">
+                Diecisiete cohortes de tres letras caben derechas: <code>labelRotation="0"</code>
+                nunca gira (si no caben, se parten en dos líneas o se muestra una de cada N);
+                <code>35</code> / <code>45</code> fijan el ángulo cuando hace falta.
+              </p>
+              <kc-bar-chart
+                labelRotation="0"
+                [height]="240"
+                [categories]="cohortAverages.categories"
+                [series]="empty() ? noData : cohortAverages.series"
+                [valueFormat]="twoDecimals"
+                [loading]="loading()"
+                [showTable]="showTable()"
+                label="Promedio por cohorte"
+                (barClick)="onPointClick($event)"
+              />
+            </section>
           </div>
         }
         @case ('lineas') {
@@ -788,6 +886,63 @@
                 [showTable]="showTable()"
               />
             </section>
+            <section class="card card--wide">
+              <h2>Corte sin eje y meta a la izquierda (R6·R7)</h2>
+              <p class="hint">
+                Arriba, las barras llevan el eje de períodos y el corte del período en curso; abajo,
+                la línea de aprobación oculta su eje (<code>showCategoryAxis="false"</code>) pero
+                sigue dibujando la franja rayada del corte, y con
+                <code>partialLegend="false"</code> no repite «En curso». A la derecha, ocho cohortes
+                con valor final: el rótulo «Mínimo aprobatorio» se va solo al inicio cuando un valor
+                final lo taparía (<code>referenceLabelAnchor</code> y <code>labelAnchor</code> por
+                línea lo fijan).
+              </p>
+              <div class="paired-charts">
+                <div>
+                  <kc-bar-chart
+                    stacked
+                    [height]="200"
+                    [categories]="approval.categories"
+                    [series]="empty() ? noData : approval.bars"
+                    [partialFrom]="approval.partialFrom"
+                    partialLabel="En curso"
+                    [loading]="loading()"
+                    [showTable]="showTable()"
+                    label="Aprobados y reprobados por período"
+                    (barClick)="onPointClick($event)"
+                  />
+                  <kc-line-chart
+                    [height]="140"
+                    [categories]="approval.categories"
+                    [series]="empty() ? noData : approval.rate"
+                    [partialFrom]="approval.partialFrom"
+                    partialLabel="En curso"
+                    [partialLegend]="false"
+                    [showCategoryAxis]="false"
+                    [valueFormat]="percent"
+                    showEndValues
+                    [loading]="loading()"
+                    [showTable]="showTable()"
+                    label="Tasa de aprobación por período"
+                    (pointClick)="onPointClick($event)"
+                  />
+                </div>
+                <kc-line-chart
+                  [height]="340"
+                  [categories]="cohortTrend.categories"
+                  [series]="empty() ? noData : cohortTrend.series"
+                  [referenceLines]="minimumGrade"
+                  [valueFormat]="twoDecimals"
+                  showEndValues
+                  endLabel="name"
+                  legendPosition="none"
+                  [loading]="loading()"
+                  [showTable]="showTable()"
+                  label="Tendencia del promedio por cohorte"
+                  (pointClick)="onPointClick($event)"
+                />
+              </div>
+            </section>
           </div>
         }
         @case ('listas') {
@@ -1019,6 +1174,37 @@
                 />
               </div>
             </section>
+            <section class="card">
+              <h2>Embudo y medidor imprimibles (R5)</h2>
+              <p class="hint">
+                Con <code>printable</code> el número, el rótulo del tramo, la leyenda y la meta del
+                medidor se dibujan como <code>&lt;text&gt;</code> dentro del
+                <code>&lt;svg&gt;</code>
+                (con halo), y las etiquetas del embudo llevan el mismo halo: un SVG serializado para
+                PDF se explica solo. Las copias HTML quedan ocultas sin mover el diseño.
+              </p>
+              <div class="gauge-pair">
+                <kc-gauge-chart
+                  printable
+                  [value]="empty() ? null : 72.5"
+                  [bands]="gaugeBands"
+                  [target]="gaugeTarget"
+                  caption="aprobación del semestre"
+                  label="Aprobación imprimible"
+                  [loading]="loading()"
+                  [showTable]="showTable()"
+                  (gaugeClick)="onGaugeClick($event)"
+                />
+                <kc-funnel-chart
+                  printable
+                  [steps]="empty() ? noSteps : academicSteps"
+                  [loading]="loading()"
+                  [showTable]="showTable()"
+                  label="Estudiantes por etapa"
+                  (stepClick)="onFunnelClick($event)"
+                />
+              </div>
+            </section>
           </div>
         }
         @case ('procesos') {
@@ -1110,6 +1296,26 @@
                 (pointClick)="onScatterClick($event)"
               />
             </section>
+            <section class="card">
+              <h2>Dispersión ajustada al rango (R9)</h2>
+              <p class="hint">
+                Índices académicos entre 10 y 20: con <code>[includeZero]="false"</code> el eje
+                parte del dato más bajo (con un paso de margen) y la nube llena el gráfico, sin
+                calcular <code>yDomain</code> a mano. <code>includeZero</code> a secas fuerza el
+                cero; omitido, el dominio «bonito» de siempre.
+              </p>
+              <kc-scatter-chart
+                [series]="empty() ? [] : indexByStudent"
+                [includeZero]="false"
+                [height]="260"
+                [showTable]="showTable()"
+                [loading]="loading()"
+                xHeader="Semana"
+                valueHeader="Índice"
+                label="Índice académico por estudiante"
+                (pointClick)="onScatterClick($event)"
+              />
+            </section>
           </div>
         }
         @case ('matriz') {
@@ -1185,6 +1391,29 @@
                 [loading]="loading()"
                 rowHeader="Oficina"
                 label="Actas devueltas por oficina"
+                (cellClick)="onHeatmapClick($event)"
+              />
+            </section>
+            <section class="card card--wide">
+              <h2>Horario por bloques con grupos de hora (R8)</h2>
+              <p class="hint">
+                Catorce bloques «HH:mm–HH:mm», varios con la misma hora de inicio:
+                <code>columnGroups</code> dibuja una banda superior con la hora que agrupa sus
+                columnas (fija al desplazar, como las etiquetas) y una línea fina entre grupos,
+                igual que <code>rowGroups</code> con las filas.
+              </p>
+              <kc-heatmap
+                [rows]="empty() ? [] : timetable.rows"
+                [columns]="timetable.columns"
+                [data]="empty() ? [] : timetable.data"
+                [columnGroups]="timetable.columnGroups"
+                scale="sequential"
+                cellLabel
+                rowTotals
+                [showTable]="showTable()"
+                [loading]="loading()"
+                rowHeader="Día"
+                label="Clases por bloque y día"
                 (cellClick)="onHeatmapClick($event)"
               />
             </section>

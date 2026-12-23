@@ -1345,3 +1345,109 @@ export const NINETY_DAYS_LINE = {
   ],
   target: 4,
 };
+
+// --- Academic extensions (v0.27, SCA R1–R11) -----------------------------------------------------
+
+/** Enrolment per career (R1): two names that share the first 20 characters. */
+export const CAREERS_ENROLMENT: BarSample = {
+  categories: [
+    'Ingeniería de Sistemas (Diurno)',
+    'Ingeniería de Sistemas (Nocturno)',
+    'Ingeniería Civil',
+    'Ingeniería Eléctrica',
+    'Contaduría Pública',
+    'Administración de Desastres',
+  ],
+  series: [{ name: 'Inscritos', data: [320, 210, 150, 98, 176, 64] }],
+};
+
+/** Cohorts (R2): short labels that fit upright at any usual width. */
+export const COHORT_AVERAGES: BarSample = (() => {
+  const categories = Array.from({ length: 17 }, (_, i) => `'${String(10 + i).padStart(2, '0')}`);
+  return {
+    categories,
+    series: [
+      {
+        name: 'Promedio',
+        data: categories.map((_, i) => Math.round((12 + ((i * 7) % 5) * 0.6) * 100) / 100),
+      },
+    ],
+  };
+})();
+
+/** Approval per period with the current period still open (R6): the bars and the % line share the cut. */
+export const APPROVAL_BY_PERIOD = {
+  categories: ['1-2023', '2-2023', '1-2024', '2-2024', '1-2025', '2-2025', '1-2026'],
+  bars: [
+    { name: 'Aprobados', data: [412, 438, 455, 470, 466, 490, 180] },
+    { name: 'Reprobados', data: [168, 154, 160, 142, 150, 138, 92] },
+  ] as ChartSeries[],
+  rate: [{ name: 'Aprobación', data: [0.71, 0.74, 0.74, 0.77, 0.76, 0.78, 0.66] }] as ChartSeries[],
+  partialFrom: 6,
+};
+
+/** Average per cohort (R7): eight series whose end labels land where the reference text used to sit. */
+export const COHORT_TREND: BarSample = (() => {
+  const categories = ['1-2024', '2-2024', '1-2025', '2-2025', '1-2026', '2-2026'];
+  const lasts = [15.2, 14.1, 13.3, 12.4, 11.6, 10.9, 10.3, 9.8];
+  return {
+    categories,
+    series: lasts.map((last, i) => ({
+      name: `Cohorte ${2017 + i}`,
+      data: [
+        14.5 - i * 0.3,
+        14.2 - i * 0.3,
+        13.9 - i * 0.35,
+        13.4 - i * 0.4,
+        12.9 - i * 0.45,
+        last,
+      ].map((v) => Math.round(v * 100) / 100),
+    })),
+  };
+})();
+
+export const MINIMUM_GRADE: ReferenceLine[] = [{ value: 10, label: 'Mínimo aprobatorio' }];
+
+/**
+ * Class blocks per weekday (R8): 14 «HH:mm–HH:mm» blocks, several sharing a start hour, grouped
+ * by that hour with `columnGroups`.
+ */
+export const TIMETABLE_BLOCKS: HeatmapSample & {
+  columnGroups: { label: string; columns: number }[];
+} = (() => {
+  const starts = ['07:00', '07:45', '08:30', '09:15', '10:00', '10:45'];
+  const spans = [
+    ['07:45', '08:30', '09:15'],
+    ['08:30', '09:15'],
+    ['09:15', '10:00', '10:45'],
+    ['10:00', '10:45'],
+    ['10:45', '11:30'],
+    ['11:30', '12:15'],
+  ];
+  const columns: string[] = [];
+  const columnGroups = starts.map((start, i) => {
+    for (const end of spans[i]) columns.push(`${start}–${end}`);
+    return { label: start, columns: spans[i].length };
+  });
+  const rows = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const data = rows.map((_, d) =>
+    columns.map((_, c) => {
+      if (d === 5 && c > 6) return 0;
+      const v = (d * 5 + c * 3) % 7;
+      return v < 2 ? 0 : v;
+    }),
+  );
+  return { rows, columns, data, columnGroups };
+})();
+
+/** Academic index per student (R9): 160 points between 10 and 20, never under 10. */
+export const INDEX_BY_STUDENT: ScatterSeries[] = [
+  {
+    name: 'Índice académico',
+    points: Array.from({ length: 160 }, (_, i) => ({
+      x: 1 + ((i * 13) % 48),
+      y: Math.round((10 + ((i * 0.618) % 1) * 9.5) * 100) / 100,
+      id: `e-${i + 1}`,
+    })),
+  },
+];

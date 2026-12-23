@@ -43,6 +43,17 @@
           />
           Mediana por serie (showMedian)</label
         >
+        <label class="field">
+          Cero en los ejes (includeZero)
+          <select
+            [value]="includeZero() === undefined ? 'auto' : String(includeZero())"
+            (change)="includeZero.set(includeZeroOf(text($event)))"
+          >
+            <option value="auto">Automático</option>
+            <option value="true">Forzar el cero</option>
+            <option value="false">Ajustar al rango</option>
+          </select>
+        </label>
         <label class="check"
           ><input
             type="checkbox"
@@ -143,6 +154,7 @@
         [yScale]="yScale()"
         [yTicks]="yTicks()"
         [showMedian]="showMedian()"
+        [includeZero]="includeZero()"
         [showSizeLegend]="showSizeLegend()"
         [showLegend]="legendValue()"
         [legendPosition]="legendPosition()"

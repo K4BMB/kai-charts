@@ -99,6 +99,14 @@ export class KcScatterChart {
   readonly yTicks = input<readonly number[] | undefined>(undefined);
   readonly xDomain = input<readonly [number, number] | undefined>(undefined);
   readonly yDomain = input<readonly [number, number] | undefined>(undefined);
+  /**
+   * Linear axes (R9): `true` forces zero into both domains, `false` fits the data range with one
+   * tick of padding (a 10–20 cloud fills the plot). Omitted = the nice domain of the data as
+   * before. `xDomain` / `yDomain` still win; log axes ignore it.
+   */
+  readonly includeZero = input<boolean | undefined, unknown>(undefined, {
+    transform: (v) => (v === undefined || v === null ? undefined : booleanAttribute(v)),
+  });
   readonly xFormat = input<ValueFormat | undefined>(undefined);
   readonly yFormat = input<ValueFormat | undefined>(undefined);
   /** Format of `size` in the tooltip (default: `yFormat`). */
@@ -173,6 +181,7 @@ export class KcScatterChart {
       yTicks: this.yTicks(),
       xDomain: this.xDomain(),
       yDomain: this.yDomain(),
+      includeZero: this.includeZero(),
       xFormat: this.xFormatter(),
       yFormat: this.yFormatter(),
       sizeFormat: this.sizeFormatter(),

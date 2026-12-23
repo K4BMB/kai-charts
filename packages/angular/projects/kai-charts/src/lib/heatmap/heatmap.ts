@@ -17,6 +17,7 @@ import {
   HeatmapCategory,
   HeatmapCellView,
   HeatmapLayout,
+  HeatmapColumnGroup,
   HeatmapRowGroup,
   HeatmapRowSort,
   HeatmapScale,
@@ -97,6 +98,11 @@ export class KcHeatmap {
   readonly rowTotals = input(false, { transform: booleanAttribute });
   readonly columnTotals = input(false, { transform: booleanAttribute });
   readonly rowGroups = input<readonly HeatmapRowGroup[] | undefined>(undefined);
+  /**
+   * Column groups (R8), mirroring `rowGroups`: a top header band with one label per `columns`
+   * consecutive columns (`07:00` over its blocks); boundaries get `.kc-heatmap__col-divider`.
+   */
+  readonly columnGroups = input<readonly HeatmapColumnGroup[] | undefined>(undefined);
   /** Tooltip text per cell. */
   readonly details = input<readonly (readonly (string | null)[])[] | undefined>(undefined);
   readonly today = input<number | null | undefined, unknown>(undefined, {
@@ -171,6 +177,8 @@ export class KcHeatmap {
       rowTotals: this.rowTotals(),
       columnTotals: this.columnTotals(),
       rowGroups: this.rowGroups(),
+      columnGroups: this.columnGroups(),
+      cellSize: this.cellSize(),
       details: this.details(),
       today: this.today(),
       partialFrom: this.partialFrom(),
@@ -189,6 +197,17 @@ export class KcHeatmap {
 
   /** Column span of a group header: label column + columns + the totals column. */
   protected readonly span = computed(() => 1 + this.columns().length + (this.rowTotals() ? 1 : 0));
+  /** First column of a column group other than the first (R8): the cell draws the divider. */
+  protected groupStart(c: number): boolean {
+    return this.layout().columns[c]?.groupStart === true;
+  }
+  /** Columns past the last column group (R8): an empty header cell keeps the band aligned. */
+  protected readonly ungroupedColumns = computed(() => {
+    const l = this.layout();
+    const groups = l.columnGroups;
+    if (!groups) return 0;
+    return l.columns.length - (groups[groups.length - 1].to + 1);
+  });
 
   /** Mirror table: one row per row label, one column per column, cells with the category name. */
   protected readonly tableCategories = computed(() => this.layout().rows.map((r) => r.label));

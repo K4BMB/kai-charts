@@ -177,6 +177,32 @@
           />
           Eje de categorías</label
         >
+        @if (orientation() === 'horizontal') {
+          <label class="field">
+            Líneas de etiqueta (categoryLabelLines)
+            <select
+              [value]="categoryLabelLines() ?? 'auto'"
+              (change)="categoryLabelLines.set(labelLinesOf(text($event)))"
+            >
+              <option value="auto">Automático</option>
+              <option value="1">1 línea</option>
+              <option value="2">2 líneas</option>
+            </select>
+          </label>
+        } @else {
+          <label class="field">
+            Giro de etiquetas (labelRotation)
+            <select
+              [value]="String(labelRotation())"
+              (change)="labelRotation.set(rotationOf(text($event)))"
+            >
+              <option value="auto">Automático</option>
+              <option value="0">Nunca (0°)</option>
+              <option value="35">35°</option>
+              <option value="45">45°</option>
+            </select>
+          </label>
+        }
         <label class="check"
           ><input type="checkbox" [checked]="showTable()" (change)="showTable.set(!showTable())" />
           Tabla espejo</label
@@ -249,6 +275,8 @@
         [showGrid]="showGrid()"
         [showValueAxis]="showValueAxis()"
         [showCategoryAxis]="showCategoryAxis()"
+        [labelRotation]="labelRotation()"
+        [categoryLabelLines]="categoryLabelLines()"
         [barWidth]="barWidth()"
         [colorBySign]="colorBySign()"
         [referenceLines]="referenceLines()"

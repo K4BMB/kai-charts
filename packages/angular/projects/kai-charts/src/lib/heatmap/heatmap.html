@@ -13,12 +13,36 @@
     <div data-kc-part="scroll" class="kc-heatmap__scroll">
       <table class="kc-heatmap__table" role="grid" [attr.aria-label]="label() || null">
         <thead>
+          @if (l.columnGroups; as groups) {
+            <tr>
+              <th class="kc-heatmap__row-label" scope="col"></th>
+              @for (group of groups; track group.key) {
+                <th
+                  data-kc-part="column-group"
+                  class="kc-heatmap__col-group"
+                  [class.kc-heatmap__col-divider]="!$first"
+                  scope="colgroup"
+                  [attr.colspan]="group.columns"
+                  [attr.title]="group.label"
+                >
+                  {{ group.label }}
+                </th>
+              }
+              @if (ungroupedColumns() > 0) {
+                <th scope="col" [attr.colspan]="ungroupedColumns()"></th>
+              }
+              @if (rowTotals()) {
+                <th scope="col"></th>
+              }
+            </tr>
+          }
           <tr>
             <th class="kc-heatmap__row-label" scope="col"></th>
             @for (col of l.columns; track col.key) {
               <th
                 data-kc-part="column-header"
                 class="kc-heatmap__col-label"
+                [class.kc-heatmap__col-divider]="col.groupStart"
                 [class.kc-heatmap__col-label--today]="col.today"
                 scope="col"
                 [attr.aria-label]="
@@ -58,7 +82,13 @@
             <tr>
               <th class="kc-heatmap__row-label" scope="row"></th>
               @for (col of l.columns; track col.key) {
-                <td data-kc-part="column-total" class="kc-heatmap__col-total">{{ col.total }}</td>
+                <td
+                  data-kc-part="column-total"
+                  class="kc-heatmap__col-total"
+                  [class.kc-heatmap__col-divider]="col.groupStart"
+                >
+                  {{ col.total }}
+                </td>
               }
               @if (rowTotals()) {
                 <td></td>
@@ -150,6 +180,7 @@
           [class.kc-heatmap__cell--today]="cell.today"
           [class.kc-heatmap__cell--light]="light(cell)"
           [class.kc-heatmap__cell--active]="isActive(r, c)"
+          [class.kc-heatmap__col-divider]="groupStart(c)"
           [style.background]="cell.fill"
           [attr.tabindex]="isActive(r, c) ? 0 : -1"
           [attr.data-r]="r"

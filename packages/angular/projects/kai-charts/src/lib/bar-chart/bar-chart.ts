@@ -25,6 +25,7 @@ import {
   BarShape,
   ChartPointEvent,
   ChartSeries,
+  LabelRotation,
   Orientation,
   TooltipState,
   ValueFormat,
@@ -60,7 +61,7 @@ import { KcChartTable } from '../core/chart-table';
 import { KC_CONFIG } from '../core/config';
 import { KcLegend } from '../core/legend';
 import { observeFontSizes } from '../core/fonts';
-import { optionalNumber } from '../core/inputs';
+import { labelRotationAttr, optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
 import { KcAnnotationList, KcAnnotations, annotationTooltip } from '../core/annotations';
 import { ItemClickEvent } from '../core/events';
@@ -165,6 +166,19 @@ export class KcBarChart {
   });
   /** Hide the category labels. */
   readonly showCategoryAxis = input(true, { transform: booleanAttribute });
+  /**
+   * Bottom labels of a vertical chart (R2): `auto` rotates when they do not fit; `0` never
+   * rotates (two lines when possible, else one of every N); `35` / `45` = that angle when needed.
+   */
+  readonly labelRotation = input<LabelRotation, unknown>('auto', { transform: labelRotationAttr });
+  /** Horizontal charts (R1): width of the label column in px, or `'auto'` (the 0.26 rule). */
+  readonly categoryLabelWidth = input<number | 'auto' | undefined, unknown>(undefined, {
+    transform: (v) => (v === 'auto' ? 'auto' : optionalNumber(v)),
+  });
+  /** Horizontal charts (R1): `1` = one line cut at a word; `2` = two lines when the band allows. */
+  readonly categoryLabelLines = input<1 | 2 | undefined, unknown>(undefined, {
+    transform: (v) => (v === 2 || v === '2' ? 2 : v === 1 || v === '1' ? 1 : undefined),
+  });
   /** Share of each category band occupied by bars, 0.1–1. Thin bars: `0.25`. */
   readonly barWidth = input(0.7, { transform: numberAttribute });
   /** Empty share of each category band, 0–0.9; overrides `barWidth`. */
@@ -439,6 +453,9 @@ export class KcBarChart {
       gradient: this.gradient(),
       showValueAxis: this.showValueAxis(),
       showCategoryAxis: this.showCategoryAxis(),
+      labelRotation: this.labelRotation(),
+      categoryLabelWidth: this.categoryLabelWidth(),
+      categoryLabelLines: this.categoryLabelLines(),
       categories: this.categories(),
       series: this.visibleSeries(),
       format: this.formatter(),

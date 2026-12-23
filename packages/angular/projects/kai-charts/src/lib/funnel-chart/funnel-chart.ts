@@ -94,6 +94,11 @@ export class KcFunnelChart {
   readonly missingText = input(inject(KC_CONFIG).texts.missingText);
   /** Render the steps as an accessible, printable table below the chart. */
   readonly showTable = input(false, { transform: booleanAttribute });
+  /**
+   * Print-safe (R5): the step labels get `.kc-funnel__label--svg` (a halo of the surface color,
+   * `paint-order: stroke`) so a serialized `<svg>` keeps them legible over the bars.
+   */
+  readonly printable = input(false, { transform: booleanAttribute });
   readonly loading = input(false, { transform: booleanAttribute });
   /** Tooltip look: `dark` (default) or `light`; defaults to the theme's `tooltipTheme`. */
   readonly tooltipTheme = input<TooltipTheme>(inject(KC_CONFIG).theme.tooltipTheme ?? 'dark');

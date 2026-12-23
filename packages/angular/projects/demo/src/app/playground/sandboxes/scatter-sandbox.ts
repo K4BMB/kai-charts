@@ -88,6 +88,12 @@ export class ScatterSandbox {
   protected readonly yScale = signal<ScatterScale>('log');
   protected readonly decadeTicks = signal(true);
   protected readonly showMedian = signal(true);
+  /** `includeZero` (R9): `undefined` = the nice domain of the data, `true` forces zero, `false` fits. */
+  protected readonly includeZero = signal<boolean | undefined>(undefined);
+  protected readonly String = String;
+  protected includeZeroOf(value: string): boolean | undefined {
+    return value === 'true' ? true : value === 'false' ? false : undefined;
+  }
   protected readonly showSizeLegend = signal(true);
   protected readonly legend = signal<LegendMode>('auto');
   protected readonly legendPosition = signal<LegendPosition>('bottom');
@@ -169,6 +175,7 @@ export class ScatterSandbox {
     const ticks = this.yTicks();
     if (ticks) attrs.push(bind('yTicks', tsLiteral(ticks)));
     if (this.showMedian()) attrs.push('showMedian');
+    if (this.includeZero() !== undefined) attrs.push(bind('includeZero', this.includeZero()!));
     if (this.showSizeLegend()) attrs.push('showSizeLegend');
     if (this.legend() !== 'auto') attrs.push(bind('showLegend', this.legend()));
     if (this.legendPosition() !== 'bottom') {

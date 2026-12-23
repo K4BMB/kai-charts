@@ -329,3 +329,49 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* R4·R10·R11: three plain KPI cards, each inside a frame of the app (the card is the app's). */
+.academic-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.app-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.app-card a {
+  color: var(--accent, #2563eb);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.app-card a:hover {
+  text-decoration: underline;
+}
+
+/* R6·R7: bars over a line that shares the cut, next to the cohort trend. */
+.paired-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.paired-charts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 900px) {
+  .academic-kpis,
+  .paired-charts {
+    grid-template-columns: 1fr;
+  }
+}

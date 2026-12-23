@@ -20,6 +20,7 @@ import {
   LegendMarker,
   LegendPosition,
   ReferenceBand,
+  LabelRotation,
   ReferenceLine,
   bandTooltipRow,
   ChartPointEvent,
@@ -65,7 +66,7 @@ import { KcChartTable } from '../core/chart-table';
 import { KC_CONFIG } from '../core/config';
 import { KcLegend } from '../core/legend';
 import { observeFontSizes } from '../core/fonts';
-import { optionalNumber } from '../core/inputs';
+import { labelRotationAttr, optionalNumber } from '../core/inputs';
 import { observeWidth } from '../core/resize';
 import { KcAnnotationList, KcAnnotations, annotationTooltip } from '../core/annotations';
 import { ItemClickEvent } from '../core/events';
@@ -83,6 +84,9 @@ import { KcEmptyTpl, KcTooltipTpl, KcLegendItemTpl } from '../core/templates';
  * <kc-line-chart [categories]="months" [series]="series" area showEndValues label="Jornadas" />
  * ```
  */
+/** Counter for the ids of the hatch patterns (one per chart instance). */
+let nextPatternId = 0;
+
 @Component({
   selector: 'kc-line-chart',
   hostDirectives: [KcThemed],
@@ -99,6 +103,16 @@ import { KcEmptyTpl, KcTooltipTpl, KcLegendItemTpl } from '../core/templates';
   styles: `
     @import 'kai-charts-core/styles/line-chart.css';
     @import 'kai-charts-core/styles/scroll.css';
+
+    /* Partial band (R6): the hatch behind the partial categories, with or without the category axis. */
+    .kc-line-chart .kc-partial-band {
+      pointer-events: none;
+    }
+
+    .kc-line-chart .kc-partial-band__stripe {
+      fill: var(--kc-partial-band, var(--kc-muted, currentColor));
+      fill-opacity: 0.12;
+    }
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -213,12 +227,25 @@ export class KcLineChart {
   readonly partialFrom = input<number | null>(null);
   /** Text of the partial categories (legend, tooltip, table). */
   readonly partialLabel = input(inject(KC_CONFIG).texts.partialLabel);
+  /** `false` hides the «En curso» legend entry (R6): a chart paired with bars that already show it. */
+  readonly partialLegend = input(true, { transform: booleanAttribute });
+  /** Bottom labels (R2): `auto` rotates when they do not fit, `0` never, `35` / `45` = that angle. */
+  readonly labelRotation = input<LabelRotation, unknown>('auto', { transform: labelRotationAttr });
+  /**
+   * Default anchor of the reference-line labels (R7): `end` (right edge) or `start` (left edge);
+   * `referenceLines[i].labelAnchor` wins. With `showEndValues`, an `end` label that would overlap
+   * an end label moves to `start` by itself.
+   */
+  readonly referenceLabelAnchor = input<'start' | 'end'>('end');
   /** Series that acts as «expected» and its tolerance: a translucent band around it. */
   readonly reference = input<ReferenceBand | null>(null);
   /** Fill and enlarge the points of other series that fall outside the band. */
   readonly highlightOutside = input(false, { transform: booleanAttribute });
   /** N consecutive points outside the band are joined by an alert segment. */
   readonly consecutiveAlert = input<number | null>(null);
+
+  /** Unique id of the hatch pattern of the partial band (R6). */
+  protected readonly patternId = `kc-line-partial-${++nextPatternId}`;
 
   /** Emitted on click, Enter or Space over a point. */
   readonly pointClick = output<ChartPointEvent>();
@@ -336,9 +363,11 @@ export class KcLineChart {
   protected readonly hasForecast = computed(() =>
     hasForecast(this.series(), this.categories().length),
   );
+  /** The partial legend entry: there are partial categories and `partialLegend` is on. */
+  private readonly partialInLegend = computed(() => this.hasPartial() && this.partialLegend());
   protected readonly legendItems = computed(() => [
     ...toLegendItems(this.series(), this.hiddenSeries()),
-    ...(this.hasPartial() ? [partialLegendItem(this.partialLabel(), 'dashed-hollow')] : []),
+    ...(this.partialInLegend() ? [partialLegendItem(this.partialLabel(), 'dashed-hollow')] : []),
     ...(this.hasForecast() ? [forecastLegendItem(this.config.texts.projectionLabel)] : []),
   ]);
   protected readonly legendVisible = computed(
@@ -346,7 +375,7 @@ export class KcLineChart {
       this.legendPosition() !== 'none' &&
       isLegendVisible(
         this.showLegend(),
-        this.series().length + (this.hasPartial() ? 1 : 0) + (this.hasForecast() ? 1 : 0),
+        this.series().length + (this.partialInLegend() ? 1 : 0) + (this.hasForecast() ? 1 : 0),
       ),
   );
   /** Mirror table categories: partial ones carry their label. */
@@ -374,6 +403,8 @@ export class KcLineChart {
       endLabel: this.endLabel(),
       pointRadius: this.pointRadius(),
       referenceLines: this.referenceLines(),
+      referenceLabelAnchor: this.referenceLabelAnchor(),
+      labelRotation: this.labelRotation(),
       reference: this.reference(),
       consecutiveAlert: this.consecutiveAlert(),
       partialFrom: this.partialFrom(),

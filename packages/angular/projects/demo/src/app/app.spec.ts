@@ -113,9 +113,9 @@ describe('Showcase', () => {
     const { everyPage } = await openShowcase();
     const compiled = await everyPage();
     expect(cardTitles(compiled)).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
-    expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(23);
-    expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(21);
-    expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(13);
+    expect(compiled.querySelectorAll('kc-kpi-card')).toHaveLength(26);
+    expect(compiled.querySelectorAll('kc-kpi-card .kc-kpi__icon svg')).toHaveLength(24);
+    expect(compiled.querySelectorAll('kc-kpi-card .kc-trend')).toHaveLength(14);
     expect(compiled.querySelectorAll('kc-kpi-card.kc-kpi--compact.kc-kpi--truncate')).toHaveLength(
       3,
     );
@@ -128,29 +128,33 @@ describe('Showcase', () => {
     expect(arrivalMap.querySelectorAll('.kc-map__capital')).toHaveLength(24);
     expect(arrivalMap.querySelectorAll('.kc-map__marker')).toHaveLength(0);
     expect(compiled.querySelector('.kc-map__region--highlighted')).toBeNull();
-    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(21);
+    expect(compiled.querySelectorAll('kc-bar-chart')).toHaveLength(24);
     // «Tu estilo»: one gradient for the 28 px columns, one gradient list.
     expect(compiled.querySelectorAll('linearGradient.kc-bar-gradient')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list.kc-ranking--gradient')).toHaveLength(2);
     // «Hoy, al corte»: only the bar of 14 dic is hatched, its line stretch dashed and hollow.
-    expect(compiled.querySelectorAll('path.kc-bar--partial')).toHaveLength(2);
-    expect(compiled.querySelectorAll('path.kc-bar__hatch')).toHaveLength(2);
-    expect(compiled.querySelectorAll('path.kc-line--partial')).toHaveLength(1);
-    expect(compiled.querySelectorAll('circle.kc-point--partial')).toHaveLength(1);
+    // + the stacked pair of «Corte sin eje» (R6): two hatched bars, one dashed stretch and point.
+    expect(compiled.querySelectorAll('path.kc-bar--partial')).toHaveLength(4);
+    expect(compiled.querySelectorAll('path.kc-bar__hatch')).toHaveLength(4);
+    expect(compiled.querySelectorAll('path.kc-line--partial')).toHaveLength(2);
+    expect(compiled.querySelectorAll('circle.kc-point--partial')).toHaveLength(2);
+    // «Hoy, al corte» and the rate line both carry the hatched band behind the partial category.
+    expect(compiled.querySelectorAll('kc-line-chart rect.kc-partial-band')).toHaveLength(2);
     // Goals: 3 ranking marks, 3 progress marks and 2 projected stretches (C has none).
     expect(compiled.querySelectorAll('.kc-ranking__target')).toHaveLength(3);
     expect(compiled.querySelectorAll('.kc-progress__target')).toHaveLength(3);
     expect(compiled.querySelectorAll('.kc-progress__projected')).toHaveLength(2);
-    expect(compiled.querySelectorAll('kc-funnel-chart rect.kc-funnel__bar')).toHaveLength(7);
+    expect(compiled.querySelectorAll('kc-funnel-chart rect.kc-funnel__bar')).toHaveLength(11);
     expect(compiled.querySelectorAll('.phone-frame kc-bar-chart')).toHaveLength(2);
     expect(compiled.querySelectorAll('.kc-legend--top.kc-legend--marker-circle')).toHaveLength(3);
     expect(compiled.querySelectorAll('.phone-frame kc-line-chart')).toHaveLength(1);
     expect(compiled.querySelectorAll('path.kc-bar').length).toBeGreaterThan(50);
-    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(14);
+    expect(compiled.querySelectorAll('kc-line-chart')).toHaveLength(16);
     // 2 lines in «Ciudadanos atendidos», 1 in the goal card, 1 in the 90 days, 2 in the GPS card,
-    // 3 in the end-labels card, 1 + its dashed stretch in «Hoy, al corte»
-    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(29);
-    expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(4);
+    // 3 in the end-labels card, 1 + its dashed stretch in «Hoy, al corte», + 0.27: the rate line
+    // with its dashed stretch and the eight cohorts of «Corte sin eje y meta a la izquierda».
+    expect(compiled.querySelectorAll('kc-line-chart path.kc-line')).toHaveLength(39);
+    expect(compiled.querySelectorAll('.kc-reference')).toHaveLength(5);
     expect(compiled.querySelectorAll('kc-line-chart .kc-line__band')).toHaveLength(1);
     expect(
       compiled.querySelectorAll('kc-line-chart .kc-point--outside').length,
@@ -166,7 +170,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-ring-chart.kc-ring--legend-right')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ring-chart circle.kc-ring__arc')).toHaveLength(21);
     // «Medidor» block (0.17): three gauges, the first one in the «Aceptable» band.
-    expect(compiled.querySelectorAll('kc-gauge-chart [role="meter"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-gauge-chart [role="meter"]')).toHaveLength(4);
     expect(
       compiled.querySelector('kc-gauge-chart [data-kc-part="band-label"]')?.textContent?.trim(),
     ).toBe('Aceptable');
@@ -256,7 +260,7 @@ describe('Showcase', () => {
     // detail, two groups, today and partial on the last day; the hours card scrolls inside the
     // phone frame; the returns card hatches its two low-count cells.
     const heatmaps = compiled.querySelectorAll('kc-heatmap');
-    expect(heatmaps).toHaveLength(3);
+    expect(heatmaps).toHaveLength(4);
     const balance = heatmaps[0];
     expect(balance.querySelectorAll('.kc-heatmap__cell')).toHaveLength(48);
     const alerts = Array.from(balance.querySelectorAll('.kc-heatmap__cell')).filter(
@@ -384,13 +388,13 @@ describe('Showcase', () => {
     let compiled = await everyPage();
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(7);
-    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(14);
+    expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(16);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(7);
-    expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-gauge-chart.kc-gauge--no-data')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(4);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -401,19 +405,19 @@ describe('Showcase', () => {
     loading.click();
     await harness.fixture.whenStable();
     compiled = await everyPage();
-    expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(23);
+    expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(26);
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(3);
-    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(14);
+    expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(16);
     expect(compiled.querySelectorAll('kc-ring-chart [aria-busy="true"]')).toHaveLength(7);
-    expect(compiled.querySelectorAll('kc-gauge-chart [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-gauge-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-ranking-table [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar [aria-busy="true"]')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(4);
   });
 
   it('reports cellClick of the balance matrix in the footer', async () => {
@@ -478,7 +482,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the sixty-four cards over the pages without dropping or repeating one', async () => {
+  it('spreads the seventy-one cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -488,8 +492,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(64);
-    expect(new Set(seen).size).toBe(64);
+    expect(seen).toHaveLength(71);
+    expect(new Set(seen).size).toBe(71);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);
@@ -514,7 +518,7 @@ describe('Vitrina pages', () => {
     expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
     expect(text(pager().querySelector('.pager__position'))).toBe('1 de 12');
     expect(pager().querySelector('.pager__prev')).toBeNull();
-    expect(text(compiled.querySelector('nav.pages [aria-current="page"]'))).toBe('Indicadores 4');
+    expect(text(compiled.querySelector('nav.pages [aria-current="page"]'))).toBe('Indicadores 5');
 
     await go('/vitrina/mapas');
     expect(text(pager().querySelector('.pager__position'))).toBe('2 de 12');

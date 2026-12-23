@@ -19,6 +19,7 @@ import {
   KcFunnelChart,
   KcBarChart,
   KcDataTable,
+  KcFooter,
   KcIcon,
   KcKpiCard,
   KcLineChart,
@@ -142,6 +143,13 @@ import {
   WEEKDAY_PROCEDURES,
   kmByPeriod,
   STACKED_KPIS,
+  APPROVAL_BY_PERIOD,
+  CAREERS_ENROLMENT,
+  COHORT_AVERAGES,
+  COHORT_TREND,
+  INDEX_BY_STUDENT,
+  MINIMUM_GRADE,
+  TIMETABLE_BLOCKS,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
@@ -178,6 +186,7 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
     KcDataTable,
     KcKpiCard,
     KcIcon,
+    KcFooter,
     KcLineChart,
     KcMonthCalendar,
     KcPeriodPicker,
@@ -357,6 +366,25 @@ export class Showcase {
   protected readonly heatmapReturns = HEATMAP_RETURNS;
   /** Percentage points of the returns matrix (`12%`), not a proportion. */
   protected readonly percentPoints = (value: number) => `${PERCENT_POINTS.format(value)}%`;
+  // 0.27: academic extensions (SCA R1–R11)
+  protected readonly careers = CAREERS_ENROLMENT;
+  protected readonly cohortAverages = COHORT_AVERAGES;
+  protected readonly approval = APPROVAL_BY_PERIOD;
+  protected readonly cohortTrend = COHORT_TREND;
+  protected readonly minimumGrade = MINIMUM_GRADE;
+  protected readonly timetable = TIMETABLE_BLOCKS;
+  protected readonly indexByStudent = INDEX_BY_STUDENT;
+  protected readonly twoDecimals: Intl.NumberFormatOptions = {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  };
+  /** Funnel of the printable card (R5): students per stage of the semester. */
+  protected readonly academicSteps: FunnelStep[] = [
+    { label: 'Inscritos', value: 1964 },
+    { label: 'Cursando', value: 1710 },
+    { label: 'Evaluados', value: 1522 },
+    { label: 'Aprobados', value: 1188 },
+  ];
 
   /** Map data: starts EMPTY (all grey) and grows while the arrival simulation runs. */
   protected readonly mapData = signal<MapDatum[]>([]);

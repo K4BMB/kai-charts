@@ -38,6 +38,19 @@ import { KcThemed } from '../core/themed';
 export class KcIcon {}
 
 /**
+ * Marks the element projected as the footer of a `kc-kpi-card` (R11): plain content (a link,
+ * a note) rendered under the spark/target row. The card never navigates by itself.
+ *
+ * ```html
+ * <kc-kpi-card label="Sin foto" [value]="12">
+ *   <a kcFooter routerLink="/estudiantes">Ver detalle</a>
+ * </kc-kpi-card>
+ * ```
+ */
+@Directive({ selector: '[kcFooter]' })
+export class KcFooter {}
+
+/**
  * KPI card: label, headline value, optional trend chip and secondary text, with an optional
  * projected icon inside an accent-tinted circle. Numbers are formatted with the chart locale;
  * strings render as-is. All derived state (trend direction/tone/text) comes from
@@ -63,6 +76,7 @@ let gradientCounter = 0;
     class: 'kc-chart kc-kpi',
     '[class.kc-kpi--loading]': 'loading()',
     '[class.kc-kpi--card]': "variant() === 'card'",
+    '[class.kc-kpi--plain]': "variant() === 'plain'",
     '[class.kc-kpi--compact]': "variant() === 'compact'",
     '[class.kc-kpi--truncate]': 'truncated()',
     '[class.kc-kpi--stacked]': "layout() === 'stacked'",
@@ -87,6 +101,7 @@ export class KcKpiCard {
   /** Unique id of the spark area gradient (`kc-grad-N`), one per card (C19.1). */
   protected readonly gradientId = `kc-grad-${++gradientCounter}`;
   private readonly icon = contentChild(KcIcon);
+  private readonly footer = contentChild(KcFooter);
 
   /** Title of the indicator. */
   readonly label = input.required<string>();
@@ -115,6 +130,12 @@ export class KcKpiCard {
   );
   /** Shows the skeleton instead of the texts. */
   readonly loading = input(false, { transform: booleanAttribute });
+  /**
+   * Empty state (R10): keeps the icon, the label, the `reserveSlots` layout and the `aria-label`
+   * and prints this text where the value goes; spark, target and trend are not drawn.
+   * `loading` wins over it.
+   */
+  readonly emptyText = input<string | undefined>(undefined);
   /** Mini trend under the number: the last N values, `null` = gap (C6). */
   readonly spark = input<readonly ChartValue[] | undefined>(undefined);
   /** The last spark value is partial: hollow dot. */
@@ -195,6 +216,11 @@ export class KcKpiCard {
   }
 
   protected readonly hasIcon = computed(() => this.icon() !== undefined);
+  protected readonly hasFooter = computed(() => this.footer() !== undefined);
+  /** The footer line is drawn with projected content or when `reserveSlots` keeps its room. */
+  protected readonly showFooter = computed(() => this.hasFooter() || this.reserveSlots());
+  /** `emptyText` set (and not loading): the sentence replaces the value, spark, target and trend. */
+  protected readonly isEmpty = computed(() => !this.loading() && !!this.emptyText());
 
   private readonly resolvedLocale = computed(() => this.locale() ?? this.config.locale);
   private readonly formatter = computed(() =>

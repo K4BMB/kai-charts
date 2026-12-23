@@ -4,6 +4,7 @@ import {
   ChartPointEvent,
   ChartSeries,
   KcBarChart,
+  LabelRotation,
   Orientation,
   ReferenceLine,
   LegendAlign,
@@ -58,6 +59,15 @@ export class BarSandbox {
   protected readonly showGrid = signal(true);
   protected readonly showValueAxis = signal(true);
   protected readonly showCategoryAxis = signal(true);
+  protected readonly labelRotation = signal<LabelRotation>('auto');
+  protected readonly categoryLabelLines = signal<1 | 2 | undefined>(undefined);
+  protected readonly String = String;
+  protected rotationOf(value: string): LabelRotation {
+    return value === '0' ? 0 : value === '35' ? 35 : value === '45' ? 45 : 'auto';
+  }
+  protected labelLinesOf(value: string): 1 | 2 | undefined {
+    return value === '1' ? 1 : value === '2' ? 2 : undefined;
+  }
   protected readonly barWidth = signal(0.7);
   protected readonly colorBySign = signal(false);
   /** Goal line value (`null` = none) and p90 marks over the bars. */
@@ -141,6 +151,10 @@ export class BarSandbox {
     if (!this.showGrid()) attrs.push(bind('showGrid', false));
     if (!this.showValueAxis()) attrs.push(bind('showValueAxis', false));
     if (!this.showCategoryAxis()) attrs.push(bind('showCategoryAxis', false));
+    if (this.labelRotation() !== 'auto' && this.orientation() !== 'horizontal')
+      attrs.push(attr('labelRotation', String(this.labelRotation())));
+    if (this.categoryLabelLines() !== undefined && this.orientation() === 'horizontal')
+      attrs.push(attr('categoryLabelLines', String(this.categoryLabelLines())));
     if (this.barWidth() !== 0.7) attrs.push(attr('barWidth', String(this.barWidth())));
     if (this.colorBySign()) attrs.push('colorBySign');
     if (this.thicknessPx() !== null) attrs.push(bind('barThicknessPx', String(this.thicknessPx())));

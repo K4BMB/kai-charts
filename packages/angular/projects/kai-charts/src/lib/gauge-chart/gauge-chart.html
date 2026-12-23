@@ -53,8 +53,29 @@
           [attr.y2]="t.y2"
         />
       }
+      @if (printable()) {
+        @let p = svgTexts();
+        <text
+          class="kc-gauge__value--svg"
+          [attr.x]="p.x"
+          [attr.y]="p.value.y"
+          [attr.font-size]="p.value.size"
+        >
+          {{ p.value.text }}
+        </text>
+        @for (line of p.lines; track line.key) {
+          <text [class]="line.cls" [attr.x]="p.x" [attr.y]="line.y" [attr.font-size]="line.size">
+            {{ line.text }}
+          </text>
+        }
+      }
     </svg>
-    <div class="kc-gauge__center" [style.bottom.%]="l.centerBottom">
+    <div
+      class="kc-gauge__center"
+      [class.kc-print-hidden]="printable()"
+      [attr.aria-hidden]="printable() ? 'true' : null"
+      [style.bottom.%]="l.centerBottom"
+    >
       @if (centerTpl(); as tpl) {
         <ng-container
           *ngTemplateOutlet="
@@ -76,10 +97,22 @@
     </div>
   </div>
   @if (caption()) {
-    <div data-kc-part="caption" class="kc-gauge__caption">{{ caption() }}</div>
+    <div
+      data-kc-part="caption"
+      class="kc-gauge__caption"
+      [class.kc-print-hidden]="printable()"
+      [attr.aria-hidden]="printable() ? 'true' : null"
+    >
+      {{ caption() }}
+    </div>
   }
   @if (l.target; as t) {
-    <div data-kc-part="target-label" class="kc-gauge__target-label">
+    <div
+      data-kc-part="target-label"
+      class="kc-gauge__target-label"
+      [class.kc-print-hidden]="printable()"
+      [attr.aria-hidden]="printable() ? 'true' : null"
+    >
       <i class="kc-gauge__target-key" aria-hidden="true"></i><span>{{ t.text }}</span>
     </div>
   }

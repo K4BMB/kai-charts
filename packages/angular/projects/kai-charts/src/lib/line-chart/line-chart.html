@@ -42,6 +42,31 @@
         (mousemove)="onPlotMove($event)"
         (mouseleave)="hideTooltip()"
       >
+        @if (l.partialBand; as band) {
+          <defs>
+            <pattern
+              [attr.id]="patternId"
+              patternUnits="userSpaceOnUse"
+              [attr.width]="l.partialPattern!.size"
+              [attr.height]="l.partialPattern!.size"
+              [attr.patternTransform]="'rotate(' + l.partialPattern!.angle + ')'"
+            >
+              <rect
+                class="kc-partial-band__stripe"
+                [attr.width]="l.partialPattern!.stripe"
+                [attr.height]="l.partialPattern!.size"
+              />
+            </pattern>
+          </defs>
+          <rect
+            class="kc-partial-band"
+            [attr.x]="band.x"
+            [attr.y]="band.y"
+            [attr.width]="band.w"
+            [attr.height]="band.h"
+            [attr.fill]="'url(#' + patternId + ')'"
+          />
+        }
         @if (showGrid()) {
           @for (g of l.gridLines; track g.key) {
             <line
