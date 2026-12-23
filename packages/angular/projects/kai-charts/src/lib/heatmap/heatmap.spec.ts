@@ -62,6 +62,23 @@ details[3][1] = 'Faltan 7 trámites';
       rowSort="total-desc"
     />
     <kc-heatmap id="empty" [rows]="[]" [columns]="[]" [data]="[]" />
+    <kc-heatmap
+      id="cohort"
+      preset="cohort"
+      [rows]="['2019-1', '2019-2']"
+      [columns]="['P0', 'P1']"
+      [data]="[
+        [100, 80],
+        [100, null],
+      ]"
+      [rowSubtitles]="['n = 128', 'n = 132']"
+      [structural]="[
+        [false, false],
+        [false, true],
+      ]"
+      rowTotals
+      showTable
+    />
   `,
 })
 class Host {
@@ -158,5 +175,37 @@ describe('KcHeatmap (C10 / R14)', () => {
     expect(m.querySelector('.kc-heatmap__gradient')?.textContent).toContain('0 %');
     expect(m.querySelector('.kc-heatmap__gradient')?.textContent).toContain('25 %');
     expect(el.querySelector('#empty .kc-state--empty')).not.toBeNull();
+  });
+
+  it('preset="cohort": percent labels, domain 0–100, no totals, row subtitles and structural cells', async () => {
+    const { el, host, fixture } = await mount();
+    const m = el.querySelector('#cohort')!;
+    const texts = Array.from(m.querySelectorAll('.kc-heatmap__cell')).map((c) =>
+      c.textContent?.trim(),
+    );
+    expect(texts).toEqual(['100 %', '80 %', '100 %', '']);
+    expect(m.querySelectorAll('[data-kc-part="row-total"]')).toHaveLength(0);
+    expect(m.querySelector('.kc-heatmap__gradient')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      '0 %',
+    );
+    expect(
+      Array.from(m.querySelectorAll('[data-kc-part="row-subtitle"]')).map((s) =>
+        s.textContent?.trim(),
+      ),
+    ).toEqual(['n = 128', 'n = 132']);
+    const structural = m.querySelector<HTMLElement>('.kc-heatmap__cell--structural')!;
+    expect(structural.getAttribute('data-row')).toBe('1');
+    expect(structural.getAttribute('data-col')).toBe('1');
+    expect(structural.style.background).toBe('');
+    structural.click();
+    expect(host.clicked).toBeNull();
+    structural.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    fixture.detectChanges();
+    expect(m.querySelector('.kc-tooltip')).toBeNull();
+    const cells = m
+      .querySelector('.kc-table')!
+      .querySelectorAll('tbody tr')[1]
+      .querySelectorAll('td');
+    expect(Array.from(cells).map((td) => td.textContent?.trim())).toEqual(['100 %', '—']);
   });
 });

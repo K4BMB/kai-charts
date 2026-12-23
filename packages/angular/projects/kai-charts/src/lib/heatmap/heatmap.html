@@ -31,7 +31,7 @@
               @if (ungroupedColumns() > 0) {
                 <th scope="col" [attr.colspan]="ungroupedColumns()"></th>
               }
-              @if (rowTotals()) {
+              @if (showRowTotals()) {
                 <th scope="col"></th>
               }
             </tr>
@@ -52,7 +52,7 @@
                 {{ col.label }}
               </th>
             }
-            @if (rowTotals()) {
+            @if (showRowTotals()) {
               <th scope="col"></th>
             }
           </tr>
@@ -77,7 +77,7 @@
             }
           }
         </tbody>
-        @if (columnTotals()) {
+        @if (showColumnTotals()) {
           <tfoot>
             <tr>
               <th class="kc-heatmap__row-label" scope="row"></th>
@@ -90,7 +90,7 @@
                   {{ col.total }}
                 </td>
               }
-              @if (rowTotals()) {
+              @if (showRowTotals()) {
                 <td></td>
               }
             </tr>
@@ -166,6 +166,9 @@
       [attr.title]="row.label"
     >
       {{ row.label }}
+      @if (row.subtitle !== null) {
+        <span data-kc-part="row-subtitle" class="kc-heatmap__row-subtitle">{{ row.subtitle }}</span>
+      }
     </th>
     @for (cell of row.cells; track cell.key; let c = $index) {
       <td>
@@ -173,7 +176,8 @@
           type="button"
           data-kc-part="cell"
           class="kc-heatmap__cell"
-          [class.kc-heatmap__cell--clickable]="true"
+          [class.kc-heatmap__cell--clickable]="!cell.structural"
+          [class.kc-heatmap__cell--structural]="cell.structural"
           [class.kc-heatmap__cell--empty]="cell.empty"
           [class.kc-heatmap__cell--partial]="cell.partial"
           [class.kc-heatmap__cell--low]="cell.lowCount"
@@ -188,6 +192,7 @@
           [attr.data-row]="cell.row"
           [attr.data-col]="cell.col"
           [attr.aria-label]="cell.ariaLabel"
+          [attr.aria-disabled]="cell.structural ? 'true' : null"
           (mouseenter)="show(cell, $event.target)"
           (mouseleave)="hide()"
           (focus)="onFocus(r, c, cell, $event.target)"
@@ -199,7 +204,7 @@
         </button>
       </td>
     }
-    @if (rowTotals()) {
+    @if (showRowTotals()) {
       <td data-kc-part="row-total" class="kc-heatmap__total">{{ row.total }}</td>
     }
   </tr>

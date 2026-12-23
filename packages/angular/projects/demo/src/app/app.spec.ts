@@ -260,7 +260,7 @@ describe('Showcase', () => {
     // detail, two groups, today and partial on the last day; the hours card scrolls inside the
     // phone frame; the returns card hatches its two low-count cells.
     const heatmaps = compiled.querySelectorAll('kc-heatmap');
-    expect(heatmaps).toHaveLength(4);
+    expect(heatmaps).toHaveLength(5);
     const balance = heatmaps[0];
     expect(balance.querySelectorAll('.kc-heatmap__cell')).toHaveLength(48);
     const alerts = Array.from(balance.querySelectorAll('.kc-heatmap__cell')).filter(
@@ -433,7 +433,8 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-ranking-table .kc-state--empty')).toHaveLength(2);
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-cohort-matrix .kc-state--empty')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-timetable [data-kc-part="empty"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-pensum-grid [data-kc-part="empty"]')).toHaveLength(1);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
@@ -459,7 +460,8 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(0);
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(9);
-    expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(5);
+    expect(compiled.querySelectorAll('kc-cohort-matrix [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-timetable [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-pensum-grid [aria-busy="true"]')).toHaveLength(1);
   });
@@ -560,6 +562,45 @@ describe('Showcase', () => {
     ).toContain('Última ficha pulsada: MAT-21225');
   });
 
+  it('shows the «Retención por cohorte» card: 8×8 triangle, subtitles, structural cells, status line on click, mirror table', async () => {
+    const { harness, compiled } = await openShowcase('/vitrina/academico');
+    const matrix = compiled.querySelector('kc-cohort-matrix')!;
+    expect(matrix.querySelectorAll('.kc-heatmap__cell')).toHaveLength(64);
+    expect(matrix.querySelectorAll('.kc-heatmap__cell--structural')).toHaveLength(28);
+    expect(
+      Array.from(matrix.querySelectorAll('[data-kc-part="column-header"]')).map((h) =>
+        h.textContent?.trim(),
+      ),
+    ).toEqual(['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']);
+    const subtitles = Array.from(matrix.querySelectorAll('[data-kc-part="row-subtitle"]')).map(
+      (s) => s.textContent?.trim(),
+    );
+    expect(subtitles).toHaveLength(8);
+    expect(subtitles[0]).toBe('n = 128');
+    expect(matrix.querySelectorAll('[data-kc-part="row-total"]')).toHaveLength(0);
+    const status = () =>
+      matrix.parentElement?.querySelector('.status')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(status()).toBe('Celda pulsada: ninguna');
+    matrix
+      .querySelector<HTMLButtonElement>('.kc-heatmap__cell[data-row="2"][data-col="3"]')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(status()).toBe('Celda pulsada: Cohorte 2020-1 · P3 · 71 %');
+    matrix
+      .querySelector<HTMLButtonElement>('.kc-heatmap__cell[data-row="7"][data-col="7"]')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(status()).toBe('Celda pulsada: Cohorte 2020-1 · P3 · 71 %');
+    // Mirror table: «—» in the structural cells.
+    Array.from(compiled.querySelectorAll<HTMLInputElement>('.controls input'))[2].click();
+    await harness.fixture.whenStable();
+    const table = matrix.querySelector('.kc-table')!;
+    const last = Array.from(table.querySelectorAll('tbody tr')[7].querySelectorAll('td')).map(
+      (td) => td.textContent?.trim(),
+    );
+    expect(last).toEqual(['100 %', '—', '—', '—', '—', '—', '—', '—']);
+  });
+
   it('reports cellClick of the balance matrix in the footer', async () => {
     const { harness, compiled } = await openShowcase('/vitrina/matriz');
     compiled
@@ -622,7 +663,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the seventy-five cards over the pages without dropping or repeating one', async () => {
+  it('spreads the seventy-six cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -632,8 +673,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(75);
-    expect(new Set(seen).size).toBe(75);
+    expect(seen).toHaveLength(76);
+    expect(new Set(seen).size).toBe(76);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);

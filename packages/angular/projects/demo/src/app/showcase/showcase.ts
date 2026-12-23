@@ -39,6 +39,7 @@ import {
   type TimetableEventClick,
   KcPensumGrid,
   type PensumSubjectClick,
+  KcCohortMatrix,
   KcVenezuelaMap,
   KcWaterfallChart,
   MapDatum,
@@ -158,6 +159,8 @@ import {
   WEEK_CLASSES,
   PENSUM_SEMESTERS,
   PENSUM_SUBJECTS,
+  RETENTION_COHORTS,
+  RETENTION_PERIODS,
   COHORT_STATUS,
   STATUS_SHAPES,
   MINIMUM_GRADE,
@@ -210,6 +213,7 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
     KcStateMap,
     KcTimetable,
     KcPensumGrid,
+    KcCohortMatrix,
     KcVenezuelaMap,
     KcWaterfallChart,
     KcFunnelChart,
@@ -400,6 +404,10 @@ export class Showcase {
   protected readonly pensumSemesters = PENSUM_SEMESTERS;
   protected readonly pensumSubjects = PENSUM_SUBJECTS;
   protected readonly pensumPath = signal<string | null>(null);
+  /** «Retención por cohorte»: 8 cohorts, 8 periods, a triangle; the clicked cell goes to its status line. */
+  protected readonly retentionCohorts = RETENTION_COHORTS;
+  protected readonly retentionPeriods = RETENTION_PERIODS;
+  protected readonly cohortCell = signal<string | null>(null);
   protected readonly cohortStatus = COHORT_STATUS;
   protected readonly statusShapes = STATUS_SHAPES;
   protected readonly twoDecimals: Intl.NumberFormatOptions = {
@@ -621,6 +629,12 @@ export class Showcase {
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastClick.set({ category: item.name, series: 'Atención nacional', value: item.value });
+  }
+
+  protected onCohortClick({ rowLabel, colLabel, value }: HeatmapCellEvent): void {
+    const pct = value === null ? 'sin dato' : `${Math.round(value)} %`;
+    this.cohortCell.set(`Cohorte ${rowLabel} · ${colLabel} · ${pct}`);
+    this.lastClick.set({ category: `${rowLabel} · ${colLabel}`, series: 'Retención', value: pct });
   }
 
   protected onSubjectClick({ datum }: PensumSubjectClick): void {

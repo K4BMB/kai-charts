@@ -45,6 +45,7 @@ export {
 export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcScatterChart, type ScatterPointEvent } from './scatter-chart/scatter-chart';
 export { KcHeatmap, type HeatmapCellEvent } from './heatmap/heatmap';
+export { KcCohortMatrix } from './cohort-matrix/cohort-matrix';
 export {
   KcTimetable,
   TIMETABLE_COMPACT_WIDTH,

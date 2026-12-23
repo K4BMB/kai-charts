@@ -1599,6 +1599,30 @@
               (subjectClick)="onSubjectClick($event)"
             />
           </section>
+          <section class="card">
+            <h2>Retención por cohorte (SCA)</h2>
+            <p class="hint">
+              Un <code>kc-heatmap</code> con <code>preset="cohort"</code> envuelto en
+              <code>kc-cohort-matrix</code>: cada fila es una cohorte de ingreso con su tamaño («n =
+              128») y cada columna un período desde el ingreso (P0…P7); la celda es el porcentaje
+              que sigue inscrito, de 0 a 100 % sobre un degradado fijo. Las cohortes recientes aún
+              no han vivido todos los períodos: esas celdas son estructurales (sin relleno ni
+              tooltip) y la tabla espejo las muestra con «—». Con <code>mode="count"</code> se pasan
+              cabezas en vez de porcentajes.
+            </p>
+            <p class="status" aria-live="polite">
+              Celda pulsada: <strong>{{ cohortCell() ?? 'ninguna' }}</strong>
+            </p>
+            <kc-cohort-matrix
+              [cohorts]="empty() ? [] : retentionCohorts"
+              [columnLabels]="retentionPeriods"
+              rowHeader="Cohorte"
+              [showTable]="showTable()"
+              [loading]="loading()"
+              label="Retención por cohorte"
+              (cellClick)="onCohortClick($event)"
+            />
+          </section>
         }
         @case ('tablas') {
           <section class="card">

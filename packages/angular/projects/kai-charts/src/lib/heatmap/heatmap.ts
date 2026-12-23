@@ -14,15 +14,19 @@ import {
 } from '@angular/core';
 import {
   ChartValue,
+  CohortMode,
+  CohortRow,
   HeatmapCategory,
   HeatmapCellView,
   HeatmapLayout,
   HeatmapColumnGroup,
+  HeatmapPreset,
   HeatmapRowGroup,
   HeatmapRowSort,
   HeatmapScale,
   TooltipState,
   ValueFormat,
+  cohortToHeatmap,
   computeHeatmapLayout,
   createValueFormatter,
   edgeTooltipPlacement,
@@ -84,6 +88,25 @@ export class KcHeatmap {
   readonly columns = input<readonly string[]>([]);
   /** `[row][col]`; `null` = no data. */
   readonly data = input<readonly (readonly ChartValue[])[]>([]);
+  /**
+   * Named defaults (v0.31): `cohort` = sequential scale anchored at `[0, 100]`, percent with 0
+   * decimals, `cellLabel`, no totals, gradient from the surface to the first palette color. Each
+   * default applies only where the input is unset.
+   */
+  readonly preset = input<HeatmapPreset | undefined>(undefined);
+  /** Second, smaller line under each row label (`n = 128`), `[data-kc-part="row-subtitle"]`. */
+  readonly rowSubtitles = input<readonly string[] | undefined>(undefined);
+  /** `[row][col]` cells empty by construction (cohort triangle): no fill, no tooltip, no click. */
+  readonly structural = input<readonly (readonly boolean[])[] | undefined>(undefined);
+  /**
+   * Retention cohorts (SCA §4): when set, `rows`, `columns`, `data`, `counts`, `rowSubtitles` and
+   * `structural` are derived through `cohortToHeatmap` and `preset="cohort"` is implied.
+   */
+  readonly cohorts = input<readonly CohortRow[] | undefined>(undefined);
+  /** Column labels of the cohorts (default «P0», «P1»…). */
+  readonly columnLabels = input<readonly string[] | undefined>(undefined);
+  /** How to read the cohort values: percentages (default) or counts converted to % of `size`. */
+  readonly mode = input<CohortMode>('percent');
   /** Default: `categorical` with `categories`, else `sequential`. */
   readonly scale = input<HeatmapScale | undefined>(undefined);
   readonly categories = input<readonly HeatmapCategory[] | undefined>(undefined);
@@ -148,8 +171,43 @@ export class KcHeatmap {
   );
   protected readonly emptyLabel = computed(() => this.emptyText() ?? this.config.emptyText);
   protected readonly loadingText = this.config.loadingText;
+
+  /** Heatmap inputs derived from `cohorts`, `null` without cohorts. */
+  private readonly cohortData = computed(() => {
+    const cohorts = this.cohorts();
+    if (!cohorts) return null;
+    return cohortToHeatmap(cohorts, {
+      mode: this.mode(),
+      columnLabels: this.columnLabels(),
+      texts: {
+        cohortSize: this.config.texts.cohortSize,
+        cohortPeriod: this.config.texts.cohortPeriod,
+      },
+    });
+  });
+  /** Effective inputs: the cohort derivation wins over `rows`/`columns`/`data`… when set. */
+  protected readonly rowLabels = computed(() => this.cohortData()?.rows ?? this.rows());
+  protected readonly columnLabelList = computed(() => this.cohortData()?.columns ?? this.columns());
+  private readonly cellData = computed(() => this.cohortData()?.data ?? this.data());
+  private readonly cellCounts = computed(() => this.cohortData()?.counts ?? this.counts());
+  private readonly subtitles = computed(
+    () => this.cohortData()?.rowSubtitles ?? this.rowSubtitles(),
+  );
+  private readonly structuralCells = computed(
+    () => this.cohortData()?.structural ?? this.structural(),
+  );
+  private readonly effectivePreset = computed<HeatmapPreset | undefined>(() =>
+    this.cohortData() ? 'cohort' : this.preset(),
+  );
+  /** The `cohort` preset turns the totals off (`false` is also the input default). */
+  protected readonly showRowTotals = computed(
+    () => this.rowTotals() && this.effectivePreset() !== 'cohort',
+  );
+  protected readonly showColumnTotals = computed(
+    () => this.columnTotals() && this.effectivePreset() !== 'cohort',
+  );
   protected readonly isEmpty = computed(
-    () => this.rows().length === 0 || this.columns().length === 0,
+    () => this.rowLabels().length === 0 || this.columnLabelList().length === 0,
   );
   /** Legend text of the low-count hatch: `poca muestra (n < 30)`. */
   protected readonly lowCountLegend = computed(() => {
@@ -158,31 +216,39 @@ export class KcHeatmap {
     const inside = /\(([^)]*)\)/.exec(sample)?.[1] ?? sample;
     return min === undefined ? inside : `${inside} (n < ${min})`;
   });
+  /** Cell formatter: the preset's percent with 0 decimals unless `valueFormat` is set. */
+  private readonly cellFormat = computed(() => {
+    if (this.effectivePreset() !== 'cohort' || this.valueFormat()) return this.formatter();
+    return (v: number) => `${Math.round(v) === 0 ? 0 : Math.round(v)} %`;
+  });
   protected readonly cellStyle = computed(() =>
     this.cellSize() ? `--kc-heatmap-cell: ${this.cellSize()}px` : null,
   );
 
   protected readonly layout = computed<HeatmapLayout>(() =>
     computeHeatmapLayout({
-      rows: this.rows(),
-      columns: this.columns(),
-      data: this.data(),
+      rows: this.rowLabels(),
+      columns: this.columnLabelList(),
+      data: this.cellData(),
+      preset: this.effectivePreset(),
+      rowSubtitles: this.subtitles(),
+      structural: this.structuralCells(),
       scale: this.scale(),
       categories: this.categories(),
       colorScale: this.colorScale(),
       domain: this.domain(),
       center: this.center(),
-      format: this.formatter(),
-      cellLabel: this.cellLabel(),
-      rowTotals: this.rowTotals(),
-      columnTotals: this.columnTotals(),
+      format: this.cellFormat(),
+      cellLabel: this.cellLabel() || undefined,
+      rowTotals: this.showRowTotals(),
+      columnTotals: this.showColumnTotals(),
       rowGroups: this.rowGroups(),
       columnGroups: this.columnGroups(),
       cellSize: this.cellSize(),
       details: this.details(),
       today: this.today(),
       partialFrom: this.partialFrom(),
-      counts: this.counts(),
+      counts: this.cellCounts(),
       minCount: this.minCount(),
       rowSort: this.rowSort(),
       totals: this.totals(),
@@ -196,7 +262,9 @@ export class KcHeatmap {
   );
 
   /** Column span of a group header: label column + columns + the totals column. */
-  protected readonly span = computed(() => 1 + this.columns().length + (this.rowTotals() ? 1 : 0));
+  protected readonly span = computed(
+    () => 1 + this.columnLabelList().length + (this.showRowTotals() ? 1 : 0),
+  );
   /** First column of a column group other than the first (R8): the cell draws the divider. */
   protected groupStart(c: number): boolean {
     return this.layout().columns[c]?.groupStart === true;
@@ -219,7 +287,7 @@ export class KcHeatmap {
   );
   protected readonly tableFormat = computed(() => {
     const l = this.layout();
-    if (l.scale !== 'categorical') return this.formatter();
+    if (l.scale !== 'categorical') return this.cellFormat();
     const byValue = new Map((this.categories() ?? []).map((c) => [c.value, c.label]));
     return (v: number) => byValue.get(v) ?? this.formatter()(v);
   });
@@ -238,6 +306,7 @@ export class KcHeatmap {
   }
 
   protected show(cell: HeatmapCellView, target: EventTarget | null): void {
+    if (cell.structural) return;
     const el = target as HTMLElement | null;
     const plot = this.host.querySelector<HTMLElement>('.kc-plot');
     const rect = el?.getBoundingClientRect();
@@ -247,7 +316,7 @@ export class KcHeatmap {
     const y = rect.top - base.top;
     const l = this.layout();
     const col = l.columns[cell.col];
-    const row = this.rows()[cell.row];
+    const row = this.rowLabels()[cell.row];
     this.tooltip.set({
       x,
       y,
@@ -271,12 +340,13 @@ export class KcHeatmap {
   }
 
   protected activate(cell: HeatmapCellView): void {
+    if (cell.structural) return;
     this.cellClick.emit({
       row: cell.row,
       col: cell.col,
       value: cell.value,
-      rowLabel: this.rows()[cell.row],
-      colLabel: this.columns()[cell.col],
+      rowLabel: this.rowLabels()[cell.row],
+      colLabel: this.columnLabelList()[cell.col],
       category: cell.category,
     });
   }

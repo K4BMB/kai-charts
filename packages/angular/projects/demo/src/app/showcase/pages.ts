@@ -127,11 +127,12 @@ export const SHOWCASE_PAGES = [
   {
     id: 'academico',
     title: 'Académico',
-    components: ['kc-alert-list', 'kc-timetable', 'kc-pensum-grid'],
+    components: ['kc-alert-list', 'kc-timetable', 'kc-pensum-grid', 'kc-cohort-matrix'],
     cards: [
       'Alertas de hoy (SCA)',
       'Horario semanal con choques (SCA)',
       'Pensum con prelaciones (SCA)',
+      'Retención por cohorte (SCA)',
     ],
   },
   {

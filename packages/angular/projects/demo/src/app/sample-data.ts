@@ -19,6 +19,7 @@ import {
   TableColumn,
   TimetableEvent,
   PensumSubject,
+  CohortRow,
   TableRow,
   VENEZUELA_STATES,
   isoWeek,
@@ -1772,3 +1773,20 @@ export const PENSUM_SUBJECTS: PensumSubject[] = [
     prerequisites: ['SIS-30044'],
   },
 ];
+
+/**
+ * «Retención por cohorte»: 8 entry cohorts (2019-1 … 2022-2), each one period shorter than the
+ * previous (a triangle); retention decreases period after period, newer cohorts retain a bit
+ * less. `values` are percentages; the row subtitle shows the cohort size.
+ */
+export const RETENTION_COHORTS: CohortRow[] = [
+  { label: '2019-1', size: 128, values: [100, 91, 84, 78, 73, 69, 66, 64] },
+  { label: '2019-2', size: 141, values: [100, 90, 82, 76, 71, 67, 63] },
+  { label: '2020-1', size: 117, values: [100, 88, 79, 71, 66, 61] },
+  { label: '2020-2', size: 96, values: [100, 85, 76, 69, 63] },
+  { label: '2021-1', size: 132, values: [100, 89, 81, 74] },
+  { label: '2021-2', size: 150, values: [100, 92, 85] },
+  { label: '2022-1', size: 163, values: [100, 93] },
+  { label: '2022-2', size: 171, values: [100] },
+];
+export const RETENTION_PERIODS = ['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];

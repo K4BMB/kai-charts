@@ -85,6 +85,7 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'mirror-table',
     'plot',
     'row-header',
+    'row-subtitle',
     'row-total',
     'scroll',
   ],
@@ -378,6 +379,7 @@ class FunnelHost extends Data {}
         { value: 1, label: 'Mal' },
       ]"
       [rowGroups]="[{ label: 'G', rows: 2 }]"
+      [rowSubtitles]="['n = 1', 'n = 2']"
       rowTotals
       columnTotals
       showTable
