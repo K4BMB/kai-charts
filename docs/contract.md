@@ -3225,3 +3225,30 @@ attempts · «Requiere: …»), index }`. `pensumChain(layout, code) → Set<str
   csv, hatched defaults); Angular `pensum-grid.spec`, React `pensum-grid.spec` (tiles count, status
   attribute, click payload, highlight toggle + dim classes, hover highlight without emit, empty,
   loading, legend, csv).
+
+## `Heatmap preset="cohort"` / `kc-cohort-matrix` (v0.31, SCA roadmap §4)
+
+Retention triangle as a **Heatmap preset** (no new component): rows = entry cohorts, columns =
+periods since entry, cell = % of the cohort still enrolled.
+
+- Core (`cohort.ts`): `CohortRow { label: string; size: number; values: readonly ChartValue[] }`;
+  `cohortToHeatmap(rows, options) → { rows: string[]; columns: string[]; data: ChartValue[][]; counts;
+rowSubtitles: string[]; structural: boolean[][] }`: `values[i]` are percentages 0–100 (or counts when
+  `options.mode === 'count'`, converted to % of `size`); `columns` are «P0», «P1»… or
+  `options.columnLabels`; cells past the cohort's last known period are **structural** (`null` + flagged),
+  distinct from a missing value inside the triangle. `cohortCsv(rows)`.
+- `Heatmap` / `kc-heatmap` new inputs: `preset?: 'cohort'` (applies: `scale='sequential'` anchored at
+  `domain=[0, 100]`, `format` = percent with 0 decimals, `cellLabel=true`, `rowTotals=false`,
+  `columnTotals=false`, `colorScale` from `--kc-surface-2` to `--kc-color-1`), `rowSubtitles?: string[]`
+  (small text under the row label, e.g. «n = 128» — rendered as `[data-kc-part="row-subtitle"]`),
+  `structural?: boolean[][]` (cells drawn with no fill and no tooltip: `.kc-heatmap__cell--structural`;
+  the mirror table shows «—»). `cohorts?: CohortRow[]` convenience input: when set, `rows/columns/data/
+rowSubtitles/structural` are derived through `cohortToHeatmap` and `preset='cohort'` is implied.
+- Angular alias component `kc-cohort-matrix` and React `CohortMatrix` = thin wrappers over the heatmap
+  with `cohorts`, `columnLabels`, `mode`, plus every heatmap input passed through (`label`, `loading`,
+  `showTable`, `cellClick`…).
+- Texts: `cohortSize` «n = {count}», `cohortPeriod» «P{index}».
+- Demo: page «Académico» card «Retención por cohorte (SCA)»: 8 cohorts (2019‑1 … 2022‑2), 8 periods,
+  triangle, click a cell → status line «Cohorte 2020‑1 · P3 · 71 %».
+- Tests: core `cohort.spec` (percent/count modes, structural flags, csv, labels); Angular and React
+  `cohort-matrix.spec` (cells count, structural cells have no fill/tooltip, subtitles, click payload).
