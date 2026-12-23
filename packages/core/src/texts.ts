@@ -170,6 +170,11 @@ export interface KcTexts {
   /** Column footer: `12 / 16 UC` (approved / of the semester). */
   pensumFooter: (approved: number, total: number) => string;
   pensumCsv: string;
+  // Cohort matrix (heatmap preset)
+  /** Row subtitle with the cohort size: `n = 128`. */
+  cohortSize: (count: number) => string;
+  /** Default period column label: `P0`, `P1`… */
+  cohortPeriod: (index: number) => string;
 }
 
 /** The es-VE texts (what every component wrote before 0.16). */
@@ -278,6 +283,8 @@ export const KC_TEXTS: KcTexts = {
   pensumUnlocks: (codes) => `Habilita: ${codes}`,
   pensumFooter: (approved, total) => `${approved} / ${total} UC`,
   pensumCsv: 'Descargar CSV',
+  cohortSize: (count) => `n = ${count}`,
+  cohortPeriod: (index) => `P${index}`,
 };
 
 /** `base` with the keys of `overrides` that are set (a partial dictionary changes only those). */

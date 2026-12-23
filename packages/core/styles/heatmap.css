@@ -44,6 +44,13 @@
   white-space: normal;
 }
 
+/* Cohort preset: small second line under the row label (`n = 128`). */
+.kc-heatmap__row-subtitle {
+  display: block;
+  font-size: 0.85em;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
 .kc-heatmap__col-label {
   color: var(--kc-tick-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
   font-size: var(--kc-tick-font-size, 1em);
@@ -112,6 +119,14 @@
 
 .kc-heatmap__cell--empty {
   color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+/* Structural cells (cohort triangle): empty by construction, no fill, no border, no tooltip. */
+.kc-heatmap__cell--structural {
+  fill: none;
+  stroke: none;
+  background: none;
+  cursor: default;
 }
 
 /* Sequential cells: light fills take the text color, dark ones keep white (set by the renderer). */

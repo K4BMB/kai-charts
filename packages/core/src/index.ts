@@ -235,6 +235,14 @@ export {
   type PensumTileView,
 } from './pensum.js';
 export {
+  cohortCsv,
+  cohortToHeatmap,
+  type CohortHeatmapData,
+  type CohortMode,
+  type CohortOptions,
+  type CohortRow,
+} from './cohort.js';
+export {
   VENEZUELA_MAP,
   VENEZUELA_STATES,
   VENEZUELA_VIEWBOX,
@@ -452,6 +460,7 @@ export {
   HEATMAP_GAP_PX,
   HEATMAP_SYMBOLS,
   HEATMAP_TEXTS,
+  applyHeatmapPreset,
   computeHeatmapLayout,
   moveHeatmapFocus,
   type HeatmapCategory,
@@ -463,6 +472,7 @@ export {
   type HeatmapLayout,
   type HeatmapLayoutOptions,
   type HeatmapLegendItem,
+  type HeatmapPreset,
   type HeatmapRowGroup,
   type HeatmapRowSort,
   type HeatmapRowView,

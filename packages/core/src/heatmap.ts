@@ -35,11 +35,59 @@ export const HEATMAP_GAP_PX = 2;
 
 export type HeatmapRowSort = 'none' | 'total-desc' | 'label';
 
+/**
+ * Named defaults (v0.31). `cohort` = retention triangle: sequential scale anchored at
+ * `[0, 100]`, percent format with 0 decimals, `cellLabel`, no totals, gradient from
+ * `--kc-surface-2` to `--kc-color-1`. Each default applies only when the option is undefined.
+ */
+export type HeatmapPreset = 'cohort';
+
+/** Percent with 0 decimals: `71 %`. */
+const percentFormat: ValueFormatter = (v) => `${Math.round(v) === 0 ? 0 : Math.round(v)} %`;
+
+const HEATMAP_PRESETS: Record<
+  HeatmapPreset,
+  Pick<
+    HeatmapLayoutOptions,
+    'scale' | 'domain' | 'format' | 'cellLabel' | 'rowTotals' | 'columnTotals' | 'colorScale'
+  >
+> = {
+  cohort: {
+    scale: 'sequential',
+    domain: [0, 100],
+    format: percentFormat,
+    cellLabel: true,
+    rowTotals: false,
+    columnTotals: false,
+    colorScale: { from: 'var(--kc-surface-2, #eef0f4)', to: seriesColor(0) },
+  },
+};
+
+/** `options` with the preset defaults filled in where the caller set nothing. */
+export function applyHeatmapPreset(o: HeatmapLayoutOptions): HeatmapLayoutOptions {
+  if (!o.preset) return o;
+  const defaults = HEATMAP_PRESETS[o.preset];
+  const out = { ...o } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(defaults)) {
+    if (out[key] === undefined) out[key] = value;
+  }
+  return out as unknown as HeatmapLayoutOptions;
+}
+
 export interface HeatmapLayoutOptions {
   rows: readonly string[];
   columns: readonly string[];
   /** `[row][col]`; `null` = no data. */
   data: readonly (readonly ChartValue[])[];
+  /** Named defaults applied where an option is undefined (`cohort`, v0.31). */
+  preset?: HeatmapPreset;
+  /** Second, smaller line under each row label (`n = 128`), `[data-kc-part="row-subtitle"]`. */
+  rowSubtitles?: readonly string[];
+  /**
+   * `[row][col]` flags of the cells empty by construction (cohort triangle): no fill, `text: ''`,
+   * no tooltip, excluded from the domain and the totals (`.kc-heatmap__cell--structural`).
+   */
+  structural?: readonly (readonly boolean[])[];
   scale?: HeatmapScale;
   categories?: readonly HeatmapCategory[];
   /** Gradient ends of a sequential scale (default: surface → first palette color). */
@@ -48,7 +96,8 @@ export interface HeatmapLayoutOptions {
   domain?: readonly [number, number];
   /** Diverging: the value of the middle color (default 0). */
   center?: number;
-  format: ValueFormatter;
+  /** Default `String(value)`; the `cohort` preset sets percent with 0 decimals. */
+  format?: ValueFormatter;
   /** Value printed inside the cell (sequential/diverging). */
   cellLabel?: boolean;
   rowTotals?: boolean;
@@ -114,6 +163,8 @@ export interface HeatmapCellView {
   category: HeatmapCategory | null;
   symbol: string;
   empty: boolean;
+  /** Empty by construction (cohort triangle): no fill, no text, no tooltip, not in the domain. */
+  structural: boolean;
   partial: boolean;
   today: boolean;
   lowCount: boolean;
@@ -129,6 +180,8 @@ export interface HeatmapRowView {
   /** Index in the input `rows`. */
   index: number;
   label: string;
+  /** Second line under the label (`n = 128`), `null` without `rowSubtitles`. */
+  subtitle: string | null;
   cells: HeatmapCellView[];
   /** Row total text (`1 descuadre · 7 cuadra` or the numeric sum), `''` without totals. */
   total: string;
@@ -209,7 +262,9 @@ function finite(v: ChartValue): v is number {
 }
 
 /** Geometry-free model of a heatmap: categories, fills, totals, groups, order and texts. */
-export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
+export function computeHeatmapLayout(options: HeatmapLayoutOptions): HeatmapLayout {
+  const o = applyHeatmapPreset(options);
+  const format: ValueFormatter = o.format ?? ((v) => String(v));
   const scale: HeatmapScale = o.scale ?? (o.categories?.length ? 'categorical' : 'sequential');
   const texts = { ...HEATMAP_TEXTS, ...o.texts };
   const rowCount = o.rows.length;
@@ -227,9 +282,14 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
   }));
   const byValue = new Map(categories.map((c) => [c.value, c]));
 
-  // Domain of a value scale.
+  // Domain of a value scale (structural cells never count).
+  const isStructural = (r: number, c: number): boolean => o.structural?.[r]?.[c] === true;
   const values: number[] = [];
-  for (const row of o.data) for (const v of row) if (finite(v)) values.push(v);
+  o.data.forEach((row, r) => {
+    row.forEach((v, c) => {
+      if (finite(v) && !isStructural(r, c)) values.push(v);
+    });
+  });
   const center = o.center ?? 0;
   let domain: [number, number];
   if (o.domain) domain = [o.domain[0], o.domain[1]];
@@ -255,16 +315,17 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
   // Cells.
   const rowViews: HeatmapRowView[] = o.rows.map((label, r) => {
     const cells: HeatmapCellView[] = o.columns.map((colLabel, c) => {
-      const raw = o.data[r]?.[c];
+      const structural = isStructural(r, c);
+      const raw = structural ? null : o.data[r]?.[c];
       const value = finite(raw) ? raw : null;
-      const count = finite(o.counts?.[r]?.[c]) ? (o.counts![r][c] as number) : null;
+      const count = !structural && finite(o.counts?.[r]?.[c]) ? (o.counts![r][c] as number) : null;
       const lowCount = minCount !== null && count !== null && count < minCount;
-      const partial = partialFrom !== null && c >= partialFrom;
-      const detail = o.details?.[r]?.[c] ?? null;
+      const partial = !structural && partialFrom !== null && c >= partialFrom;
+      const detail = structural ? null : (o.details?.[r]?.[c] ?? null);
       const category =
         value !== null && scale === 'categorical' ? (byValue.get(value) ?? null) : null;
       const empty = value === null || (scale === 'categorical' && category === null);
-      const valueText = empty ? '—' : category ? category.label : o.format(value as number);
+      const valueText = empty ? '—' : category ? category.label : format(value as number);
       const symbol = category ? category.symbol : '';
       const text = category ? symbol : o.cellLabel && !empty ? valueText : '';
       const fill = empty ? null : category ? category.resolvedColor : fillOf(value as number);
@@ -272,7 +333,9 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       if (detail) tooltipRows.push({ name: '', value: detail });
       if (lowCount) tooltipRows.push({ name: '', value: texts.lowCount(count as number) });
       if (partial) tooltipRows.push({ name: '', value: texts.partialLabel });
-      const parts = [`${label} · ${colLabel} = ${empty ? texts.noData : valueText}`];
+      const parts = structural
+        ? [`${label} · ${colLabel}`]
+        : [`${label} · ${colLabel} = ${empty ? texts.noData : valueText}`];
       for (const t of tooltipRows) parts.push(t.value);
       return {
         key: `${r}-${c}`,
@@ -287,6 +350,7 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
           : null,
         symbol,
         empty,
+        structural,
         partial,
         today: today === c,
         lowCount,
@@ -312,9 +376,17 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       const present = cells.filter((cell) => cell.value !== null);
       const sum = present.reduce((s, cell) => s + (cell.value as number), 0);
       totalValue = o.totals === 'mean' && present.length ? sum / present.length : sum;
-      total = present.length ? o.format(totalValue) : '—';
+      total = present.length ? format(totalValue) : '—';
     }
-    return { key: `r${r}`, index: r, label, cells, total: o.rowTotals ? total : '', totalValue };
+    return {
+      key: `r${r}`,
+      index: r,
+      label,
+      subtitle: o.rowSubtitles?.[r] ?? null,
+      cells,
+      total: o.rowTotals ? total : '',
+      totalValue,
+    };
   });
 
   // Order (groups keep their rows together; sorting happens inside each group).
@@ -383,7 +455,7 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
       const present = rowViews.filter((row) => row.cells[c].value !== null);
       const sum = present.reduce((s, row) => s + (row.cells[c].value as number), 0);
       totalValue = o.totals === 'mean' && present.length ? sum / present.length : sum;
-      total = present.length ? o.format(totalValue) : '—';
+      total = present.length ? format(totalValue) : '—';
     }
     const group = groupOf[c];
     return {
@@ -416,8 +488,8 @@ export function computeHeatmapLayout(o: HeatmapLayoutOptions): HeatmapLayout {
           from,
           to,
           ...(scale === 'diverging' ? { center: mid } : {}),
-          minText: o.format(domain[0]),
-          maxText: o.format(domain[1]),
+          minText: format(domain[0]),
+          maxText: format(domain[1]),
         };
 
   return {

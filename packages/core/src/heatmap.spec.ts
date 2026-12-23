@@ -188,6 +188,103 @@ describe('computeHeatmapLayout — sequential (R14)', () => {
   });
 });
 
+describe('computeHeatmapLayout — preset «cohort», rowSubtitles and structural cells (v0.31)', () => {
+  const rows = ['2019-1', '2019-2', '2020-1'];
+  const columns = ['P0', 'P1', 'P2'];
+  const data = [
+    [100, 82, 71],
+    [100, 64, 500],
+    [100, 900, 900],
+  ];
+  const structural = [
+    [false, false, false],
+    [false, false, true],
+    [false, true, true],
+  ];
+
+  it('the preset fills scale, domain, format, cellLabel, totals and colorScale', () => {
+    const l = computeHeatmapLayout({ rows, columns, data, structural, preset: 'cohort' });
+    expect(l.scale).toBe('sequential');
+    expect(l.domain).toEqual([0, 100]);
+    expect(l.gradient).toMatchObject({
+      from: 'var(--kc-surface-2, #eef0f4)',
+      to: 'var(--kc-color-1, #2563eb)',
+      minText: '0 %',
+      maxText: '100 %',
+    });
+    expect(l.rows[0].cells[1].text).toBe('82 %');
+    expect(l.rows[0].total).toBe('');
+    expect(l.columns[0].total).toBe('');
+  });
+
+  it('explicit options win over the preset defaults', () => {
+    const l = computeHeatmapLayout({
+      rows,
+      columns,
+      data,
+      structural,
+      preset: 'cohort',
+      format: (v) => `${v}/100`,
+      cellLabel: false,
+      rowTotals: true,
+      domain: [50, 100],
+      colorScale: { from: '#fff', to: '#000' },
+    });
+    expect(l.domain).toEqual([50, 100]);
+    expect(l.rows[0].cells[1].text).toBe('');
+    expect(l.rows[0].cells[1].valueText).toBe('82/100');
+    expect(l.rows[0].total).toBe('253/100');
+    expect(l.gradient?.to).toBe('#000');
+  });
+
+  it('without a preset nothing changes: format defaults to String(value)', () => {
+    const l = computeHeatmapLayout({ rows, columns, data: [[1.5]] });
+    expect(l.rows[0].cells[0].valueText).toBe('1.5');
+    expect(l.rows[0].subtitle).toBeNull();
+    expect(l.rows[0].cells[0].structural).toBe(false);
+  });
+
+  it('rowSubtitles ride on each row view (null past the given ones)', () => {
+    const l = computeHeatmapLayout({ rows, columns, data, rowSubtitles: ['n = 120', 'n = 90'] });
+    expect(l.rows.map((r) => r.subtitle)).toEqual(['n = 120', 'n = 90', null]);
+  });
+
+  it('structural cells are excluded from the domain and the totals and carry no tooltip', () => {
+    const l = computeHeatmapLayout({
+      rows,
+      columns,
+      data,
+      structural,
+      rowTotals: true,
+      columnTotals: true,
+      details: [[], [null, null, 'ignorado'], []],
+      counts: [[], [null, null, 3], []],
+      minCount: 5,
+      partialFrom: 2,
+    });
+    // 500 and 900 sit in structural cells: the domain stops at 100.
+    expect(l.domain).toEqual([64, 100]);
+    const cell = l.rows[1].cells[2];
+    expect(cell.structural).toBe(true);
+    expect(cell.value).toBeNull();
+    expect(cell.fill).toBeNull();
+    expect(cell.text).toBe('');
+    expect(cell.valueText).toBe('—');
+    expect(cell.empty).toBe(true);
+    expect(cell.partial).toBe(false);
+    expect(cell.lowCount).toBe(false);
+    expect(cell.detail).toBeNull();
+    expect(cell.tooltipRows).toEqual([]);
+    expect(cell.ariaLabel).toBe('2019-2 · P2');
+    expect(l.hasLowCount).toBe(false);
+    expect(l.rows[1].total).toBe('164');
+    expect(l.rows[2].total).toBe('100');
+    expect(l.columns[2].total).toBe('71');
+    // The real partial column still applies to the non-structural cell.
+    expect(l.rows[0].cells[2].partial).toBe(true);
+  });
+});
+
 describe('moveHeatmapFocus', () => {
   it('arrows move inside the matrix and never leave it', () => {
     expect(moveHeatmapFocus(3, 4, 0, 0, 'ArrowLeft')).toEqual({ row: 0, col: 0 });

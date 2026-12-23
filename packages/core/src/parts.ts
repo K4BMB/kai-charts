@@ -121,6 +121,7 @@ export const KC_PARTS = {
     'column-header',
     'column-group',
     'row-header',
+    'row-subtitle',
     'group-header',
     'cell',
     'row-total',
