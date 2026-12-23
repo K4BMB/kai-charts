@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.26 (for apps that skip several minors)
+## Migration 0.12 → 0.27 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,58 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.26.0          # React
-pnpm add kai-charts@^0.26.0 kai-charts-core@^0.26.0   # Angular
+pnpm add kai-charts-react@^0.27.0          # React
+pnpm add kai-charts@^0.27.0 kai-charts-core@^0.27.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.27.0] - 2026-12-22
+
+Academic pack, part 1: the SCA (UNEFA) requests R1–R11 from `docs/requests.md`. Same names in Angular and
+React; every option is opt-in and the 0.26 DOM is unchanged without it.
+
+### Added
+
+- **R1** `categoryLabelWidth` (`number | 'auto'`) and `categoryLabelLines` (`1 | 2`) on horizontal bars: long
+  category names split in two `<tspan>` lines at a word instead of «Ingeniería de Sist…»; `<title>` when
+  still truncated.
+- **R2** `labelRotation` (`'auto' | 0 | 35 | 45`) on bar and line charts: `0` never rotates (two lines or one
+  of every N labels); a number forces that angle when the labels do not fit.
+- **R3** `theme: { light, dark, darkSelector? }` in `provideKaiCharts` / `KaiChartsProvider`: one
+  `<style data-kc-theme>` rule (`:root` + `.dark`, or `prefers-color-scheme` with `darkSelector: 'media'`)
+  instead of inline tokens, so the app's dark class switches the charts. Core `themeCss(pair, selector)`,
+  `isThemePair`, `KcThemePair`.
+- **R4** `KpiCard variant="plain"` (`.kc-kpi--plain`): no surface, border or shadow inside an app card.
+- **R5** `printable` on `FunnelChart` and `GaugeChart`: value, caption, target and step labels drawn as
+  `<text>` inside the SVG (`--svg` classes with a halo) so a serialized SVG is self-describing.
+- **R6** `LineChart`: the partial band is drawn even with `showCategoryAxis={false}`; `partialLegend={false}`
+  hides the duplicated «En curso» legend entry in paired charts.
+- **R7** `referenceLabelAnchor` (`'start' | 'end'`) on the chart and `labelAnchor` per reference line; with
+  `showEndValues` a reference label that would collide with an end label moves to the left edge by itself.
+- **R8** `Heatmap columnGroups` (`{ label, columns }[]`): a sticky top header band grouping columns
+  (`[data-kc-part="column-group"]`, `.kc-heatmap__col-group`, `.kc-heatmap__col-divider`), mirroring `rowGroups`.
+- **R9** `ScatterChart includeZero` (`true`): `false` fits the data range with nice ticks.
+- **R10** `KpiCard emptyText`: icon, label and reserved slots stay; the text replaces the value
+  (`[data-kc-part="empty"]`, `.kc-kpi__empty`). `loading` wins.
+- **R11** `KpiCard` footer slot (Angular `<a kcFooter>`, React `footer`): `.kc-kpi__footer` under the
+  spark/target row, reserved by `reserveSlots` (`--kc-kpi-footer-height`, 1.4em). The card never navigates.
+- Severity tokens `--kc-critical`, `--kc-attention`, `--kc-notice` (= danger/warning/info) and core
+  `Severity` / `severityToken` for the academic components to come (alerts, timetable).
+- Demo cards (Angular and React): «Etiquetas largas en barras horizontales (R1)», «Etiquetas cortas sin girar
+  (R2)», «KPI plano, vacío y con enlace (R4·R10·R11)», «Embudo y medidor imprimibles (R5)», «Corte sin eje y
+  meta a la izquierda (R6·R7)», «Horario por bloques con grupos de hora (R8)», «Dispersión ajustada al rango
+  (R9)»; Playground switches for `labelRotation`, `categoryLabelLines` and `includeZero`.
+
+### Changed
+
+- Default texts no longer use the `→` glyph inside SVG `<text>` (Latin-1 safe PDFs).
+
+### Breaking
+
+- None.
 
 ## [0.26.0] - 2026-12-21
 

@@ -281,7 +281,7 @@ map tokens from `@theme` variables: `--kc-color-1: var(--color-primary)`.
 
 ## Upgrading from an older 0.x
 
-See «Migration 0.12 → 0.26» at the top of [CHANGELOG.md](CHANGELOG.md): no prop was renamed or
+See «Migration 0.12 → 0.27» at the top of [CHANGELOG.md](CHANGELOG.md): no prop was renamed or
 removed, one `data-kc-part` selector change (0.17), the defaults that moved, and the minimum
 React/Angular versions.
 
