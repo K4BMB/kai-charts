@@ -54,6 +54,7 @@ export {
   type TimetableDensityProp,
   type TimetableEventClickEvent,
 } from './timetable';
+export { PensumGrid, type PensumGridProps, type PensumSubjectClickEvent } from './pensum-grid';
 export type {
   RenderCell,
   RenderCenter,

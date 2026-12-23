@@ -19,6 +19,7 @@ import {
   RingChart,
   ScatterChart,
   STATE_MAPS,
+  PensumGrid,
   Timetable,
   StateMap,
   VenezuelaMap,
@@ -43,6 +44,7 @@ import {
   type RingItem,
   type ScatterPointEvent,
   type SortChangeEvent,
+  type PensumSubjectClickEvent,
   type TimetableEventClickEvent,
   type TableRow,
   type WaterfallStepEvent,
@@ -59,6 +61,8 @@ import {
   RISK_SCATTER,
   COHORT_STATUS_SCATTER,
   COHORT_STATUS_SHAPES,
+  PENSUM_SEMESTERS,
+  PENSUM_SUBJECTS,
   WEEK_SCHEDULE,
   WEEK_SCHEDULE_DAYS,
   TERM_FUNNEL,
@@ -326,6 +330,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   const [alertSort, setAlertSort] = useState<AlertSort>('none');
   /** Day of the compact timetable in the phone frame (starts on the triple overlap). */
   const [compactDay, setCompactDay] = useState(2);
+  const [pensumPath, setPensumPath] = useState<string | null>(null);
   // State map card: the picked state (also set by clicking the national map: drill-down).
   const [stateId, setStateId] = useState('VE-V');
   const stateMap = useStateArrival(stateId);
@@ -423,6 +428,8 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
       source: 'Dispersión §5',
       value: e.point.shapeKey ?? 'regular',
     });
+  const onSubjectClick = ({ datum }: PensumSubjectClickEvent) =>
+    setLastEvent({ label: datum.name, source: 'Pensum', value: datum.code });
   const onClassClick = (e: TimetableEventClickEvent) =>
     setLastEvent({
       label: e.datum.title,
@@ -1563,37 +1570,6 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     label="Densidad de atención por región"
                   />
                 </section>
-                <section className="card">
-                  <h2>Alertas de hoy (SCA)</h2>
-                  <p className="hint">
-                    Qué mirar primero: borde e icono según la severidad, el porqué y quién actúa,
-                    cifra de casos (o sin ella). Dos filas son enlaces (<code>href</code>); las
-                    demás emiten <code>onSelect</code>. <code>limit=3</code> con «Ver todas» y
-                    descarga CSV.
-                  </p>
-                  <div className="map-actions">
-                    <label className="state-picker">
-                      <input
-                        type="checkbox"
-                        checked={alertSort === 'severity'}
-                        onChange={(event) =>
-                          setAlertSort(event.target.checked ? 'severity' : 'none')
-                        }
-                      />
-                      Por severidad
-                    </label>
-                  </div>
-                  <AlertList
-                    items={empty ? [] : TODAY_ALERTS}
-                    sort={alertSort}
-                    limit={3}
-                    csv
-                    csvFileName="alertas-hoy"
-                    loading={loading}
-                    label="Alertas de hoy"
-                    onSelect={onAlertSelect}
-                  />
-                </section>
               </div>
             </>
           )}
@@ -2057,6 +2033,39 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   />
                 </section>
               </div>
+            </>
+          )}
+
+          {page === 'academico' && (
+            <>
+              <section className="card">
+                <h2>Alertas de hoy (SCA)</h2>
+                <p className="hint">
+                  Qué mirar primero: borde e icono según la severidad, el porqué y quién actúa,
+                  cifra de casos (o sin ella). Dos filas son enlaces (<code>href</code>); las demás
+                  emiten <code>onSelect</code>. <code>limit=3</code> con «Ver todas» y descarga CSV.
+                </p>
+                <div className="map-actions">
+                  <label className="state-picker">
+                    <input
+                      type="checkbox"
+                      checked={alertSort === 'severity'}
+                      onChange={(event) => setAlertSort(event.target.checked ? 'severity' : 'none')}
+                    />
+                    Por severidad
+                  </label>
+                </div>
+                <AlertList
+                  items={empty ? [] : TODAY_ALERTS}
+                  sort={alertSort}
+                  limit={3}
+                  csv
+                  csvFileName="alertas-hoy"
+                  loading={loading}
+                  label="Alertas de hoy"
+                  onSelect={onAlertSelect}
+                />
+              </section>
               <section className="card">
                 <h2>Horario semanal con choques (SCA)</h2>
                 <p className="hint">
@@ -2099,6 +2108,32 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     onEventClick={onClassClick}
                   />
                 </div>
+              </section>
+              <section className="card">
+                <h2>Pensum con prelaciones (SCA)</h2>
+                <p className="hint">
+                  Seis semestres, 21 materias con los seis estados (aprobada, en curso, reprobada,
+                  pendiente, bloqueada y exonerada con trama). Pasar el ratón ilumina la cadena de
+                  prelaciones; clic en una materia la fija (<code>onHighlightPathChange</code>) y
+                  emite <code>onSubjectClick</code>: «MAT-21225» ilumina Matemática I hacia atrás y
+                  Física II / Matemática III hacia adelante. <code>currentSemester=3</code> marca la
+                  columna del semestre en curso y la desliza a la vista; CSV con <code>csv</code>.
+                </p>
+                <PensumGrid
+                  semesters={PENSUM_SEMESTERS}
+                  subjects={empty ? [] : PENSUM_SUBJECTS}
+                  currentSemester={2}
+                  highlightPath={pensumPath}
+                  onHighlightPathChange={setPensumPath}
+                  csv
+                  csvFileName="pensum"
+                  loading={loading}
+                  label="Pensum con prelaciones"
+                  onSubjectClick={onSubjectClick}
+                />
+                <p className="hint">
+                  Cadena fijada: <strong>{pensumPath ?? 'ninguna'}</strong>
+                </p>
               </section>
             </>
           )}

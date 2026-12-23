@@ -70,7 +70,7 @@ const PAGES = [
   {
     id: 'listas',
     title: 'Listas y rankings',
-    components: ['RankingList', 'ProgressList', 'RankingTable', 'AlertList'],
+    components: ['RankingList', 'ProgressList', 'RankingTable'],
     cards: [
       'Ranking de eficiencia por unidad móvil',
       'Tabla con cebra y cifras en negrita',
@@ -80,7 +80,6 @@ const PAGES = [
       'Avance de las jornadas en curso',
       'Barras de lista de claro a intenso',
       'Listas a tu medida',
-      'Alertas de hoy (SCA)',
     ],
   },
   {
@@ -122,12 +121,17 @@ const PAGES = [
   {
     id: 'fechas',
     title: 'Calendario y período',
-    components: ['PeriodPicker', 'MonthCalendar', 'Timetable'],
+    components: ['PeriodPicker', 'MonthCalendar'],
+    cards: ['Hoy, ayer y un atajo propio', 'Calendario de jornadas', 'Calendario a tu medida'],
+  },
+  {
+    id: 'academico',
+    title: 'Académico',
+    components: ['AlertList', 'Timetable', 'PensumGrid'],
     cards: [
-      'Hoy, ayer y un atajo propio',
-      'Calendario de jornadas',
-      'Calendario a tu medida',
+      'Alertas de hoy (SCA)',
       'Horario semanal con choques (SCA)',
+      'Pensum con prelaciones (SCA)',
     ],
   },
   {

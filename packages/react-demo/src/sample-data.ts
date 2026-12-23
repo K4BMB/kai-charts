@@ -22,6 +22,7 @@ import type {
   RingItem,
   ScatterSeries,
   TableColumn,
+  PensumSubject,
   TimetableEvent,
   TableRow,
   ChartAnnotation,
@@ -1630,5 +1631,151 @@ export const RISK_SCATTER: ScatterSeries[] = [
       y: 10 + ((i * 7) % 11),
       label: `Estudiante ${i + 1}`,
     })),
+  },
+];
+
+/**
+ * SCA (v0.30): curriculum of an engineering career, 6 semesters and 21 subjects with every status.
+ * Semesters are 0-based (`semester: 2` = 3.er). «MAT-21225» (Matemática II) requires Matemática I
+ * and unlocks Física II, so clicking it lights both ends of the chain.
+ */
+export const PENSUM_SEMESTERS = ['1.er', '2.º', '3.er', '4.º', '5.º', '6.º'];
+export const PENSUM_SUBJECTS: PensumSubject[] = [
+  // 1.er semestre
+  {
+    code: 'MAT-21215',
+    name: 'Matemática I',
+    semester: 0,
+    credits: 4,
+    status: 'approved',
+    grade: 16,
+  },
+  { code: 'QUI-21114', name: 'Química General', semester: 0, credits: 4, status: 'exempt' },
+  { code: 'DIN-21012', name: 'Dibujo', semester: 0, credits: 2, status: 'approved', grade: 18 },
+  {
+    code: 'LEN-21012',
+    name: 'Lenguaje y Comunicación',
+    semester: 0,
+    credits: 2,
+    status: 'approved',
+    grade: 14,
+  },
+  // 2.º semestre
+  {
+    code: 'MAT-21225',
+    name: 'Matemática II',
+    semester: 1,
+    credits: 5,
+    status: 'approved',
+    grade: 13,
+    attempts: 2,
+    prerequisites: ['MAT-21215'],
+  },
+  {
+    code: 'FIS-21214',
+    name: 'Física I',
+    semester: 1,
+    credits: 4,
+    status: 'approved',
+    grade: 15,
+    prerequisites: ['MAT-21215'],
+  },
+  {
+    code: 'INF-21113',
+    name: 'Introducción a la Programación',
+    semester: 1,
+    credits: 3,
+    status: 'approved',
+    grade: 19,
+  },
+  { code: 'ING-21012', name: 'Inglés Técnico', semester: 1, credits: 2, status: 'exempt' },
+  // 3.er semestre (en curso)
+  {
+    code: 'MAT-21235',
+    name: 'Matemática III',
+    semester: 2,
+    credits: 5,
+    status: 'in-progress',
+    prerequisites: ['MAT-21225'],
+  },
+  {
+    code: 'FIS-21224',
+    name: 'Física II',
+    semester: 2,
+    credits: 4,
+    status: 'in-progress',
+    prerequisites: ['MAT-21225', 'FIS-21214'],
+  },
+  {
+    code: 'INF-21223',
+    name: 'Programación Estructurada',
+    semester: 2,
+    credits: 3,
+    status: 'failed',
+    grade: 8,
+    attempts: 1,
+    prerequisites: ['INF-21113'],
+  },
+  { code: 'EST-21213', name: 'Estadística I', semester: 2, credits: 3, status: 'in-progress' },
+  // 4.º semestre
+  {
+    code: 'MAT-21244',
+    name: 'Ecuaciones Diferenciales',
+    semester: 3,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['MAT-21235'],
+  },
+  {
+    code: 'FIS-21234',
+    name: 'Física III',
+    semester: 3,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['FIS-21224'],
+  },
+  {
+    code: 'INF-21233',
+    name: 'Estructuras de Datos',
+    semester: 3,
+    credits: 3,
+    status: 'blocked',
+    prerequisites: ['INF-21223'],
+  },
+  { code: 'ADM-21213', name: 'Administración', semester: 3, credits: 3, status: 'pending' },
+  // 5.º semestre
+  {
+    code: 'ELT-21254',
+    name: 'Circuitos Eléctricos',
+    semester: 4,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['FIS-21224', 'MAT-21244'],
+  },
+  {
+    code: 'INF-21243',
+    name: 'Bases de Datos',
+    semester: 4,
+    credits: 3,
+    status: 'blocked',
+    prerequisites: ['INF-21233'],
+  },
+  { code: 'ETI-21012', name: 'Ética Profesional', semester: 4, credits: 2, status: 'pending' },
+  // 6.º semestre
+  {
+    code: 'ELT-21264',
+    name: 'Electrónica',
+    semester: 5,
+    credits: 4,
+    status: 'blocked',
+    prerequisites: ['ELT-21254'],
+  },
+  {
+    code: 'PRY-21263',
+    name: 'Proyecto de Grado',
+    semester: 5,
+    credits: 6,
+    status: 'blocked',
+    prerequisites: ['INF-21243', 'ELT-21254'],
   },
 ];

@@ -7,6 +7,7 @@ import { FunnelChart } from './funnel-chart';
 import { ScatterChart } from './scatter-chart';
 import { Heatmap } from './heatmap';
 import { Timetable } from './timetable';
+import { PensumGrid } from './pensum-grid';
 import { GaugeChart } from './gauge-chart';
 import { KpiCard } from './kpi-card';
 import { LineChart } from './line-chart';
@@ -231,6 +232,23 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'toolbar',
     'total-cell',
     'totals',
+  ],
+  'pensum-grid': [
+    'code',
+    'column',
+    'column-footer',
+    'column-header',
+    'credits',
+    'csv',
+    'empty',
+    'grade',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'name',
+    'scroll',
+    'tile',
   ],
   timetable: [
     'block',
@@ -459,6 +477,27 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
     />,
     <Timetable events={[]} />,
     <Timetable events={[]} loading />,
+  ],
+  'pensum-grid': [
+    <PensumGrid
+      key="a"
+      semesters={['1', '2']}
+      subjects={[
+        { code: 'A', name: 'Álgebra', semester: 0, credits: 4, status: 'approved', grade: 15 },
+        {
+          code: 'B',
+          name: 'Cálculo',
+          semester: 1,
+          credits: 4,
+          status: 'pending',
+          prerequisites: ['A'],
+        },
+      ]}
+      currentSemester={1}
+      csv
+    />,
+    <PensumGrid key="b" subjects={[]} />,
+    <PensumGrid key="c" subjects={[]} loading />,
   ],
   'data-table': [
     <DataTable
