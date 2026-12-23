@@ -3053,7 +3053,7 @@ Same names in Angular (`input()`) and React (props). Defaults keep the 0.26 DOM 
 Prioritised alert feed. Angular selector `kc-alert-list`, React `AlertList`; same inputs.
 
 - Types (core `alerts.ts`): `AlertItem { id: string; severity: Severity; title: string; why?: string;
-  who?: string; count?: number | null; href?: string; meta?: unknown }`;
+who?: string; count?: number | null; href?: string; meta?: unknown }`;
   `AlertSeverities = Record<Severity, { label: string; token: string }>` (defaults: critical «Crítica»
   `--kc-critical`, attention «Atención» `--kc-attention`, notice «Aviso» `--kc-notice`);
   `AlertListView = { items: AlertItemView[]; hidden: number; total: number }` from
@@ -3073,7 +3073,7 @@ Prioritised alert feed. Angular selector `kc-alert-list`, React `AlertList`; sam
   loading) › `li.kc-alerts__item[data-kc-part="item"][data-severity]` (4 px left border
   `var(--kc-alert-border-width, 4px)` in the severity token; `tabindex="0"` + `role="button"` when
   clickable without href) › `[data-kc-part="icon"]` `.kc-alerts__icon` (slot: Angular `<ng-content
-  select="[kcAlertIcon]">`, React `renderIcon?: (item) => ReactNode`; default: a filled dot in the
+select="[kcAlertIcon]">`, React `renderIcon?: (item) => ReactNode`; default: a filled dot in the
   token), `[data-kc-part="title"]`, `[data-kc-part="why"]` (muted), `[data-kc-part="who"]`
   (small caps), `[data-kc-part="count"]` `.kc-alerts__count` badge (hidden when `count` is null).
   After the list: `[data-kc-part="more"]` button «Ver todas (M)» / «Ver menos», `[data-kc-part="csv"]`
@@ -3088,4 +3088,3 @@ Prioritised alert feed. Angular selector `kc-alert-list`, React `AlertList`; sam
 - Tests: core `alerts.spec` (sort stability, limit/hidden, countText, severities override); Angular
   `alert-list.spec` and React `alert-list.spec` (select vs href, Enter, limit toggle, empty, loading, CSV
   content, icon slot, severity border token).
-
