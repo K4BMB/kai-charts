@@ -140,6 +140,14 @@ export interface KcTexts {
   weekLabel: (week: number) => string;
   /** Label of a quarter: `T4 2026`. */
   quarterLabel: (quarter: number, year: number) => string;
+  // Alert list
+  alertsEmpty: string;
+  /** Button that shows the rows hidden by `limit`: `Ver todas (3)`. */
+  alertsShowAll: (count: number) => string;
+  alertsShowLess: string;
+  alertsCsv: string;
+  /** Accessible text of the count badge: `1.234 casos` (`text` is the formatted count). */
+  alertsCount: (count: number, text: string) => string;
 }
 
 /** The es-VE texts (what every component wrote before 0.16). */
@@ -230,6 +238,11 @@ export const KC_TEXTS: KcTexts = {
   rangeTooLong: (maxDays) => `El rango no puede superar ${maxDays} días`,
   weekLabel: (week) => `Sem ${week}`,
   quarterLabel: (quarter, year) => `T${quarter} ${year}`,
+  alertsEmpty: 'Sin alertas',
+  alertsShowAll: (count) => `Ver todas (${count})`,
+  alertsShowLess: 'Ver menos',
+  alertsCsv: 'Descargar CSV',
+  alertsCount: (count, text) => (count === 1 ? `${text} caso` : `${text} casos`),
 };
 
 /** `base` with the keys of `overrides` that are set (a partial dictionary changes only those). */

@@ -1,0 +1,169 @@
+/* kai-charts · alert list (severity border, icon, title, why, who, count badge). */
+.kc-alerts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-alert-gap, 8px);
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+/* The renderer sets `--kc-alert-color: var(--kc-critical)` (the severity token) inline on each row. */
+.kc-alerts__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'icon title count'
+    'icon why count'
+    'icon who count';
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 8px 10px;
+  border-left: var(--kc-alert-border-width, 4px) solid var(--kc-alert-color, currentColor);
+  border-radius: var(--kc-alert-radius, var(--kc-radius, 6px));
+  background: var(
+    --kc-alert-bg,
+    color-mix(in srgb, var(--kc-alert-color, currentColor) 6%, transparent)
+  );
+  text-decoration: none;
+  color: inherit;
+}
+
+.kc-alerts__item--clickable,
+.kc-alerts__item--link {
+  cursor: pointer;
+}
+
+.kc-alerts__item:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-alerts__icon {
+  grid-area: icon;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kc-alert-icon-size, 16px);
+  height: var(--kc-alert-icon-size, 16px);
+  margin-top: 1px;
+  color: var(--kc-alert-color, currentColor);
+}
+
+/* Default icon: a filled dot in the severity colour. */
+.kc-alerts__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kc-alert-color, currentColor);
+}
+
+.kc-alerts__title {
+  grid-area: title;
+  font-size: var(--kc-list-label-size, 1em);
+  font-weight: var(--kc-list-label-weight, 600);
+}
+
+.kc-alerts__why {
+  grid-area: why;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-list-sublabel-size, 0.9em);
+}
+
+.kc-alerts__who {
+  grid-area: who;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.02em;
+  font-size: var(--kc-list-sublabel-size, 0.9em);
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+.kc-alerts__count {
+  grid-area: count;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-width: 1.5em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(
+    --kc-alert-count-bg,
+    var(--kc-surface-2, color-mix(in srgb, currentColor 8%, transparent))
+  );
+  font-weight: var(--kc-list-value-weight, 700);
+  font-variant-numeric: tabular-nums;
+  justify-content: center;
+}
+
+.kc-alerts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--kc-alert-gap, 8px);
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+}
+
+.kc-alerts__more,
+.kc-alerts__csv {
+  padding: 4px 10px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: var(--kc-text, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-alerts__more:focus-visible,
+.kc-alerts__csv:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-alerts__empty {
+  padding: 12px 10px;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+}
+
+/* Loading: three skeleton rows in the shape of an item. */
+.kc-alerts__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-alert-gap, 8px);
+}
+
+.kc-alerts__skeleton {
+  height: 44px;
+  border-left: var(--kc-alert-border-width, 4px) solid
+    var(--kc-skeleton, color-mix(in srgb, currentColor 12%, transparent));
+  border-radius: var(--kc-alert-radius, var(--kc-radius, 6px));
+  background: var(--kc-skeleton, color-mix(in srgb, currentColor 8%, transparent));
+  animation: kc-alerts-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes kc-alerts-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-alerts__skeleton {
+    animation: none;
+  }
+}
+
+@media print {
+  .kc-alerts__more,
+  .kc-alerts__csv,
+  .kc-alerts__actions {
+    display: none;
+  }
+}

@@ -177,6 +177,19 @@ export {
   type ListValueColor,
 } from './ranking.js';
 export {
+  DEFAULT_ALERT_SEVERITIES,
+  alertListCsv,
+  computeAlertList,
+  resolveAlertSeverities,
+  type AlertItem,
+  type AlertItemView,
+  type AlertListOptions,
+  type AlertListView,
+  type AlertSeverities,
+  type AlertSeverity,
+  type AlertSort,
+} from './alerts.js';
+export {
   VENEZUELA_MAP,
   VENEZUELA_STATES,
   VENEZUELA_VIEWBOX,

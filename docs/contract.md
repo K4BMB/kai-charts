@@ -3047,3 +3047,45 @@ Same names in Angular (`input()`) and React (props). Defaults keep the 0.26 DOM 
   React: `footer?: ReactNode`. `reserveSlots` also reserves the footer line (`--kc-kpi-footer-height`,
   default `1.4em`) so tiles with and without a footer align. The slot is plain content: the consumer puts its
   own `<a>`/`<Link>`; the card never navigates by itself. Part `kpi-card.footer`.
+
+## `kc-alert-list` / `AlertList` (v0.28, SCA roadmap §1)
+
+Prioritised alert feed. Angular selector `kc-alert-list`, React `AlertList`; same inputs.
+
+- Types (core `alerts.ts`): `AlertItem { id: string; severity: Severity; title: string; why?: string;
+  who?: string; count?: number | null; href?: string; meta?: unknown }`;
+  `AlertSeverities = Record<Severity, { label: string; token: string }>` (defaults: critical «Crítica»
+  `--kc-critical`, attention «Atención» `--kc-attention`, notice «Aviso» `--kc-notice`);
+  `AlertListView = { items: AlertItemView[]; hidden: number; total: number }` from
+  `computeAlertList(items, { sort, limit, severities })`; `AlertItemView` adds `index` (position in the
+  original `items`), `label`, `token`, `countText` (formatted with `formatNumber`), `countLabel` (count +
+  aria text). `sort: 'severity'` is stable: critical → attention → notice, original order inside each.
+- Inputs: `items` (`[]`), `sort` (`'none' | 'severity'`, `'none'`), `severities` (partial override),
+  `limit` (`number | null`, `null`), `emptyText` (`texts.alertsEmpty`, «Sin alertas»), `label`
+  (`aria-label` of the list), `loading`, `showAll` (boolean, `false`: when `limit` hides items, a
+  «Ver todas (M)» button toggles it; output `showAllChange` / `onShowAllChange`), `csv` (boolean,
+  `false`: a «Descargar CSV» button like the data table; columns `title, severity, count, who`).
+- Outputs: `select` (Angular) / `onSelect` (React) with `{ datum: AlertItem, index }`, fired on click or
+  Enter/Space on a row **without** `href`. Rows with `href`: Angular renders `<a [href]>`; React renders
+  `<a href>` or, when `renderLink?: (item, children) => ReactNode` is given, whatever it returns (router
+  links). Angular: `linkTemplate` input (`TemplateRef<{ $implicit: AlertItem }>`) for the same purpose.
+- DOM (`KC_PARTS['alert-list']`): root `[data-kc-part="list"]` `ul.kc-alerts` (`aria-busy` while
+  loading) › `li.kc-alerts__item[data-kc-part="item"][data-severity]` (4 px left border
+  `var(--kc-alert-border-width, 4px)` in the severity token; `tabindex="0"` + `role="button"` when
+  clickable without href) › `[data-kc-part="icon"]` `.kc-alerts__icon` (slot: Angular `<ng-content
+  select="[kcAlertIcon]">`, React `renderIcon?: (item) => ReactNode`; default: a filled dot in the
+  token), `[data-kc-part="title"]`, `[data-kc-part="why"]` (muted), `[data-kc-part="who"]`
+  (small caps), `[data-kc-part="count"]` `.kc-alerts__count` badge (hidden when `count` is null).
+  After the list: `[data-kc-part="more"]` button «Ver todas (M)» / «Ver menos», `[data-kc-part="csv"]`
+  button, `[data-kc-part="empty"]`, `[data-kc-part="loading"]` (3 skeleton rows).
+- Tokens: `--kc-alert-border-width` (4px), `--kc-alert-gap` (8px), `--kc-alert-radius` (`--kc-radius`),
+  `--kc-alert-count-bg` (`--kc-surface-2`); severity colours from `--kc-critical/attention/notice`.
+- Texts: `alertsEmpty` «Sin alertas», `alertsShowAll` «Ver todas ({count})», `alertsShowLess` «Ver menos»,
+  `alertsCsv` «Descargar CSV», `alertsCount` «{count} casos» (aria).
+- Styles: `kai-charts-core/styles/alert-list.css` (in `all.css` and the React bundle). Print: buttons hidden.
+- Demo: page «Listas» card «Alertas de hoy (SCA)» (Angular and React): 5 items, two with `href`, one with
+  `count: null`, `limit=3` + «Ver todas», `sort="severity"` switch, CSV. Playground sandbox optional.
+- Tests: core `alerts.spec` (sort stability, limit/hidden, countText, severities override); Angular
+  `alert-list.spec` and React `alert-list.spec` (select vs href, Enter, limit toggle, empty, loading, CSV
+  content, icon slot, severity border token).
+
