@@ -127,11 +127,12 @@ const PAGES = [
   {
     id: 'academico',
     title: 'Académico',
-    components: ['AlertList', 'Timetable', 'PensumGrid'],
+    components: ['AlertList', 'Timetable', 'PensumGrid', 'CohortMatrix'],
     cards: [
       'Alertas de hoy (SCA)',
       'Horario semanal con choques (SCA)',
       'Pensum con prelaciones (SCA)',
+      'Retención por cohorte (SCA)',
     ],
   },
   {

@@ -47,6 +47,7 @@ export {
 export { FunnelChart, type FunnelChartProps } from './funnel-chart';
 export { ScatterChart, type ScatterChartProps, type ScatterPointEvent } from './scatter-chart';
 export { Heatmap, type HeatmapProps, type HeatmapCellEvent } from './heatmap';
+export { CohortMatrix, type CohortMatrixProps } from './cohort-matrix';
 export {
   Timetable,
   COMPACT_BREAKPOINT_PX,

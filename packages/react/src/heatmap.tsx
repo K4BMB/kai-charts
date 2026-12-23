@@ -1,17 +1,23 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
+  applyHeatmapPreset,
+  cohortToHeatmap,
   computeHeatmapLayout,
   createValueFormatter,
   edgeTooltipPlacement,
   moveHeatmapFocus,
   type ChartValue,
+  type CohortMode,
+  type CohortRow,
   type HeatmapCategory,
   type HeatmapCellView,
   type HeatmapColumnGroup,
+  type HeatmapPreset,
   type HeatmapRowGroup,
   type HeatmapRowSort,
   type HeatmapRowView,
   type HeatmapScale,
+  type HeatmapLayoutOptions,
   type TooltipRowsFn,
   type TooltipState,
   type TooltipTheme,
@@ -22,6 +28,9 @@ import { ChartTable } from './chart-table';
 import { useKaiChartsConfig, useThemedStyle } from './config';
 import type { RenderEmpty, RenderTooltip } from './templates';
 import { Tooltip } from './tooltip';
+
+const EMPTY_LABELS: readonly string[] = [];
+const EMPTY_DATA: readonly (readonly ChartValue[])[] = [];
 
 /** Payload of `onCellClick`: input indices, the raw value and the category (categorical). */
 export interface HeatmapCellEvent {
@@ -34,10 +43,31 @@ export interface HeatmapCellEvent {
 }
 
 export interface HeatmapProps {
-  rows: readonly string[];
-  columns: readonly string[];
+  rows?: readonly string[];
+  columns?: readonly string[];
   /** `[row][col]`; `null` = no data. */
-  data: readonly (readonly ChartValue[])[];
+  data?: readonly (readonly ChartValue[])[];
+  /**
+   * Retention cohorts (v0.31, SCA §4): `rows`, `columns`, `data`, `counts`, `rowSubtitles` and
+   * `structural` are derived through `cohortToHeatmap` and `preset="cohort"` is implied.
+   */
+  cohorts?: readonly CohortRow[];
+  /** With `cohorts`: column labels (default «P0», «P1»…). */
+  columnLabels?: readonly string[];
+  /** With `cohorts`: how to read `values` — percentages (default) or counts (% of `size`). */
+  mode?: CohortMode;
+  /**
+   * Named defaults applied where a prop is undefined. `cohort`: sequential scale anchored at
+   * `[0, 100]`, percent with 0 decimals, `cellLabel`, no totals, surface → first palette color.
+   */
+  preset?: HeatmapPreset;
+  /** Second, smaller line under each row label (`n = 128`), `[data-kc-part="row-subtitle"]`. */
+  rowSubtitles?: readonly string[];
+  /**
+   * `[row][col]` flags of the cells empty by construction (cohort triangle): no fill, no text,
+   * no tooltip, no click; the mirror table shows «—» (`.kc-heatmap__cell--structural`).
+   */
+  structural?: readonly (readonly boolean[])[];
   /** Default: `categorical` with `categories`, else `sequential`. */
   scale?: HeatmapScale;
   categories?: readonly HeatmapCategory[];
@@ -95,24 +125,30 @@ export interface HeatmapProps {
  * Enter or Space emit `onCellClick`. Same DOM as the Angular `kc-heatmap`.
  */
 export function Heatmap({
-  rows,
-  columns,
-  data,
+  rows: rowsProp,
+  columns: columnsProp,
+  data: dataProp,
+  cohorts,
+  columnLabels,
+  mode,
+  preset: presetProp,
+  rowSubtitles: rowSubtitlesProp,
+  structural: structuralProp,
   scale,
   categories,
   colorScale,
   domain,
   center,
   valueFormat,
-  cellLabel = false,
-  rowTotals = false,
-  columnTotals = false,
+  cellLabel,
+  rowTotals,
+  columnTotals,
   rowGroups,
   columnGroups,
   details,
   today,
   partialFrom,
-  counts,
+  counts: countsProp,
   minCount,
   rowSort = 'none',
   totals = 'sum',
@@ -140,25 +176,55 @@ export function Heatmap({
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [active, setActive] = useState({ row: 0, col: 0 });
 
+  // `cohorts` derive every matrix input (SCA §4); the explicit props win when both are given.
+  const derived = useMemo(
+    () =>
+      cohorts
+        ? cohortToHeatmap(cohorts, {
+            mode,
+            columnLabels,
+            texts: { cohortSize: config.texts.cohortSize, cohortPeriod: config.texts.cohortPeriod },
+          })
+        : null,
+    [cohorts, mode, columnLabels, config.texts],
+  );
+  const rows = rowsProp ?? derived?.rows ?? EMPTY_LABELS;
+  const columns = columnsProp ?? derived?.columns ?? EMPTY_LABELS;
+  const data = dataProp ?? derived?.data ?? EMPTY_DATA;
+  const counts = countsProp ?? derived?.counts;
+  const rowSubtitles = rowSubtitlesProp ?? derived?.rowSubtitles;
+  const structural = structuralProp ?? derived?.structural;
+  const preset = presetProp ?? (cohorts ? 'cohort' : undefined);
+  // Without a preset the historic defaults apply; a preset fills in only what is undefined.
+  const cellLabelOpt = cellLabel ?? (preset ? undefined : false);
+  const rowTotalsOpt = rowTotals ?? (preset ? undefined : false);
+  const columnTotalsOpt = columnTotals ?? (preset ? undefined : false);
+
   const formatter = useMemo(
     () => createValueFormatter(locale ?? config.locale, valueFormat),
     [locale, config.locale, valueFormat],
   );
-  const layout = useMemo(
-    () =>
-      computeHeatmapLayout({
+  // Options with the preset defaults filled in: the renderer reads totals and format from here.
+  const options = useMemo(
+    (): Required<Pick<HeatmapLayoutOptions, 'rowTotals' | 'columnTotals' | 'format'>> &
+      HeatmapLayoutOptions =>
+      applyHeatmapPreset({
         rows,
         columns,
         data,
+        preset,
+        rowSubtitles,
+        structural,
         scale,
         categories,
         colorScale,
         domain,
         center,
-        format: formatter,
-        cellLabel,
-        rowTotals,
-        columnTotals,
+        // A preset brings its own format unless the caller asked for one.
+        format: preset && valueFormat === undefined ? undefined : formatter,
+        cellLabel: cellLabelOpt,
+        rowTotals: rowTotalsOpt,
+        columnTotals: columnTotalsOpt,
         rowGroups,
         columnGroups,
         cellSize,
@@ -175,20 +241,25 @@ export function Heatmap({
           partialLabel: config.texts.partialLabel,
           countOf: config.texts.countOf,
         },
-      }),
+      }) as Required<Pick<HeatmapLayoutOptions, 'rowTotals' | 'columnTotals' | 'format'>> &
+        HeatmapLayoutOptions,
     [
       rows,
       columns,
       data,
+      preset,
+      rowSubtitles,
+      structural,
+      valueFormat,
       scale,
       categories,
       colorScale,
       domain,
       center,
       formatter,
-      cellLabel,
-      rowTotals,
-      columnTotals,
+      cellLabelOpt,
+      rowTotalsOpt,
+      columnTotalsOpt,
       rowGroups,
       columnGroups,
       cellSize,
@@ -202,12 +273,16 @@ export function Heatmap({
       config.texts,
     ],
   );
+  const layout = useMemo(() => computeHeatmapLayout(options), [options]);
+  const rowTotalsOn = options.rowTotals === true;
+  const columnTotalsOn = options.columnTotals === true;
+  const cellFormat = options.format ?? formatter;
 
   const tableFormat = useMemo(() => {
-    if (layout.scale !== 'categorical') return formatter;
+    if (layout.scale !== 'categorical') return cellFormat;
     const byValue = new Map((categories ?? []).map((c) => [c.value, c.label]));
-    return (v: number) => byValue.get(v) ?? formatter(v);
-  }, [layout.scale, categories, formatter]);
+    return (v: number) => byValue.get(v) ?? cellFormat(v);
+  }, [layout.scale, categories, cellFormat]);
 
   const lowCountLegend = useMemo(() => {
     const sample = config.texts.lowCount(0);
@@ -284,7 +359,7 @@ export function Heatmap({
       ?.focus();
   };
 
-  const span = 1 + columns.length + (rowTotals ? 1 : 0);
+  const span = 1 + columns.length + (rowTotalsOn ? 1 : 0);
   const rootClasses = ['kc-chart', 'kc-heatmap'];
   if (wrap) rootClasses.push('kc-heatmap--wrap');
   if (className) rootClasses.push(className);
@@ -296,9 +371,32 @@ export function Heatmap({
     <tr key={row.key}>
       <th data-kc-part="row-header" className="kc-heatmap__row-label" scope="row" title={row.label}>
         {row.label}
+        {row.subtitle !== null && (
+          <span data-kc-part="row-subtitle" className="kc-heatmap__row-subtitle">
+            {row.subtitle}
+          </span>
+        )}
       </th>
       {row.cells.map((cell, c) => {
         const isActive = active.row === r && active.col === c;
+        if (cell.structural) {
+          // Empty by construction: no fill, no tooltip, no click; not in the roving tabindex.
+          const structuralCls = ['kc-heatmap__cell', 'kc-heatmap__cell--structural'];
+          if (layout.columns[c]?.groupStart) structuralCls.push('kc-heatmap__col-divider');
+          return (
+            <td key={cell.key}>
+              <span
+                data-kc-part="cell"
+                className={structuralCls.join(' ')}
+                data-r={r}
+                data-c={c}
+                data-row={cell.row}
+                data-col={cell.col}
+                aria-hidden="true"
+              ></span>
+            </td>
+          );
+        }
         const cls = ['kc-heatmap__cell', 'kc-heatmap__cell--clickable'];
         if (cell.empty) cls.push('kc-heatmap__cell--empty');
         if (cell.partial) cls.push('kc-heatmap__cell--partial');
@@ -335,7 +433,7 @@ export function Heatmap({
           </td>
         );
       })}
-      {rowTotals && (
+      {rowTotalsOn && (
         <td data-kc-part="row-total" className="kc-heatmap__total">
           {row.total}
         </td>
@@ -381,7 +479,7 @@ export function Heatmap({
                       </th>
                     ))}
                     {ungrouped > 0 && <th scope="col" colSpan={ungrouped}></th>}
-                    {rowTotals && <th scope="col"></th>}
+                    {rowTotalsOn && <th scope="col"></th>}
                   </tr>
                 )}
                 <tr>
@@ -403,7 +501,7 @@ export function Heatmap({
                       {col.label}
                     </th>
                   ))}
-                  {rowTotals && <th scope="col"></th>}
+                  {rowTotalsOn && <th scope="col"></th>}
                 </tr>
               </thead>
               <tbody>
@@ -424,7 +522,7 @@ export function Heatmap({
                     ])
                   : l.rows.map((row, r) => renderRow(row, r))}
               </tbody>
-              {columnTotals && (
+              {columnTotalsOn && (
                 <tfoot>
                   <tr>
                     <th className="kc-heatmap__row-label" scope="row"></th>
@@ -437,7 +535,7 @@ export function Heatmap({
                         {col.total}
                       </td>
                     ))}
-                    {rowTotals && <td></td>}
+                    {rowTotalsOn && <td></td>}
                   </tr>
                 </tfoot>
               )}

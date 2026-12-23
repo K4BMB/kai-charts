@@ -96,6 +96,7 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'mirror-table',
     'plot',
     'row-header',
+    'row-subtitle',
     'row-total',
     'scroll',
   ],
@@ -328,6 +329,7 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
       ]}
       rowGroups={[{ label: 'G', rows: 2 }]}
       columnGroups={[{ label: 'H', columns: 2 }]}
+      rowSubtitles={['n = 1', 'n = 2']}
       rowTotals
       columnTotals
       showTable

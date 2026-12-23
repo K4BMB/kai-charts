@@ -23,6 +23,7 @@ import type {
   ScatterSeries,
   TableColumn,
   PensumSubject,
+  CohortRow,
   TimetableEvent,
   TableRow,
   ChartAnnotation,
@@ -1778,4 +1779,23 @@ export const PENSUM_SUBJECTS: PensumSubject[] = [
     status: 'blocked',
     prerequisites: ['INF-21243', 'ELT-21254'],
   },
+];
+
+/** Column labels of the retention triangle: periods since entry. */
+export const RETENTION_PERIODS = ['P0', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+
+/**
+ * Retención por cohorte (SCA §4): eight entry cohorts, 2019-1 … 2022-2, with the share still
+ * enrolled per period since entry. Older cohorts have lived more periods (lower-left triangle);
+ * the cells past each cohort's last period are structural. «2020-1 · P3» = 71 %.
+ */
+export const RETENTION_COHORTS: CohortRow[] = [
+  { label: '2019-1', size: 128, values: [100, 88, 81, 75, 70, 66, 63, 60] },
+  { label: '2019-2', size: 142, values: [100, 90, 83, 77, 72, 68, 65] },
+  { label: '2020-1', size: 115, values: [100, 85, 77, 71, 66, 62] },
+  { label: '2020-2', size: 131, values: [100, 89, 82, 76, 71] },
+  { label: '2021-1', size: 156, values: [100, 91, 84, 79] },
+  { label: '2021-2', size: 122, values: [100, 87, 80] },
+  { label: '2022-1', size: 139, values: [100, 92] },
+  { label: '2022-2', size: 147, values: [100] },
 ];

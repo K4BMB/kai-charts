@@ -19,6 +19,7 @@ import {
   RingChart,
   ScatterChart,
   STATE_MAPS,
+  CohortMatrix,
   PensumGrid,
   Timetable,
   StateMap,
@@ -62,6 +63,8 @@ import {
   COHORT_STATUS_SCATTER,
   COHORT_STATUS_SHAPES,
   PENSUM_SEMESTERS,
+  RETENTION_COHORTS,
+  RETENTION_PERIODS,
   PENSUM_SUBJECTS,
   WEEK_SCHEDULE,
   WEEK_SCHEDULE_DAYS,
@@ -331,6 +334,8 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   /** Day of the compact timetable in the phone frame (starts on the triple overlap). */
   const [compactDay, setCompactDay] = useState(2);
   const [pensumPath, setPensumPath] = useState<string | null>(null);
+  /** Last cell clicked on the retention triangle: «Cohorte 2020-1 · P3 · 71 %». */
+  const [retentionCell, setRetentionCell] = useState<string | null>(null);
   // State map card: the picked state (also set by clicking the national map: drill-down).
   const [stateId, setStateId] = useState('VE-V');
   const stateMap = useStateArrival(stateId);
@@ -430,6 +435,15 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
     });
   const onSubjectClick = ({ datum }: PensumSubjectClickEvent) =>
     setLastEvent({ label: datum.name, source: 'Pensum', value: datum.code });
+  const onRetentionClick = (e: HeatmapCellEvent) => {
+    const percent = e.value === null ? 'sin dato' : `${Math.round(e.value)} %`;
+    setRetentionCell(`Cohorte ${e.rowLabel} · ${e.colLabel} · ${percent}`);
+    setLastEvent({
+      label: `Cohorte ${e.rowLabel} · ${e.colLabel}`,
+      source: 'Retención',
+      value: percent,
+    });
+  };
   const onClassClick = (e: TimetableEventClickEvent) =>
     setLastEvent({
       label: e.datum.title,
@@ -2133,6 +2147,30 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                 />
                 <p className="hint">
                   Cadena fijada: <strong>{pensumPath ?? 'ninguna'}</strong>
+                </p>
+              </section>
+              <section className="card">
+                <h2>Retención por cohorte (SCA)</h2>
+                <p className="hint">
+                  <code>CohortMatrix</code> = <code>Heatmap preset=&quot;cohort&quot;</code>: ocho
+                  cohortes de ingreso (2019-1 … 2022-2) con su tamaño bajo la etiqueta (
+                  <code>n = 128</code>) y el porcentaje que sigue inscrito en cada período desde el
+                  ingreso (P0 … P7). Las cohortes recientes han vivido menos períodos: el triángulo
+                  superior derecho es estructural (sin relleno ni tooltip) y la tabla espejo lo
+                  muestra como «—». Clic en una celda emite <code>onCellClick</code>.
+                </p>
+                <CohortMatrix
+                  cohorts={empty ? [] : RETENTION_COHORTS}
+                  columnLabels={RETENTION_PERIODS}
+                  cellSize={44}
+                  showTable={showTable}
+                  loading={loading}
+                  label="Retención por cohorte"
+                  rowHeader="Cohorte"
+                  onCellClick={onRetentionClick}
+                />
+                <p className="hint">
+                  Última celda: <strong>{retentionCell ?? 'ninguna'}</strong>
                 </p>
               </section>
             </>
