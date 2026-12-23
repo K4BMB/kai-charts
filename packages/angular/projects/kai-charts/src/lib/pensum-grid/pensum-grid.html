@@ -1,0 +1,97 @@
+@if (loading()) {
+  <div
+    class="kc-pensum__loading"
+    data-kc-part="loading"
+    role="status"
+    aria-busy="true"
+    [attr.aria-label]="loadingText"
+  >
+    @for (column of [0, 1, 2]; track column) {
+      <div class="kc-pensum__skeleton-column">
+        <div class="kc-pensum__skeleton"></div>
+        <div class="kc-pensum__skeleton"></div>
+        <div class="kc-pensum__skeleton"></div>
+      </div>
+    }
+  </div>
+} @else if (isEmpty()) {
+  <div class="kc-pensum__empty" data-kc-part="empty" role="status">{{ emptyLabel() }}</div>
+} @else {
+  <div
+    class="kc-pensum__scroll"
+    data-kc-part="scroll"
+    role="group"
+    [attr.aria-label]="label() || null"
+  >
+    @for (column of layout().columns; track column.index) {
+      <div
+        class="kc-pensum__column"
+        [class.kc-pensum__column--current]="column.index === currentSemester()"
+        data-kc-part="column"
+        [attr.data-index]="column.index"
+        [attr.aria-current]="column.index === currentSemester() ? 'true' : null"
+      >
+        <div class="kc-pensum__column-header" data-kc-part="column-header">{{ column.label }}</div>
+        @for (tile of column.tiles; track tile.code) {
+          <button
+            type="button"
+            class="kc-pensum__tile"
+            [class]="tileClass(tile)"
+            data-kc-part="tile"
+            [attr.data-code]="tile.code"
+            [attr.data-status]="tile.status"
+            [attr.aria-pressed]="selected() === tile.code"
+            [attr.title]="tile.title"
+            [style.--kc-pensum-color]="tile.color"
+            (pointerenter)="enter(tile)"
+            (pointerleave)="leave()"
+            (click)="activate(tile)"
+          >
+            <span class="kc-pensum__code" data-kc-part="code">{{ tile.code }}</span>
+            @if (tile.gradeText) {
+              <span class="kc-pensum__grade" data-kc-part="grade">{{ tile.gradeText }}</span>
+            }
+            <span class="kc-pensum__name" data-kc-part="name">{{ tile.name }}</span>
+            @if (tile.creditsText) {
+              <span class="kc-pensum__credits" data-kc-part="credits">{{ tile.creditsText }}</span>
+            }
+          </button>
+        }
+        @if (column.footerText) {
+          <div class="kc-pensum__column-footer" data-kc-part="column-footer">
+            {{ column.footerText }}
+          </div>
+        }
+      </div>
+    }
+  </div>
+  @if (showLegend()) {
+    <ul class="kc-pensum__legend" data-kc-part="legend">
+      @for (item of layout().legend; track item.status) {
+        <li
+          class="kc-pensum__legend-item"
+          data-kc-part="legend-item"
+          [attr.data-status]="item.status"
+          [style.--kc-pensum-color]="item.color"
+        >
+          <span
+            class="kc-pensum__legend-marker"
+            [class.kc-pensum__legend-marker--hatched]="item.hatched"
+            data-kc-part="legend-marker"
+            aria-hidden="true"
+          ></span>
+          <span class="kc-pensum__legend-label">{{ item.label }}</span>
+          {{ ' ' }}
+          <span class="kc-pensum__legend-count">{{ item.count }}</span>
+        </li>
+      }
+    </ul>
+  }
+  @if (csv()) {
+    <div class="kc-pensum__actions">
+      <button type="button" class="kc-pensum__csv" data-kc-part="csv" (click)="downloadCsv()">
+        {{ texts.pensumCsv }}
+      </button>
+    </div>
+  }
+}

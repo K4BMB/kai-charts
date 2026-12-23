@@ -53,6 +53,11 @@ export {
   type TimetableEventClick,
 } from './timetable/timetable';
 export {
+  KcPensumGrid,
+  type PensumStatusStylesInput,
+  type PensumSubjectClick,
+} from './pensum-grid/pensum-grid';
+export {
   KcCellTpl,
   KcCenterTpl,
   KcEmptyTpl,

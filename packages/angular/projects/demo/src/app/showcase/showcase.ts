@@ -37,6 +37,8 @@ import {
   KcStateMap,
   KcTimetable,
   type TimetableEventClick,
+  KcPensumGrid,
+  type PensumSubjectClick,
   KcVenezuelaMap,
   KcWaterfallChart,
   MapDatum,
@@ -154,6 +156,8 @@ import {
   COHORT_TREND,
   INDEX_BY_STUDENT,
   WEEK_CLASSES,
+  PENSUM_SEMESTERS,
+  PENSUM_SUBJECTS,
   COHORT_STATUS,
   STATUS_SHAPES,
   MINIMUM_GRADE,
@@ -205,6 +209,7 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
     KcRingChart,
     KcStateMap,
     KcTimetable,
+    KcPensumGrid,
     KcVenezuelaMap,
     KcWaterfallChart,
     KcFunnelChart,
@@ -390,6 +395,11 @@ export class Showcase {
   protected readonly indexByStudent = INDEX_BY_STUDENT;
   /** «Horario semanal con choques»: 9 classes over 6 days; `now` is fixed so screenshots agree. */
   protected readonly weekClasses = WEEK_CLASSES;
+
+  /** «Pensum con prelaciones»: 6 semesters, 21 subjects; the highlighted code survives a page change. */
+  protected readonly pensumSemesters = PENSUM_SEMESTERS;
+  protected readonly pensumSubjects = PENSUM_SUBJECTS;
+  protected readonly pensumPath = signal<string | null>(null);
   protected readonly cohortStatus = COHORT_STATUS;
   protected readonly statusShapes = STATUS_SHAPES;
   protected readonly twoDecimals: Intl.NumberFormatOptions = {
@@ -611,6 +621,14 @@ export class Showcase {
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastClick.set({ category: item.name, series: 'Atención nacional', value: item.value });
+  }
+
+  protected onSubjectClick({ datum }: PensumSubjectClick): void {
+    this.lastClick.set({
+      category: `${datum.code} · ${datum.name}`,
+      series: 'Pensum',
+      value: datum.grade ?? datum.status,
+    });
   }
 
   protected onTimetableClick({ datum }: TimetableEventClick): void {

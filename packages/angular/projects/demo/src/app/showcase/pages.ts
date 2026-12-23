@@ -70,10 +70,9 @@ export const SHOWCASE_PAGES = [
   {
     id: 'listas',
     title: 'Listas y rankings',
-    components: ['kc-ranking-list', 'kc-progress-list', 'kc-ranking-table', 'kc-alert-list'],
+    components: ['kc-ranking-list', 'kc-progress-list', 'kc-ranking-table'],
     cards: [
       'Ranking de eficiencia por unidad móvil',
-      'Alertas de hoy (SCA)',
       'Tabla con cebra y cifras en negrita',
       'Densidad de atención por región',
       'Ciudadanos atendidos por estado',
@@ -122,12 +121,17 @@ export const SHOWCASE_PAGES = [
   {
     id: 'fechas',
     title: 'Calendario y período',
-    components: ['kc-period-picker', 'kc-month-calendar', 'kc-timetable'],
+    components: ['kc-period-picker', 'kc-month-calendar'],
+    cards: ['Hoy, ayer y un atajo propio', 'Calendario de jornadas', 'Calendario a tu medida'],
+  },
+  {
+    id: 'academico',
+    title: 'Académico',
+    components: ['kc-alert-list', 'kc-timetable', 'kc-pensum-grid'],
     cards: [
-      'Hoy, ayer y un atajo propio',
-      'Calendario de jornadas',
-      'Calendario a tu medida',
+      'Alertas de hoy (SCA)',
       'Horario semanal con choques (SCA)',
+      'Pensum con prelaciones (SCA)',
     ],
   },
   {

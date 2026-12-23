@@ -109,7 +109,7 @@ describe('Showcase', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('renders every showcase chart across the twelve pages', async () => {
+  it('renders every showcase chart across the thirteen pages', async () => {
     const { everyPage } = await openShowcase();
     const compiled = await everyPage();
     expect(cardTitles(compiled)).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
@@ -380,7 +380,7 @@ describe('Showcase', () => {
   });
 
   it('shows the «Alertas de hoy» feed with limit, «Ver todas», links, CSV and the severity switch', async () => {
-    const { harness, compiled } = await openShowcase('/vitrina/listas');
+    const { harness, compiled } = await openShowcase('/vitrina/academico');
     const fixture = harness.fixture;
     const list = compiled.querySelector('kc-alert-list')!;
     const titles = () =>
@@ -435,6 +435,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-timetable [data-kc-part="empty"]')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-pensum-grid [data-kc-part="empty"]')).toHaveLength(1);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -460,10 +461,11 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-timetable [aria-busy="true"]')).toHaveLength(1);
+    expect(compiled.querySelectorAll('kc-pensum-grid [aria-busy="true"]')).toHaveLength(1);
   });
 
   it('shows the «Horario semanal con choques» card: compact in jsdom, day switcher, conflicts, now line, CSV, table and eventClick', async () => {
-    const { harness, compiled } = await openShowcase('/vitrina/fechas');
+    const { harness, compiled } = await openShowcase('/vitrina/academico');
     const timetable = compiled.querySelector('kc-timetable')!;
     const blocks = () => Array.from(timetable.querySelectorAll('g[data-kc-part="event"]'));
     // jsdom measures 0 px: `density="auto"` turns compact (one day + the switcher).
@@ -513,6 +515,51 @@ describe('Showcase', () => {
     ).toEqual(['Activo', 'Egresado', 'Retirado']);
   });
 
+  it('shows the «Pensum con prelaciones» card: 6 columns, every status, current semester, chain on click, CSV', async () => {
+    const { harness, compiled } = await openShowcase('/vitrina/academico');
+    const grid = compiled.querySelector('kc-pensum-grid')!;
+    const columns = Array.from(grid.querySelectorAll('[data-kc-part="column"]'));
+    expect(columns).toHaveLength(6);
+    expect(
+      columns.map((c) => c.querySelector('[data-kc-part="column-header"]')?.textContent?.trim()),
+    ).toEqual(['1.er', '2.º', '3.er', '4.º', '5.º', '6.º']);
+    expect(columns.map((c) => c.querySelectorAll('[data-kc-part="tile"]').length)).toEqual([
+      5, 4, 4, 3, 3, 2,
+    ]);
+    expect(columns[2].classList).toContain('kc-pensum__column--current');
+    const statuses = new Set(
+      Array.from(grid.querySelectorAll('[data-kc-part="tile"]')).map((t) =>
+        t.getAttribute('data-status'),
+      ),
+    );
+    expect([...statuses].sort()).toEqual([
+      'approved',
+      'blocked',
+      'exempt',
+      'failed',
+      'in-progress',
+      'pending',
+    ]);
+    expect(grid.querySelectorAll('[data-kc-part="legend-item"]')).toHaveLength(6);
+    expect(grid.querySelector('[data-kc-part="csv"]')).not.toBeNull();
+    // Clicking Matemática II lights Matemática I upstream and Física II downstream.
+    const tile = (code: string) =>
+      grid.querySelector<HTMLButtonElement>(`[data-kc-part="tile"][data-code="${code}"]`)!;
+    tile('MAT-21225').click();
+    await harness.fixture.whenStable();
+    expect(tile('MAT-21225').classList).toContain('kc-pensum__tile--active');
+    expect(tile('MAT-21225').getAttribute('aria-pressed')).toBe('true');
+    expect(tile('MAT-21215').classList).toContain('kc-pensum__tile--upstream');
+    expect(tile('FIS-21124').classList).toContain('kc-pensum__tile--downstream');
+    expect(tile('ING-30213').classList).toContain('kc-pensum__tile--dim');
+    expect(compiled.querySelector('footer.status')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'MAT-21225 · Matemática II',
+    );
+    expect(
+      text(compiled.querySelector('kc-pensum-grid')?.parentElement?.querySelector('.hint')),
+    ).toContain('Última ficha pulsada: MAT-21225');
+  });
+
   it('reports cellClick of the balance matrix in the footer', async () => {
     const { harness, compiled } = await openShowcase('/vitrina/matriz');
     compiled
@@ -532,7 +579,7 @@ describe('Vitrina pages', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('lists the twelve pages in order with their counts and marks the current one', async () => {
+  it('lists the thirteen pages in order with their counts and marks the current one', async () => {
     const { compiled } = await openShowcase();
     const menu = compiled.querySelector('nav.pages')!;
     expect(menu.getAttribute('aria-label')).toBe('Páginas de la vitrina');
@@ -575,7 +622,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the seventy-four cards over the pages without dropping or repeating one', async () => {
+  it('spreads the seventy-five cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -585,8 +632,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(74);
-    expect(new Set(seen).size).toBe(74);
+    expect(seen).toHaveLength(75);
+    expect(new Set(seen).size).toBe(75);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);
@@ -599,7 +646,7 @@ describe('Vitrina pages', () => {
     expect(router.url).toBe('/vitrina/indicadores');
     expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
     expect(pager().getAttribute('aria-label')).toBe('Anterior y siguiente');
-    expect(text(pager().querySelector('.pager__position'))).toBe('1 de 12');
+    expect(text(pager().querySelector('.pager__position'))).toBe('1 de 13');
     expect(pager().querySelector('.pager__prev')).toBeNull();
     expect(pager().querySelectorAll('.pager__spacer')).toHaveLength(1);
     const next = pager().querySelector('.pager__next')!;
@@ -609,12 +656,12 @@ describe('Vitrina pages', () => {
 
     await go('/vitrina/nada');
     expect(text(compiled.querySelector('h2.block__title'))).toBe('Indicadores');
-    expect(text(pager().querySelector('.pager__position'))).toBe('1 de 12');
+    expect(text(pager().querySelector('.pager__position'))).toBe('1 de 13');
     expect(pager().querySelector('.pager__prev')).toBeNull();
     expect(text(compiled.querySelector('nav.pages [aria-current="page"]'))).toBe('Indicadores 5');
 
     await go('/vitrina/mapas');
-    expect(text(pager().querySelector('.pager__position'))).toBe('2 de 12');
+    expect(text(pager().querySelector('.pager__position'))).toBe('2 de 13');
     const prev = pager().querySelector('.pager__prev')!;
     expect(text(prev)).toBe('‹ Indicadores');
     expect(prev.getAttribute('href')).toBe('#/vitrina/indicadores');
@@ -633,7 +680,7 @@ describe('Vitrina pages', () => {
 
     await go('/vitrina/estilo');
     expect(text(compiled.querySelector('h2.block__title'))).toBe('Temas y textos');
-    expect(text(pager().querySelector('.pager__position'))).toBe('12 de 12');
+    expect(text(pager().querySelector('.pager__position'))).toBe('13 de 13');
     expect(pager().querySelector('.pager__next')).toBeNull();
     expect(pager().querySelectorAll('.pager__spacer')).toHaveLength(1);
     expect(text(pager().querySelector('.pager__prev'))).toBe('‹ Reporte completo');

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { KC_PARTS, kcParts, type KcComponentName } from 'kai-charts-core';
 import { KcAlertList } from './alert-list/alert-list';
 import { KcTimetable } from './timetable/timetable';
+import { KcPensumGrid } from './pensum-grid/pensum-grid';
 import { KcBarChart } from './bar-chart/bar-chart';
 import { KcDataTable } from './data-table/data-table';
 import { KcFunnelChart } from './funnel-chart/funnel-chart';
@@ -239,6 +240,23 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'subtitle',
     'time-label',
     'title',
+  ],
+  'pensum-grid': [
+    'code',
+    'column',
+    'column-footer',
+    'column-header',
+    'credits',
+    'csv',
+    'empty',
+    'grade',
+    'legend',
+    'legend-item',
+    'legend-marker',
+    'loading',
+    'name',
+    'scroll',
+    'tile',
   ],
 };
 
@@ -560,6 +578,28 @@ class TimetableHost extends Data {
   ];
 }
 
+@Component({
+  imports: [KcPensumGrid],
+  template: `
+    <kc-pensum-grid [semesters]="['1', '2']" [subjects]="subjects" [currentSemester]="1" csv />
+    <kc-pensum-grid [subjects]="[]" />
+    <kc-pensum-grid [subjects]="subjects" loading />
+  `,
+})
+class PensumHost extends Data {
+  subjects = [
+    { code: 'A', name: 'Uno', semester: 0, credits: 4, status: 'approved' as const, grade: 15 },
+    {
+      code: 'B',
+      name: 'Dos',
+      semester: 1,
+      credits: 3,
+      status: 'pending' as const,
+      prerequisites: ['A'],
+    },
+  ];
+}
+
 const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'bar-chart': BarHost,
   'line-chart': LineHost,
@@ -579,6 +619,7 @@ const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'data-table': DataTableHost,
   'alert-list': AlertHost,
   timetable: TimetableHost,
+  'pensum-grid': PensumHost,
 };
 
 describe('stable data-kc-part names (R13.2)', () => {

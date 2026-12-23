@@ -18,6 +18,7 @@ import {
   ScatterSeries,
   TableColumn,
   TimetableEvent,
+  PensumSubject,
   TableRow,
   VENEZUELA_STATES,
   isoWeek,
@@ -1604,3 +1605,170 @@ export const STATUS_SHAPES: Record<string, 'circle' | 'square' | 'triangle' | 'd
   Egresado: 'diamond',
   Retirado: 'triangle',
 };
+
+/** Column headers of the SCA curriculum (6 semesters). */
+export const PENSUM_SEMESTERS = ['1.er', '2.º', '3.er', '4.º', '5.º', '6.º'];
+
+/**
+ * «Pensum con prelaciones» (SCA §3): 21 subjects over 6 semesters with every status; the student
+ * is in the 3rd semester. MAT-21225 (Matemática II) requires Matemática I and unlocks Física II.
+ */
+export const PENSUM_SUBJECTS: PensumSubject[] = [
+  // 1.er semestre: all cleared, Inglés exempt.
+  {
+    code: 'MAT-21215',
+    name: 'Matemática I',
+    semester: 0,
+    credits: 4,
+    status: 'approved',
+    grade: 16,
+  },
+  { code: 'FIS-21114', name: 'Física I', semester: 0, credits: 4, status: 'approved', grade: 14 },
+  {
+    code: 'QUI-21012',
+    name: 'Química General',
+    semester: 0,
+    credits: 3,
+    status: 'approved',
+    grade: 15,
+  },
+  { code: 'ING-30213', name: 'Inglés I', semester: 0, credits: 2, status: 'exempt' },
+  {
+    code: 'DIN-00112',
+    name: 'Defensa Integral I',
+    semester: 0,
+    credits: 2,
+    status: 'approved',
+    grade: 18,
+  },
+  // 2.º semestre: one failed twice.
+  {
+    code: 'MAT-21225',
+    name: 'Matemática II',
+    semester: 1,
+    credits: 4,
+    status: 'approved',
+    grade: 13,
+    prerequisites: ['MAT-21215'],
+  },
+  {
+    code: 'FIS-21124',
+    name: 'Física II',
+    semester: 1,
+    credits: 4,
+    status: 'failed',
+    grade: 8,
+    attempts: 2,
+    prerequisites: ['FIS-21114', 'MAT-21225'],
+  },
+  {
+    code: 'PRG-30014',
+    name: 'Programación',
+    semester: 1,
+    credits: 4,
+    status: 'approved',
+    grade: 17,
+  },
+  {
+    code: 'ING-30223',
+    name: 'Inglés II',
+    semester: 1,
+    credits: 2,
+    status: 'approved',
+    grade: 15,
+    prerequisites: ['ING-30213'],
+  },
+  // 3.er semestre (current): in progress; Física III blocked by the failed Física II.
+  {
+    code: 'MAT-21235',
+    name: 'Matemática III',
+    semester: 2,
+    credits: 4,
+    status: 'in-progress',
+    prerequisites: ['MAT-21225'],
+  },
+  {
+    code: 'FIS-21134',
+    name: 'Física III',
+    semester: 2,
+    credits: 4,
+    status: 'blocked',
+    prerequisites: ['FIS-21124', 'MAT-21225'],
+  },
+  {
+    code: 'EST-30314',
+    name: 'Estadística',
+    semester: 2,
+    credits: 3,
+    status: 'in-progress',
+    prerequisites: ['MAT-21225'],
+  },
+  {
+    code: 'PRG-30024',
+    name: 'Estructuras de datos',
+    semester: 2,
+    credits: 4,
+    status: 'in-progress',
+    prerequisites: ['PRG-30014'],
+  },
+  // 4.º semestre
+  {
+    code: 'MAT-21245',
+    name: 'Matemática IV',
+    semester: 3,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['MAT-21235'],
+  },
+  {
+    code: 'ELC-31014',
+    name: 'Circuitos Eléctricos',
+    semester: 3,
+    credits: 4,
+    status: 'blocked',
+    prerequisites: ['FIS-21134'],
+  },
+  {
+    code: 'BDD-30034',
+    name: 'Bases de datos',
+    semester: 3,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['PRG-30024'],
+  },
+  // 5.º semestre
+  {
+    code: 'ELC-31024',
+    name: 'Electrónica I',
+    semester: 4,
+    credits: 4,
+    status: 'blocked',
+    prerequisites: ['ELC-31014'],
+  },
+  {
+    code: 'SIS-30044',
+    name: 'Ingeniería de software',
+    semester: 4,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['BDD-30034'],
+  },
+  { code: 'ETI-30112', name: 'Ética profesional', semester: 4, credits: 2, status: 'pending' },
+  // 6.º semestre
+  {
+    code: 'PRY-30064',
+    name: 'Proyecto de grado',
+    semester: 5,
+    credits: 6,
+    status: 'pending',
+    prerequisites: ['SIS-30044', 'EST-30314'],
+  },
+  {
+    code: 'PAS-30072',
+    name: 'Pasantías',
+    semester: 5,
+    credits: 4,
+    status: 'pending',
+    prerequisites: ['SIS-30044'],
+  },
+];

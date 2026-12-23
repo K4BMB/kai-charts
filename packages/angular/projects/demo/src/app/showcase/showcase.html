@@ -966,32 +966,6 @@
           </section>
           <div class="grid">
             <section class="card">
-              <h2>Alertas de hoy (SCA)</h2>
-              <p class="hint">
-                Feed priorizado: borde y punto del color de la severidad, el porqué, quién actúa y
-                el conteo. Dos filas son enlaces (<code>href</code>); las demás emiten
-                <code>select</code>. <code>limit=3</code> esconde el resto tras «Ver todas».
-              </p>
-              <label class="toggle">
-                <input
-                  type="checkbox"
-                  [checked]="alertsBySeverity()"
-                  (change)="alertsBySeverity.set(!alertsBySeverity())"
-                />
-                Por severidad
-              </label>
-              <kc-alert-list
-                [items]="empty() ? [] : todayAlerts"
-                [sort]="alertsBySeverity() ? 'severity' : 'none'"
-                [limit]="3"
-                csv
-                csvFileName="alertas-de-hoy"
-                [loading]="loading()"
-                label="Alertas de hoy"
-                (select)="onAlertSelect($event)"
-              />
-            </section>
-            <section class="card">
               <h2>Tabla con cebra y cifras en negrita</h2>
               <p class="hint">
                 Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas
@@ -1550,6 +1524,34 @@
               />
             </section>
           </div>
+        }
+        @case ('academico') {
+          <section class="card">
+            <h2>Alertas de hoy (SCA)</h2>
+            <p class="hint">
+              Feed priorizado: borde y punto del color de la severidad, el porqué, quién actúa y el
+              conteo. Dos filas son enlaces (<code>href</code>); las demás emiten
+              <code>select</code>. <code>limit=3</code> esconde el resto tras «Ver todas».
+            </p>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                [checked]="alertsBySeverity()"
+                (change)="alertsBySeverity.set(!alertsBySeverity())"
+              />
+              Por severidad
+            </label>
+            <kc-alert-list
+              [items]="empty() ? [] : todayAlerts"
+              [sort]="alertsBySeverity() ? 'severity' : 'none'"
+              [limit]="3"
+              csv
+              csvFileName="alertas-de-hoy"
+              [loading]="loading()"
+              label="Alertas de hoy"
+              (select)="onAlertSelect($event)"
+            />
+          </section>
           <section class="card">
             <h2>Horario semanal con choques (SCA)</h2>
             <p class="hint">
@@ -1570,6 +1572,31 @@
               [loading]="loading()"
               label="Horario semanal"
               (eventClick)="onTimetableClick($event)"
+            />
+          </section>
+          <section class="card">
+            <h2>Pensum con prelaciones (SCA)</h2>
+            <p class="hint">
+              Seis semestres como columnas y cada materia como ficha con su estado (aprobada, en
+              curso, reprobada, pendiente, bloqueada y exonerada; las dos últimas van rayadas). Al
+              pasar el ratón o pulsar una ficha se ilumina su cadena: hacia atrás lo que exige
+              (borde discontinuo) y hacia adelante lo que habilita (borde continuo); el resto se
+              atenúa. Pulsa «MAT-21225» (Matemática II): exige Matemática I y habilita Física II. El
+              tercer semestre va marcado como el actual (<code>currentSemester=2</code>) y aparece
+              centrado al cargar; CSV con todas las materias. Última ficha pulsada:
+              {{ pensumPath() ?? 'ninguna' }}.
+            </p>
+            <kc-pensum-grid
+              [semesters]="pensumSemesters"
+              [subjects]="empty() ? [] : pensumSubjects"
+              [currentSemester]="2"
+              [highlightPath]="pensumPath()"
+              (highlightPathChange)="pensumPath.set($event)"
+              csv
+              csvFileName="pensum"
+              [loading]="loading()"
+              label="Pensum con prelaciones"
+              (subjectClick)="onSubjectClick($event)"
             />
           </section>
         }
