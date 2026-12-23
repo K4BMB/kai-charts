@@ -1,0 +1,213 @@
+/* kai-charts · timetable (weekly schedule grid). Root element carries `.kc-timetable`; the
+   compact single-day layout adds `.kc-timetable--compact` and a day switcher above the plot. */
+.kc-timetable {
+  display: block;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+.kc-timetable .kc-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Compact day switcher: one button per day, the selected one is `aria-pressed="true"`. */
+.kc-timetable__day-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.kc-timetable__day-button {
+  flex: 1 1 auto;
+  padding: 4px 8px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: var(--kc-text, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-timetable__day-button[aria-pressed='true'] {
+  background: var(--kc-color-1, #2563eb);
+  border-color: var(--kc-color-1, #2563eb);
+  color: var(--kc-on-color, #fff);
+  font-weight: var(--kc-font-weight-strong, 700);
+}
+
+.kc-timetable__day-button:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* Day headers and hour labels in the gutter. */
+.kc-timetable__day-header {
+  fill: var(--kc-text, currentColor);
+  font-weight: var(--kc-font-weight-strong, 700);
+  text-anchor: middle;
+}
+
+.kc-timetable__time-label {
+  fill: var(--kc-tick-color, var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent)));
+  font-size: var(--kc-tick-font-size, 0.9em);
+  text-anchor: end;
+}
+
+/* Grid: hours with a solid line, half hours (`--minor`) with a lighter one. */
+.kc-timetable__grid-line {
+  stroke: var(
+    --kc-timetable-grid,
+    var(--kc-grid, color-mix(in srgb, currentColor 15%, transparent))
+  );
+  stroke-width: 1;
+}
+
+.kc-timetable__grid-line--minor {
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+
+.kc-timetable__day-line {
+  stroke: var(
+    --kc-timetable-grid,
+    var(--kc-grid, color-mix(in srgb, currentColor 15%, transparent))
+  );
+  stroke-width: 1;
+}
+
+/* Event block: the renderer sets `--kc-timetable-color` inline from the layout colour. */
+.kc-timetable__event {
+  cursor: default;
+}
+
+.kc-timetable__event[role='button'] {
+  cursor: pointer;
+}
+
+.kc-timetable__event:focus {
+  outline: none;
+}
+
+.kc-timetable__event:focus-visible .kc-timetable__block {
+  stroke: var(--kc-focus, currentColor);
+  stroke-width: 2;
+}
+
+.kc-timetable__block {
+  fill: var(--kc-timetable-color, var(--kc-color-1, #2563eb));
+  fill-opacity: var(--kc-timetable-block-opacity, 0.9);
+  rx: var(--kc-timetable-block-radius, 4px);
+  ry: var(--kc-timetable-block-radius, 4px);
+  stroke: var(--kc-surface, #fff);
+  stroke-width: 1;
+}
+
+/* Conflict outline: 2 px in the critical token (resolves without tokens.css). */
+.kc-timetable__event[data-conflict='true'] .kc-timetable__block {
+  stroke: var(--kc-timetable-conflict, var(--kc-critical, var(--kc-danger, #dc2626)));
+  stroke-width: 2;
+}
+
+.kc-timetable__title,
+.kc-timetable__subtitle {
+  fill: var(--kc-timetable-text, var(--kc-on-color, #fff));
+  pointer-events: none;
+}
+
+.kc-timetable__title {
+  font-weight: var(--kc-font-weight-strong, 600);
+}
+
+.kc-timetable__subtitle {
+  font-size: var(--kc-list-sublabel-size, 0.9em);
+  opacity: 0.9;
+}
+
+/* Printable halo so the texts survive a rasterised export on any fill. */
+.kc-timetable--printable .kc-timetable__title,
+.kc-timetable--printable .kc-timetable__subtitle {
+  paint-order: stroke fill;
+  stroke: color-mix(in srgb, var(--kc-timetable-color, #000) 80%, #000);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+/* Now line across the plot, with its label in the gutter. */
+.kc-timetable__now-line {
+  stroke: var(--kc-timetable-now, var(--kc-critical, var(--kc-danger, #dc2626)));
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.kc-timetable__now-label {
+  fill: var(--kc-timetable-now, var(--kc-critical, var(--kc-danger, #dc2626)));
+  font-size: var(--kc-tick-font-size, 0.9em);
+  font-weight: var(--kc-font-weight-strong, 700);
+  text-anchor: end;
+}
+
+/* Legend of groups (`colorBy: 'group'`). */
+.kc-timetable__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.kc-timetable__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kc-timetable__legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--kc-timetable-color, currentColor);
+}
+
+.kc-timetable__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kc-timetable__csv {
+  padding: 4px 10px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: var(--kc-text, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-timetable__csv:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-timetable__empty {
+  padding: 12px 10px;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+/* Print: the whole week (the renderer leaves compact mode on `beforeprint`), no controls. */
+@media print {
+  .kc-timetable__day-switch,
+  .kc-timetable__actions,
+  .kc-timetable__csv {
+    display: none;
+  }
+
+  .kc-timetable__block {
+    fill-opacity: 1;
+  }
+}

@@ -3088,3 +3088,78 @@ select="[kcAlertIcon]">`, React `renderIcon?: (item) => ReactNode`; default: a f
 - Tests: core `alerts.spec` (sort stability, limit/hidden, countText, severities override); Angular
   `alert-list.spec` and React `alert-list.spec` (select vs href, Enter, limit toggle, empty, loading, CSV
   content, icon slot, severity border token).
+
+## `kc-timetable` / `Timetable` (v0.29, SCA roadmap §2) + §5 extensions
+
+### Timetable
+
+Weekly schedule grid: columns = days, rows = time; each event is a block spanning its real
+start–end. Angular selector `kc-timetable`, React `Timetable`.
+
+- Types (core `timetable.ts`): `TimetableEvent { id: string | number; day: number; start: string;
+  end: string; title: string; subtitle?: string; group?: string; conflict?: boolean; color?: string;
+  meta?: unknown }` (`HH:mm`, 24 h); `TimetableRange { start: string; end: string; stepMinutes: number }`
+  (default `07:00`–`21:00` / 30); `computeTimetable(options) → TimetableLayout` with `width`, `height`,
+  `header: { height }`, `gutter: { width }` (time axis), `days: { index, label, x, width }[]`,
+  `rows: { minutes, label, y, major }[]` (one per step; `major` on the hour), `events:
+  TimetableEventView[]` (`x, y, width, height, lane, lanes, color, conflict, conflictsWith: id[],
+  startText, endText, durationText («1 h 30 min»), label (title), fits (height ≥ 2 lines))`,
+  `nowY: number | null` (from `now` `HH:mm` when inside the range), `empty: boolean`.
+  Overlap: events of the same day whose intervals intersect form a cluster; lanes are assigned
+  greedily; `width = dayWidth / lanes`; every member of a cluster with ≥ 2 lanes gets
+  `conflict = true` unless the input says `conflict: false` explicitly; an input `conflict: true`
+  is kept even without overlap.
+- Inputs: `days` (`string[]`, default Lun…Sáb), `range`, `events` (`[]`), `colorBy`
+  (`'group' | 'conflict' | 'none'`, `'group'`: categorical palette by group through `seriesColor`
+  in first-seen order; `'conflict'`: muted fill, conflicts in `--kc-critical`; `'none'`: a single
+  `--kc-color-1` fill; an event `color` always wins), `density` (`'comfortable' | 'compact' | 'auto'`,
+  `'auto'`: compact under 640 px of host width), `day` (selected day index in compact mode, two-way:
+  `dayChange` / `onDayChange`; default today's weekday if it is in `days`, else 0), `nowLine`
+  (`false`; `now?: string` override for tests, default local time), `hourHeight` (`48` px per hour),
+  `emptyText` (`texts.timetableEmpty` «Sin clases»), `label`, `loading`, `showTable` (mirror table:
+  día, inicio, fin, título, subtítulo, grupo), `csv` («Descargar CSV»: `day, start, end, title,
+  subtitle, group, conflict`), `printable` (default `false`: texts drawn as SVG `<text>`; when
+  `false` the labels are HTML `<foreignObject>`-free overlays — pick ONE implementation: the texts
+  are ALWAYS SVG `<text>` with `<title>`; `printable` only adds the halo class, so the SVG is
+  self-describing by default. Keep the prop for parity).
+- Outputs: `eventClick` / `onEventClick` `{ datum: TimetableEvent, index }`; `dayChange`.
+- DOM (`KC_PARTS.timetable`): root `.kc-timetable` (`--compact` modifier) › compact day switcher
+  `[data-kc-part="day-switch"]` (`button[data-kc-part="day-button"]` per day, `aria-pressed`) ›
+  `svg.kc-svg[data-kc-part="plot"]` with `[data-kc-part="day-header"]` texts, `[data-kc-part="time-label"]`
+  texts (hour labels in the gutter), `[data-kc-part="grid-line"]` (major and `--minor`),
+  `g[data-kc-part="event"].kc-timetable__event[data-id][data-day][data-conflict]` (`tabindex="0"`,
+  `role="button"` when clickable; `rect.kc-timetable__block` + `text.kc-timetable__title` +
+  `text.kc-timetable__subtitle` (omitted when `!fits`) + `<title>` «título · 08:30–10:00 · 1 h 30
+  min» plus «Choque con …» for conflicts), `line[data-kc-part="now-line"]`,
+  `[data-kc-part="empty"]`, `[data-kc-part="loading"]`, `[data-kc-part="mirror-table"]`,
+  `[data-kc-part="csv"]`. Keyboard: Tab between events, Enter/Space activates, ← → change day in
+  compact mode when the switcher has focus.
+- Tooltip: the shared tooltip (`[data-kc-part="tooltip"]`) with title, subtitle, «08:30 – 10:00 ·
+  1 h 30 min», group and «Choque con <title>» lines for conflicts; stays inside the card.
+- Tokens: `--kc-timetable-block-radius` (4px), `--kc-timetable-block-opacity` (0.9),
+  `--kc-timetable-grid` (`--kc-grid`), `--kc-timetable-now` (`--kc-critical`),
+  `--kc-timetable-conflict` (`--kc-critical`); conflict outline 2 px.
+- Texts: `timetableEmpty` «Sin clases», `timetableConflict` «Choque con {title}», `timetableNow`
+  «Ahora», `timetableCsv` «Descargar CSV», `timetableDuration` uses «{h} h {m} min» / «{m} min».
+- Styles `kai-charts-core/styles/timetable.css` (in `all.css` and the React bundle). Print: whole
+  week even in compact mode (`beforeprint` / `@media print`), switcher and buttons hidden.
+- Demo: page «Fechas» card «Horario semanal con choques (SCA)»: 6 days, 9 events incl. one pair of
+  overlapping classes and one triple, `colorBy="group"`, `nowLine`, `csv`, `showTable`; a second
+  compact view at 390 px in the «Teléfono» frame if that frame exists on the page (Angular and React).
+- Tests: core `timetable.spec` (lanes/cluster, conflict flags, geometry, nowY, duration text,
+  CSV); Angular `timetable.spec`, React `timetable.spec` (blocks count, conflict outline class,
+  click/Enter payload, compact switcher, empty, mirror table rows).
+
+### `ScatterChart shapeBy` (§5)
+
+- `shapeBy?: Record<string, ScatterShape>` + `ScatterPoint.shapeKey?: string`: a point with
+  `shapeKey` draws the mapped shape instead of the series shape (colour still from the series), so
+  colour = cohort and shape = status. Legend gets a second row `[data-kc-part="shape-legend"]` with
+  the shape keys when `shapeBy` is set. Core: `ScatterPointView.shape` already exists — resolve it
+  from `shapeBy[point.shapeKey] ?? series.shape`.
+
+### `ProgressList expectedAtCut` (§5)
+
+- `ProgressRow.targetLabel?: string` overrides the list-level `targetLabel` for that row (`Meta`
+  → «Esperado al corte»); `ProgressRowView.targetText` uses it. No DOM change without it.
+

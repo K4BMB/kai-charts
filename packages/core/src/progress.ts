@@ -20,6 +20,8 @@ export interface ProgressItem {
   target?: number;
   /** Value expected at the close: a lighter stretch from `value` to it (ignored if ≤ `value`). */
   projected?: number;
+  /** Name of this row's goal (`Esperado al corte`); overrides the list-level `targetLabel`. */
+  targetLabel?: string;
 }
 
 /** Names of the goal and the projection in aria labels and titles. */
@@ -73,6 +75,7 @@ export function buildProgressRows(
       ),
     );
   return items.map((item) => {
+    const rowTargetLabel = item.targetLabel || targetLabel;
     const target = finite(item.target);
     const projected = projectionOf(item);
     const rowMax = Math.max(item.max ?? listMax, target ?? -Infinity, projected ?? -Infinity);
@@ -82,7 +85,7 @@ export function buildProgressRows(
     const valueText = item.valueText ?? format(item.value);
     const tone = item.tone ?? 'neutral';
     const extras: string[] = [];
-    if (target !== undefined) extras.push(`${targetLabel.toLowerCase()} ${format(target)}`);
+    if (target !== undefined) extras.push(`${rowTargetLabel.toLowerCase()} ${format(target)}`);
     if (projected !== undefined)
       extras.push(`${projectedLabel.toLowerCase()} ${format(projected)}`);
     return {
@@ -97,7 +100,7 @@ export function buildProgressRows(
       ariaLabel: [`${item.label}: ${valueText}`, ...extras].join('; '),
       ...(target === undefined
         ? {}
-        : { targetPercent: share(target), targetText: `${targetLabel} = ${format(target)}` }),
+        : { targetPercent: share(target), targetText: `${rowTargetLabel} = ${format(target)}` }),
       ...(projected === undefined
         ? {}
         : {

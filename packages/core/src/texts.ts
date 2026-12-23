@@ -148,6 +148,15 @@ export interface KcTexts {
   alertsCsv: string;
   /** Accessible text of the count badge: `1.234 casos` (`text` is the formatted count). */
   alertsCount: (count: number, text: string) => string;
+  // Timetable
+  timetableEmpty: string;
+  /** Conflict line of the tooltip / `<title>`: `Choque con Matemática II`. */
+  timetableConflict: (title: string) => string;
+  /** Label of the now line. */
+  timetableNow: string;
+  timetableCsv: string;
+  /** Duration of a block: `1 h 30 min`, `2 h`, `45 min`. */
+  timetableDuration: (hours: number, minutes: number) => string;
 }
 
 /** The es-VE texts (what every component wrote before 0.16). */
@@ -243,6 +252,12 @@ export const KC_TEXTS: KcTexts = {
   alertsShowLess: 'Ver menos',
   alertsCsv: 'Descargar CSV',
   alertsCount: (count, text) => (count === 1 ? `${text} caso` : `${text} casos`),
+  timetableEmpty: 'Sin clases',
+  timetableConflict: (title) => `Choque con ${title}`,
+  timetableNow: 'Ahora',
+  timetableCsv: 'Descargar CSV',
+  timetableDuration: (hours, minutes) =>
+    hours > 0 ? (minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`) : `${minutes} min`,
 };
 
 /** `base` with the keys of `overrides` that are set (a partial dictionary changes only those). */

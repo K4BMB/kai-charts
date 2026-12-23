@@ -170,3 +170,51 @@ describe('computeScatterLayout (R11)', () => {
     expect(best).toBeLessThan(250);
   });
 });
+
+describe('shapeBy (§5)', () => {
+  const series: ScatterSeries[] = [
+    {
+      name: 'Cohorte 2024',
+      points: [
+        { x: 1, y: 10, shapeKey: 'regular' },
+        { x: 2, y: 12, shapeKey: 'retirado' },
+        { x: 3, y: 14 },
+        { x: 4, y: 16, shapeKey: 'desconocido' },
+      ],
+    },
+    { name: 'Cohorte 2025', shape: 'diamond', points: [{ x: 1, y: 20, shapeKey: 'retirado' }] },
+  ];
+  const shapeBy = { regular: 'circle', retirado: 'triangle' } as const;
+
+  it('a point draws shapeBy[shapeKey], keeps the series colour, falls back to the series shape', () => {
+    const l = computeScatterLayout({ ...base, series, shapeBy });
+    expect(l.series.map((s) => s.shape)).toEqual(['circle', 'diamond']);
+    expect(l.points.map((p) => p.shape)).toEqual([
+      'circle',
+      'triangle',
+      'circle',
+      'circle',
+      'triangle',
+    ]);
+    expect(l.points[1].d).toBe(markerPath('triangle', l.points[1].x, l.points[1].y, l.points[1].r));
+    expect(l.points[2].d).toBeNull();
+    expect(l.points[4].color).toBe(l.series[1].color);
+    expect(l.shapeLegend).toEqual([
+      { key: 'regular', shape: 'circle' },
+      { key: 'retirado', shape: 'triangle' },
+    ]);
+  });
+
+  it('without shapeBy the keys are ignored and there is no shape legend', () => {
+    const l = computeScatterLayout({ ...base, series });
+    expect(l.points.map((p) => p.shape)).toEqual([
+      'circle',
+      'circle',
+      'circle',
+      'circle',
+      'diamond',
+    ]);
+    expect(l.shapeLegend).toBeNull();
+    expect(computeScatterLayout({ ...base, series, shapeBy: null }).shapeLegend).toBeNull();
+  });
+});

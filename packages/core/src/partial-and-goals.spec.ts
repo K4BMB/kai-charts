@@ -266,4 +266,25 @@ describe('goal per item (target, projected)', () => {
     expect(rows.map((r) => r.percent)).toEqual([100, 50]);
     expect(rows.every((r) => !('targetPercent' in r) && !('projectedPercent' in r))).toBe(true);
   });
+
+  it('progress: a row-level targetLabel overrides the list label in the text and the aria (§5)', () => {
+    const [cut, plain, blank] = buildProgressRows(
+      [
+        { label: 'Inscritos', value: 954, target: 1100, targetLabel: 'Esperado al corte' },
+        { label: 'Egresados', value: 40, target: 60 },
+        { label: 'Vacío', value: 10, target: 20, targetLabel: '' },
+      ],
+      format,
+      undefined,
+      { targetLabel: 'Objetivo' },
+    );
+    expect(cut.targetText).toBe('Esperado al corte = 1.100');
+    expect(cut.ariaLabel).toBe('Inscritos: 954; esperado al corte 1.100');
+    expect(plain.targetText).toBe('Objetivo = 60');
+    expect(plain.ariaLabel).toBe('Egresados: 40; objetivo 60');
+    expect(blank.targetText).toBe('Objetivo = 20');
+    expect(
+      buildProgressRows([{ label: 'A', value: 1, targetLabel: 'X' }], format)[0],
+    ).not.toHaveProperty('targetText');
+  });
 });

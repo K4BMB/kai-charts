@@ -15,6 +15,8 @@ export interface ScatterPoint {
   id?: string;
   /** Tooltip title instead of the formatted `x`. */
   label?: string;
+  /** Key into `shapeBy` (§5): the point draws that shape instead of the series shape. */
+  shapeKey?: string;
 }
 
 export type ScatterShape = 'circle' | 'square' | 'triangle' | 'diamond';
@@ -51,6 +53,11 @@ export interface ScatterLayoutOptions {
    * padding, zero only when the data reach it). `xDomain` / `yDomain` still win; log axes ignore it.
    */
   includeZero?: boolean;
+  /**
+   * Shape per `ScatterPoint.shapeKey` (§5): colour = series (cohort), shape = key (status). A
+   * point whose key is missing keeps the series shape. Sets `shapeLegend` on the layout.
+   */
+  shapeBy?: Record<string, ScatterShape> | null;
   /** Formats x (numbers, or timestamps when `xType: 'date'`). */
   xFormat: ValueFormatter;
   yFormat: ValueFormatter;
@@ -147,6 +154,8 @@ export interface ScatterLayout {
   yScale: ScatterScale;
   /** Radius legend: min and max size with their radii (`null` without sizes). */
   sizeLegend: { min: number; max: number; minR: number; maxR: number } | null;
+  /** Shape legend (`shapeBy` keys in their order), or `null` without `shapeBy`. */
+  shapeLegend: { key: string; shape: ScatterShape }[] | null;
 }
 
 const PAD = 10;
@@ -263,6 +272,7 @@ export function computeScatterLayout(o: ScatterLayoutOptions): ScatterLayout {
   const excludedNote = o.excludedNote ?? EXCLUDED_NOTE;
   const medianLabel = o.medianLabel ?? MEDIAN_FORMAT;
   const dateFormat = o.dateFormat ?? DATE_FORMAT;
+  const shapeBy = o.shapeBy ?? null;
 
   const seriesViews: ScatterSeriesView[] = o.series.map((s, index) => ({
     key: `s${index}`,
@@ -342,17 +352,19 @@ export function computeScatterLayout(o: ScatterLayoutOptions): ScatterLayout {
     const xText = p.point.label ?? (xType === 'date' ? dateFormat(p.x) : o.xFormat(p.x));
     const yText = o.yFormat(p.y);
     const sizeText = typeof p.size === 'number' ? sizeFormat(p.size) : null;
+    const shape =
+      (p.point.shapeKey !== undefined ? shapeBy?.[p.point.shapeKey] : undefined) ?? view.shape;
     return {
       key: `${p.si}-${p.pi}`,
       seriesIndex: p.si,
       pointIndex: p.pi,
       series: view.name,
-      shape: view.shape,
+      shape,
       color: view.color,
       x,
       y,
       r,
-      d: markerPath(view.shape, x, y, r),
+      d: markerPath(shape, x, y, r),
       xValue: p.x,
       yValue: p.y,
       size: p.size,
@@ -449,6 +461,7 @@ export function computeScatterLayout(o: ScatterLayoutOptions): ScatterLayout {
     xScale,
     yScale,
     sizeLegend: sizes.length ? { min: sMin, max: sMax, minR: rOf(sMin), maxR: rOf(sMax) } : null,
+    shapeLegend: shapeBy ? Object.entries(shapeBy).map(([key, shape]) => ({ key, shape })) : null,
   };
 }
 
