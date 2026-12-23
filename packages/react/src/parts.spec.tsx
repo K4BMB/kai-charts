@@ -13,6 +13,7 @@ import { MonthCalendar } from './month-calendar';
 import { PeriodPicker } from './period-picker';
 import { ProgressList } from './progress-list';
 import { RankingList } from './ranking-list';
+import { AlertList } from './alert-list';
 import { RankingTable } from './ranking-table';
 import { RingChart } from './ring-chart';
 import { VenezuelaMap } from './venezuela-map';
@@ -165,6 +166,19 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'target',
     'track',
     'value',
+  ],
+  'alert-list': [
+    'count',
+    'csv',
+    'empty',
+    'icon',
+    'item',
+    'list',
+    'loading',
+    'more',
+    'title',
+    'who',
+    'why',
   ],
   'ranking-table': [
     'bar',
@@ -357,6 +371,18 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
     <RankingList items={[{ label: 'Jornada A', value: 20, target: 38, sublabel: 'Zulia' }]} />,
     <RankingList items={[]} />,
     <RankingList items={[{ label: 'A', value: 1 }]} loading />,
+  ],
+  'alert-list': [
+    <AlertList
+      items={[
+        { id: 'a', severity: 'critical', title: 'A', why: 'por', who: 'quien', count: 2 },
+        { id: 'b', severity: 'notice', title: 'B' },
+      ]}
+      limit={1}
+      csv
+    />,
+    <AlertList items={[]} />,
+    <AlertList items={[{ id: 'a', severity: 'notice', title: 'A' }]} loading />,
   ],
   'ranking-table': [
     <RankingTable

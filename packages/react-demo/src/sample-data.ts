@@ -1,5 +1,6 @@
 import { VENEZUELA_STATES, isoWeek, parseIsoDate, periodDays, toIsoDate } from 'kai-charts-react';
 import type {
+  AlertItem,
   BarMarker,
   CalendarEvent,
   CalendarKind,
@@ -730,6 +731,52 @@ export const JOURNEY_PROGRESS: ProgressItem[] = [
     target: 1100,
     tone: 'success',
     caption: 'Culminada · meta superada',
+  },
+];
+
+/** Today's alerts of an academic control system (SCA, fictitious): what to look at first. */
+export const TODAY_ALERTS: AlertItem[] = [
+  {
+    id: 'notas-vencidas',
+    severity: 'attention',
+    title: 'Notas vencidas',
+    why: '3 secciones con carga de notas fuera de plazo',
+    who: 'Docentes',
+    count: 28,
+    href: '#/listas?alerta=notas-vencidas',
+  },
+  {
+    id: 'sin-docente',
+    severity: 'critical',
+    title: 'Secciones sin docente asignado',
+    why: 'Inicio de clases en 2 días',
+    who: 'Coordinación académica',
+    count: 7,
+    href: '#/listas?alerta=sin-docente',
+  },
+  {
+    id: 'cupo-lleno',
+    severity: 'notice',
+    title: 'Secciones con cupo lleno',
+    why: 'Lista de espera abierta',
+    who: 'Control de estudios',
+    count: 12,
+  },
+  {
+    id: 'inscripcion-pendiente',
+    severity: 'attention',
+    title: 'Inscripciones sin pago confirmado',
+    why: 'Vence el cierre administrativo',
+    who: 'Administración',
+    count: 45,
+  },
+  {
+    id: 'sincronizacion',
+    severity: 'notice',
+    title: 'Sincronización con SICEU pendiente',
+    why: 'Sin corrida nocturna desde ayer',
+    who: 'Sistemas',
+    count: null,
   },
 ];
 

@@ -2,6 +2,7 @@ import { SoftThemeSample, ThemeSample } from './theme-sample';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   type VisibleRange,
+  AlertList,
   BarChart,
   DataTable,
   FunnelChart,
@@ -22,6 +23,8 @@ import {
   VenezuelaMap,
   WaterfallChart,
   loadStateMap,
+  type AlertSelectEvent,
+  type AlertSort,
   type CalendarDayView,
   type ChartPointEvent,
   type DataTableRow,
@@ -54,6 +57,7 @@ import {
   RISK_SCATTER,
   TERM_FUNNEL,
   TIMETABLE,
+  TODAY_ALERTS,
   NINETY_DAYS,
   NINETY_DAYS_LINE,
   AGE_RANGE,
@@ -313,6 +317,7 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
   // Controlled calendar month and table sort: the components only ask, the host decides.
   const [calendarMonth, setCalendarMonth] = useState<MonthChangeEvent>(CALENDAR_START);
   const [tableSort, setTableSort] = useState<SortChangeEvent>(TABLE_SORT);
+  const [alertSort, setAlertSort] = useState<AlertSort>('none');
   // State map card: the picked state (also set by clicking the national map: drill-down).
   const [stateId, setStateId] = useState('VE-V');
   const stateMap = useStateArrival(stateId);
@@ -373,6 +378,8 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
     setLastEvent({ label: band?.label ?? '—', source: 'Medidor', value: value ?? 'sin dato' });
   const onUnitClick = (row: TableRow) =>
     setLastEvent({ label: row.label, source: 'Unidad móvil', value: row.values.procedures ?? '—' });
+  const onAlertSelect = ({ datum }: AlertSelectEvent) =>
+    setLastEvent({ label: datum.title, source: 'Alerta', value: datum.count ?? 'sin dato' });
   const onDayClick = (day: CalendarDayView) =>
     setLastEvent({ label: day.iso, source: 'Día', value: day.events.length });
   const onPeriodChange = ({ from, to }: PeriodChange) => setReportPeriod({ from, to });
@@ -1534,6 +1541,37 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     trackRadius={2}
                     labelSize={13}
                     label="Densidad de atención por región"
+                  />
+                </section>
+                <section className="card">
+                  <h2>Alertas de hoy (SCA)</h2>
+                  <p className="hint">
+                    Qué mirar primero: borde e icono según la severidad, el porqué y quién actúa,
+                    cifra de casos (o sin ella). Dos filas son enlaces (<code>href</code>); las
+                    demás emiten <code>onSelect</code>. <code>limit=3</code> con «Ver todas» y
+                    descarga CSV.
+                  </p>
+                  <div className="map-actions">
+                    <label className="state-picker">
+                      <input
+                        type="checkbox"
+                        checked={alertSort === 'severity'}
+                        onChange={(event) =>
+                          setAlertSort(event.target.checked ? 'severity' : 'none')
+                        }
+                      />
+                      Por severidad
+                    </label>
+                  </div>
+                  <AlertList
+                    items={empty ? [] : TODAY_ALERTS}
+                    sort={alertSort}
+                    limit={3}
+                    csv
+                    csvFileName="alertas-hoy"
+                    loading={loading}
+                    label="Alertas de hoy"
+                    onSelect={onAlertSelect}
                   />
                 </section>
               </div>

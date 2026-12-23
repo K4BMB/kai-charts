@@ -32,6 +32,7 @@ import {
 } from 'kai-charts-core';
 import { ChartState } from './chart-state';
 import { useKaiChartsConfig, useThemedStyle, withTokens } from './config';
+import { downloadCsv } from './download-csv';
 import {
   fromInteractiveTemplate,
   type RenderCell,
@@ -190,19 +191,6 @@ function Segments({ segments }: { segments: readonly DataTableTextSegment[] }) {
       )}
     </>
   );
-}
-
-function downloadCsv(csv: string, fileName: string): void {
-  if (typeof document === 'undefined') return;
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = /\.csv$/i.test(fileName) ? fileName : `${fileName}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 /**
