@@ -70,9 +70,10 @@ export const SHOWCASE_PAGES = [
   {
     id: 'listas',
     title: 'Listas y rankings',
-    components: ['kc-ranking-list', 'kc-progress-list', 'kc-ranking-table'],
+    components: ['kc-ranking-list', 'kc-progress-list', 'kc-ranking-table', 'kc-alert-list'],
     cards: [
       'Ranking de eficiencia por unidad móvil',
+      'Alertas de hoy (SCA)',
       'Tabla con cebra y cifras en negrita',
       'Densidad de atención por región',
       'Ciudadanos atendidos por estado',

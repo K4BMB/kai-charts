@@ -1,6 +1,7 @@
 import { Component, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KC_PARTS, kcParts, type KcComponentName } from 'kai-charts-core';
+import { KcAlertList } from './alert-list/alert-list';
 import { KcBarChart } from './bar-chart/bar-chart';
 import { KcDataTable } from './data-table/data-table';
 import { KcFunnelChart } from './funnel-chart/funnel-chart';
@@ -205,6 +206,19 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'toolbar',
     'total-cell',
     'totals',
+  ],
+  'alert-list': [
+    'count',
+    'csv',
+    'empty',
+    'icon',
+    'item',
+    'list',
+    'loading',
+    'more',
+    'title',
+    'who',
+    'why',
   ],
 };
 
@@ -486,6 +500,21 @@ class MapHost extends Data {}
 })
 class DataTableHost extends Data {}
 
+@Component({
+  imports: [KcAlertList],
+  template: `
+    <kc-alert-list [items]="alerts" [limit]="1" csv />
+    <kc-alert-list [items]="[]" />
+    <kc-alert-list [items]="alerts" loading />
+  `,
+})
+class AlertHost extends Data {
+  alerts = [
+    { id: 'a', severity: 'critical' as const, title: 'A', why: 'b', who: 'c', count: 2 },
+    { id: 'b', severity: 'notice' as const, title: 'B', href: '#b' },
+  ];
+}
+
 const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'bar-chart': BarHost,
   'line-chart': LineHost,
@@ -503,6 +532,7 @@ const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'period-picker': PeriodHost,
   'venezuela-map': MapHost,
   'data-table': DataTableHost,
+  'alert-list': AlertHost,
 };
 
 describe('stable data-kc-part names (R13.2)', () => {

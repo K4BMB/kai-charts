@@ -1,4 +1,5 @@
 import {
+  AlertItem,
   BarMarker,
   CalendarEvent,
   CalendarKind,
@@ -92,6 +93,52 @@ export const DENSITY: ProgressItem[] = [
     value: 21.3,
     tone: 'success',
     caption: 'Cobertura adecuada · 6.840 trámites',
+  },
+];
+
+/** «Alertas de hoy» del SCA: un feed priorizado (dos con enlace, una sin conteo). */
+export const TODAY_ALERTS: AlertItem[] = [
+  {
+    id: 'notas-vencidas',
+    severity: 'critical',
+    title: 'Notas fuera de plazo',
+    why: '28 secciones sin acta cerrada a 3 días del cierre',
+    who: 'Control de estudios',
+    count: 28,
+    href: '#/vitrina/tablas',
+  },
+  {
+    id: 'inasistencia',
+    severity: 'attention',
+    title: 'Inasistencia sostenida',
+    why: 'Estudiantes con 3 o más faltas seguidas en la semana',
+    who: 'Coordinación',
+    count: 12,
+  },
+  {
+    id: 'sin-docente',
+    severity: 'attention',
+    title: 'Secciones sin docente asignado',
+    why: 'El horario del próximo lapso tiene huecos',
+    who: 'Jefatura de cátedra',
+    count: 4,
+    href: '#/vitrina/fechas',
+  },
+  {
+    id: 'sincronizacion',
+    severity: 'notice',
+    title: 'Sincronización con SICEU pendiente',
+    why: 'Último corte exitoso hace 26 horas',
+    who: 'Sistemas',
+    count: null,
+  },
+  {
+    id: 'solvencias',
+    severity: 'notice',
+    title: 'Solvencias por vencer',
+    why: 'Vencen dentro de los próximos 7 días',
+    who: 'Administración',
+    count: 9,
   },
 ];
 

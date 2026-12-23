@@ -35,6 +35,13 @@ export {
   type DataTableSelectionChange,
 } from './data-table/data-table';
 export { KcWaterfallChart, type WaterfallStepEvent } from './waterfall-chart/waterfall-chart';
+export {
+  KcAlertList,
+  KcAlertIconTpl,
+  type AlertSelectEvent,
+  type KcAlertIconContext,
+  type KcAlertLinkContext,
+} from './alert-list/alert-list';
 export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcScatterChart, type ScatterPointEvent } from './scatter-chart/scatter-chart';
 export { KcHeatmap, type HeatmapCellEvent } from './heatmap/heatmap';

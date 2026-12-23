@@ -1,0 +1,106 @@
+@if (loading()) {
+  <div
+    class="kc-alerts__loading"
+    data-kc-part="loading"
+    role="status"
+    aria-busy="true"
+    [attr.aria-label]="loadingText"
+  >
+    <div class="kc-alerts__skeleton"></div>
+    <div class="kc-alerts__skeleton"></div>
+    <div class="kc-alerts__skeleton"></div>
+  </div>
+} @else if (isEmpty()) {
+  <div class="kc-alerts__empty" data-kc-part="empty" role="status">{{ emptyLabel() }}</div>
+} @else {
+  <ul class="kc-alerts" data-kc-part="list" [attr.aria-label]="label() || null">
+    @for (row of view().items; track row.id) {
+      <!-- The row body is shared by the three shapes (button row, link, consumer link). -->
+      <ng-template #body>
+        <span class="kc-alerts__icon" data-kc-part="icon" aria-hidden="true">
+          @if (icon(); as tpl) {
+            <ng-container
+              *ngTemplateOutlet="
+                tpl;
+                context: { $implicit: row.item, severity: row.severity, token: row.token }
+              "
+            />
+          } @else {
+            <span class="kc-alerts__dot"></span>
+          }
+        </span>
+        <span class="kc-alerts__title" data-kc-part="title">{{ row.title }}</span>
+        @if (row.why) {
+          <span class="kc-alerts__why" data-kc-part="why">{{ row.why }}</span>
+        }
+        @if (row.who) {
+          <span class="kc-alerts__who" data-kc-part="who">{{ row.who }}</span>
+        }
+        @if (row.count !== null) {
+          <span class="kc-alerts__count" data-kc-part="count" [attr.aria-label]="row.countLabel">{{
+            row.countText
+          }}</span>
+        }
+      </ng-template>
+      @if (row.href) {
+        <li
+          data-kc-part="item"
+          [attr.data-severity]="row.severity"
+          [style.--kc-alert-color]="colorOf(row)"
+        >
+          @if (linkTemplate(); as link) {
+            <ng-container
+              *ngTemplateOutlet="
+                link;
+                context: { $implicit: row.item, href: row.href, content: body }
+              "
+            />
+          } @else {
+            <a
+              class="kc-alerts__item kc-alerts__item--link"
+              [href]="row.href"
+              [attr.aria-label]="row.label + ': ' + row.title"
+            >
+              <ng-container *ngTemplateOutlet="body" />
+            </a>
+          }
+        </li>
+      } @else {
+        <li
+          class="kc-alerts__item kc-alerts__item--clickable"
+          data-kc-part="item"
+          [attr.data-severity]="row.severity"
+          [style.--kc-alert-color]="colorOf(row)"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="row.label + ': ' + row.title"
+          (click)="activate(row, $event)"
+          (keydown.enter)="activate(row, $event)"
+          (keydown.space)="activate(row, $event)"
+        >
+          <ng-container *ngTemplateOutlet="body" />
+        </li>
+      }
+    }
+  </ul>
+  @if (showMore() || csv()) {
+    <div class="kc-alerts__actions">
+      @if (showMore()) {
+        <button
+          type="button"
+          class="kc-alerts__more"
+          data-kc-part="more"
+          [attr.aria-expanded]="expanded()"
+          (click)="toggleShowAll()"
+        >
+          {{ moreLabel() }}
+        </button>
+      }
+      @if (csv()) {
+        <button type="button" class="kc-alerts__csv" data-kc-part="csv" (click)="downloadCsv()">
+          {{ texts.alertsCsv }}
+        </button>
+      }
+    </div>
+  }
+}

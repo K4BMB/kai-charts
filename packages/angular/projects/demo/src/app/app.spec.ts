@@ -379,6 +379,44 @@ describe('Showcase', () => {
     expect(title()).toBe('septiembre de 2026');
   });
 
+  it('shows the «Alertas de hoy» feed with limit, «Ver todas», links, CSV and the severity switch', async () => {
+    const { harness, compiled } = await openShowcase('/vitrina/listas');
+    const fixture = harness.fixture;
+    const list = compiled.querySelector('kc-alert-list')!;
+    const titles = () =>
+      Array.from(list.querySelectorAll('[data-kc-part="title"]')).map((t) => t.textContent?.trim());
+    expect(titles()).toEqual([
+      'Notas fuera de plazo',
+      'Inasistencia sostenida',
+      'Secciones sin docente asignado',
+    ]);
+    expect(list.querySelectorAll('a.kc-alerts__item--link')).toHaveLength(2);
+    expect(list.querySelector('[data-kc-part="csv"]')).not.toBeNull();
+    const more = list.querySelector<HTMLButtonElement>('[data-kc-part="more"]')!;
+    expect(more.textContent?.trim()).toBe('Ver todas (2)');
+    more.click();
+    await fixture.whenStable();
+    expect(titles()).toHaveLength(5);
+    // The notice without count has no badge.
+    expect(list.querySelectorAll('[data-kc-part="count"]')).toHaveLength(4);
+    more.click();
+    await fixture.whenStable();
+
+    const bySeverity = list.parentElement!.querySelector<HTMLInputElement>('.toggle input')!;
+    bySeverity.click();
+    await fixture.whenStable();
+    expect(titles()).toEqual([
+      'Notas fuera de plazo',
+      'Inasistencia sostenida',
+      'Secciones sin docente asignado',
+    ]);
+    expect(
+      Array.from(list.querySelectorAll('[data-kc-part="item"]')).map((li) =>
+        li.getAttribute('data-severity'),
+      ),
+    ).toEqual(['critical', 'attention', 'attention']);
+  });
+
   it('applies the loading and empty switches to every chart', async () => {
     const { harness, compiled: page, everyPage } = await openShowcase();
     const [loading, empty] = Array.from(page.querySelectorAll<HTMLInputElement>('.controls input'));
@@ -387,6 +425,7 @@ describe('Showcase', () => {
     await harness.fixture.whenStable();
     let compiled = await everyPage();
     expect(compiled.querySelectorAll('kc-progress-list .kc-state--empty')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-alert-list [data-kc-part="empty"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-list .kc-state--empty')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-line-chart .kc-state--empty')).toHaveLength(16);
     expect(compiled.querySelectorAll('kc-ring-chart .kc-state--empty')).toHaveLength(7);
@@ -407,6 +446,7 @@ describe('Showcase', () => {
     compiled = await everyPage();
     expect(compiled.querySelectorAll('kc-kpi-card[aria-busy="true"]')).toHaveLength(26);
     expect(compiled.querySelectorAll('kc-progress-list [aria-busy="true"]')).toHaveLength(3);
+    expect(compiled.querySelectorAll('kc-alert-list [aria-busy="true"]')).toHaveLength(1);
     expect(compiled.querySelectorAll('kc-ranking-list [aria-busy="true"]')).toHaveLength(7);
     expect(compiled.querySelectorAll('kc-venezuela-map [aria-busy="true"]')).toHaveLength(3);
     expect(compiled.querySelectorAll('kc-line-chart [aria-busy="true"]')).toHaveLength(16);
@@ -482,7 +522,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the seventy-one cards over the pages without dropping or repeating one', async () => {
+  it('spreads the seventy-two cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -492,8 +532,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(71);
-    expect(new Set(seen).size).toBe(71);
+    expect(seen).toHaveLength(72);
+    expect(new Set(seen).size).toBe(72);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);

@@ -11,12 +11,15 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  AlertItem,
+  AlertSelectEvent,
   CalendarDayView,
   ChartPointEvent,
   DataTableRow,
   FunnelStep,
   ItemClickEvent,
   KcFunnelChart,
+  KcAlertList,
   KcBarChart,
   KcDataTable,
   KcFooter,
@@ -150,6 +153,7 @@ import {
   INDEX_BY_STUDENT,
   MINIMUM_GRADE,
   TIMETABLE_BLOCKS,
+  TODAY_ALERTS,
 } from '../sample-data';
 import { KpiIcon } from './kpi-icon';
 import { EnglishTexts } from './english-texts';
@@ -198,6 +202,7 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
     KcVenezuelaMap,
     KcWaterfallChart,
     KcFunnelChart,
+    KcAlertList,
     KcGaugeChart,
     KcScatterChart,
     KcHeatmap,
@@ -248,6 +253,9 @@ export class Showcase {
   protected readonly compactKpis = KPIS.slice(0, 3);
   protected readonly stackedKpis = STACKED_KPIS;
   protected readonly densityTop = DENSITY.slice(0, 3);
+  protected readonly todayAlerts: AlertItem[] = TODAY_ALERTS;
+  /** «Por severidad» switch of the alert card. */
+  protected readonly alertsBySeverity = signal(false);
   protected readonly calendarKinds = CALENDAR_KINDS;
   protected readonly calendarEvents = CALENDAR_EVENTS;
   protected readonly tableColumns = RANKING_TABLE_COLUMNS;
@@ -563,6 +571,10 @@ export class Showcase {
 
   protected onDensityClick({ item }: ItemClickEvent<ProgressItem>): void {
     this.lastClick.set({ category: item.label, series: 'Densidad', value: item.value });
+  }
+
+  protected onAlertSelect({ datum }: AlertSelectEvent): void {
+    this.lastClick.set({ category: datum.title, series: 'Alerta', value: datum.count ?? '—' });
   }
 
   protected onRankingClick({ item }: ItemClickEvent<RankingItem>): void {

@@ -966,6 +966,32 @@
           </section>
           <div class="grid">
             <section class="card">
+              <h2>Alertas de hoy (SCA)</h2>
+              <p class="hint">
+                Feed priorizado: borde y punto del color de la severidad, el porqué, quién actúa y
+                el conteo. Dos filas son enlaces (<code>href</code>); las demás emiten
+                <code>select</code>. <code>limit=3</code> esconde el resto tras «Ver todas».
+              </p>
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  [checked]="alertsBySeverity()"
+                  (change)="alertsBySeverity.set(!alertsBySeverity())"
+                />
+                Por severidad
+              </label>
+              <kc-alert-list
+                [items]="empty() ? [] : todayAlerts"
+                [sort]="alertsBySeverity() ? 'severity' : 'none'"
+                [limit]="3"
+                csv
+                csvFileName="alertas-de-hoy"
+                [loading]="loading()"
+                label="Alertas de hoy"
+                (select)="onAlertSelect($event)"
+              />
+            </section>
+            <section class="card">
               <h2>Tabla con cebra y cifras en negrita</h2>
               <p class="hint">
                 Cabeceras como se escriben (<code>headerCase="normal"</code>), filas alternas
