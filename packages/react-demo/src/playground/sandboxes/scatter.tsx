@@ -34,6 +34,14 @@ const SCALES = [
   { value: 'log', label: 'Logarítmica' },
 ] as const;
 
+/** `includeZero` (R9): omitted (the nice range of the data), forced zero or fitted to the data. */
+const INCLUDE_ZERO = [
+  { value: 'auto', label: 'Automático (rango de los datos)' },
+  { value: 'true', label: 'Incluir el cero' },
+  { value: 'false', label: 'Ajustar al rango con margen' },
+] as const;
+type IncludeZeroOption = (typeof INCLUDE_ZERO)[number]['value'];
+
 const SERIES_NAMES = SCATTER_SERIES.map((s) => s.name);
 const SERIES_OPTIONS = SERIES_NAMES.map((name) => ({ value: name, label: name }));
 
@@ -63,6 +71,7 @@ export function ScatterSandbox() {
   const [rows, setRows] = useState<PointRow[]>(INITIAL_ROWS);
   const [yScale, setYScale] = useState<ScatterScale>('log');
   const [xScale, setXScale] = useState<ScatterScale>('linear');
+  const [includeZeroOption, setIncludeZeroOption] = useState<IncludeZeroOption>('auto');
   const [showMedian, setShowMedian] = useState(true);
   const [showSizeLegend, setShowSizeLegend] = useState(true);
   const [legendPosition, setLegendPosition] = useState<LegendPosition>('bottom');
@@ -86,6 +95,7 @@ export function ScatterSandbox() {
     [goal],
   );
   const sizeRangePx = useMemo<[number, number]>(() => [minR, Math.max(minR, maxR)], [minR, maxR]);
+  const includeZero = includeZeroOption === 'auto' ? undefined : includeZeroOption === 'true';
   const columns = useMemo<RowsColumn<PointRow>[]>(
     () => [
       { key: 'series', label: 'Serie', type: 'select', options: SERIES_OPTIONS },
@@ -106,6 +116,7 @@ export function ScatterSandbox() {
     const props = ['series={series}'];
     if (xScale !== 'linear') props.push(`xScale="${xScale}"`);
     if (yScale !== 'linear') props.push(`yScale="${yScale}"`);
+    if (includeZero !== undefined) props.push(`includeZero={${includeZero}}`);
     props.push(`yFormat={${literal(HOURS_FORMAT)}}`);
     if (showMedian) props.push('showMedian');
     if (showSizeLegend) props.push('showSizeLegend');
@@ -126,6 +137,7 @@ export function ScatterSandbox() {
     series,
     xScale,
     yScale,
+    includeZero,
     showMedian,
     showSizeLegend,
     legendPosition,
@@ -180,6 +192,13 @@ export function ScatterSandbox() {
             value={xScale}
             options={SCALES}
             onChange={setXScale}
+          />
+          <SelectField
+            label="Cero en los ejes (includeZero)"
+            value={includeZeroOption}
+            options={INCLUDE_ZERO}
+            onChange={setIncludeZeroOption}
+            wide
           />
           <Check
             label="Mediana por serie (showMedian)"
@@ -252,6 +271,7 @@ export function ScatterSandbox() {
           series={empty ? [] : series}
           xScale={xScale}
           yScale={yScale}
+          includeZero={includeZero}
           yFormat={HOURS_FORMAT}
           showMedian={showMedian}
           showSizeLegend={showSizeLegend}

@@ -20,7 +20,14 @@ import {
   SelectField,
   TextField,
 } from '../fields';
-import { LEGEND_ALIGNS, LEGEND_MARKERS, LEGEND_POSITIONS } from '../legend-options';
+import {
+  LABEL_ROTATIONS,
+  LEGEND_ALIGNS,
+  LEGEND_MARKERS,
+  LEGEND_POSITIONS,
+  labelRotationOf,
+  type LabelRotationOption,
+} from '../legend-options';
 import { MatrixEditor, useMatrixData } from '../matrix-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -80,6 +87,7 @@ export function LineSandbox() {
   const [showGrid, setShowGrid] = useState(true);
   const [showValueAxis, setShowValueAxis] = useState(true);
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
+  const [rotation, setRotation] = useState<LabelRotationOption>('auto');
   const [showTable, setShowTable] = useState(false);
   const [loading, setLoading] = useState(false);
   const [empty, setEmpty] = useState(false);
@@ -111,6 +119,7 @@ export function LineSandbox() {
     [band],
   );
 
+  const labelRotation = labelRotationOf(rotation);
   const code = useMemo(() => {
     const props = ['categories={categories}', 'series={series}'];
     if (curve !== 'smooth') props.push(`curve="${curve}"`);
@@ -131,6 +140,7 @@ export function LineSandbox() {
     if (!showGrid) props.push('showGrid={false}');
     if (!showValueAxis) props.push('showValueAxis={false}');
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
+    if (labelRotation !== undefined) props.push(`labelRotation={${labelRotation}}`);
     if (showTable) props.push('showTable');
     if (legend !== 'auto') props.push(`showLegend={${legend}}`);
     if (height !== 280) props.push(`height={${height}}`);
@@ -168,6 +178,7 @@ export function LineSandbox() {
     showGrid,
     showValueAxis,
     showCategoryAxis,
+    labelRotation,
     showTable,
     legend,
     height,
@@ -281,6 +292,13 @@ export function LineSandbox() {
             checked={showCategoryAxis}
             onChange={setShowCategoryAxis}
           />
+          <SelectField
+            label="Giro de las etiquetas (labelRotation)"
+            value={rotation}
+            options={LABEL_ROTATIONS}
+            onChange={setRotation}
+            wide
+          />
           <Check label="Tabla espejo" checked={showTable} onChange={setShowTable} />
           <Check label="Cargando" checked={loading} onChange={setLoading} />
           <Check label="Sin datos" checked={empty} onChange={setEmpty} />
@@ -349,6 +367,7 @@ export function LineSandbox() {
           showGrid={showGrid}
           showValueAxis={showValueAxis}
           showCategoryAxis={showCategoryAxis}
+          labelRotation={labelRotation}
           showTable={showTable}
           showLegend={legendValue(legend)}
           legendPosition={legendPosition}

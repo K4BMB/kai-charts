@@ -47,6 +47,13 @@ import {
 } from 'kai-charts-react';
 import { KpiIcon } from './kpi-icon';
 import {
+  APPROVAL_BY_PERIOD,
+  CAREERS_ENROLLED,
+  COHORT_AVERAGE,
+  COHORT_GRADES,
+  RISK_SCATTER,
+  TERM_FUNNEL,
+  TIMETABLE,
   NINETY_DAYS,
   NINETY_DAYS_LINE,
   AGE_RANGE,
@@ -582,6 +589,53 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     ))}
                   </div>
                 </section>
+                <section className="card card--wide">
+                  <h2>KPI plano, vacío y con enlace (R4·R10·R11)</h2>
+                  <p className="hint">
+                    Tres tarjetas dentro de la tarjeta de la app: <code>variant="plain"</code> no
+                    dibuja marco propio (R4); <code>emptyText</code> escribe «Sin clases cerradas en
+                    este período» donde iría el 0 %, con ícono, etiqueta y huecos reservados (R10);{' '}
+                    <code>footer</code> recibe tu propio enlace bajo la minitendencia y{' '}
+                    <code>reserveSlots</code> guarda esa línea en las que no lo tienen (R11).
+                  </p>
+                  <div className="kpi-row">
+                    <KpiCard
+                      variant="plain"
+                      label="Estudiantes sin foto"
+                      value={empty ? '—' : 128}
+                      loading={loading}
+                      spark={[160, 152, 147, 140, 133, 128]}
+                      trend={-0.04}
+                      invertTrend
+                      subtext="esta semana"
+                      reserveSlots
+                      icon={<KpiIcon name="users" />}
+                      footer={<a href="#/vitrina/indicadores">Ver detalle</a>}
+                    />
+                    <KpiCard
+                      variant="plain"
+                      label="Asistencia registrada"
+                      value={0}
+                      loading={loading}
+                      emptyText={empty ? 'Sin datos' : 'Sin clases cerradas en este período'}
+                      reserveSlots
+                      icon={<KpiIcon name="calendar" />}
+                    />
+                    <KpiCard
+                      variant="plain"
+                      label="Secciones con conflicto"
+                      value={empty ? '—' : 6}
+                      loading={loading}
+                      trend={-0.14}
+                      invertTrend
+                      subtext="frente a la semana pasada"
+                      spark={[11, 9, 9, 8, 7, 6]}
+                      reserveSlots
+                      icon={<KpiIcon name="alert" />}
+                      footer={<a href="#/vitrina/matriz">Ver horario</a>}
+                    />
+                  </div>
+                </section>
               </div>
             </>
           )}
@@ -966,6 +1020,69 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   onVisibleRangeChange={setNinetyRange}
                 />
               </section>
+              <section className="card">
+                <h2>Etiquetas largas en barras horizontales (R1)</h2>
+                <p className="hint">
+                  Dos carreras que empiezan igual quedaban cortadas al mismo texto. Arriba,{' '}
+                  <code>categoryLabelLines={'{2}'}</code>: el nombre se parte en una palabra y el
+                  completo queda en <code>title</code>; abajo,{' '}
+                  <code>categoryLabelWidth={'{230}'}</code> ensancha la columna para que entren en
+                  una línea.
+                </p>
+                <BarChart
+                  {...common}
+                  categories={CAREERS_ENROLLED.categories}
+                  series={empty ? NO_DATA : CAREERS_ENROLLED.series}
+                  orientation="horizontal"
+                  categoryLabelLines={2}
+                  showValues
+                  showLegend={false}
+                  height={240}
+                  label="Inscritos por carrera (dos líneas)"
+                  categoryHeader="Carrera"
+                />
+                <BarChart
+                  {...common}
+                  categories={CAREERS_ENROLLED.categories}
+                  series={empty ? NO_DATA : CAREERS_ENROLLED.series}
+                  orientation="horizontal"
+                  categoryLabelWidth={230}
+                  categoryLabelLines={1}
+                  showValues
+                  showLegend={false}
+                  height={200}
+                  label="Inscritos por carrera (columna ancha)"
+                  categoryHeader="Carrera"
+                />
+              </section>
+              <section className="card">
+                <h2>Etiquetas cortas sin girar (R2)</h2>
+                <p className="hint">
+                  Diecisiete cohortes: con <code>labelRotation="auto"</code> giran; con{' '}
+                  <code>labelRotation={'{0}'}</code> siguen derechas y se muestra una de cada N, y
+                  con <code>{'{45}'}</code> giran a ese ángulo solo cuando no caben.
+                </p>
+                <BarChart
+                  {...common}
+                  categories={COHORT_AVERAGE.categories}
+                  series={empty ? NO_DATA : COHORT_AVERAGE.series}
+                  labelRotation={0}
+                  showLegend={false}
+                  height={200}
+                  label="Promedio por cohorte (sin girar)"
+                  categoryHeader="Cohorte"
+                />
+                <BarChart
+                  {...common}
+                  categories={COHORT_AVERAGE.categories}
+                  series={empty ? NO_DATA : COHORT_AVERAGE.series}
+                  labelRotation={45}
+                  showLegend={false}
+                  height={200}
+                  label="Promedio por cohorte (45°)"
+                  categoryHeader="Cohorte"
+                />
+              </section>
             </div>
           )}
 
@@ -1228,6 +1345,59 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                     showTable={showTable}
                   />
                 </section>
+                <section className="card">
+                  <h2>Corte sin eje y meta a la izquierda (R6·R7)</h2>
+                  <p className="hint">
+                    Las barras llevan el eje y el % de aprobación debajo lo esconde (
+                    <code>showCategoryAxis={'{false}'}</code>); con el mismo{' '}
+                    <code>partialFrom</code> la franja rayada del período en curso se ve en los dos
+                    y <code>partialLegend={'{false}'}</code> evita repetir «En curso» (R6). Abajo,
+                    la etiqueta «Mínimo aprobatorio» se va sola al inicio cuando un valor final la
+                    taparía; <code>referenceLabelAnchor</code> o <code>labelAnchor</code> la fijan
+                    (R7).
+                  </p>
+                  <BarChart
+                    {...common}
+                    categories={APPROVAL_BY_PERIOD.categories}
+                    series={empty ? NO_DATA : APPROVAL_BY_PERIOD.bars}
+                    partialFrom={APPROVAL_BY_PERIOD.partialFrom}
+                    partialLabel="En curso"
+                    stacked
+                    height={200}
+                    label="Aprobados y reprobados por período"
+                    categoryHeader="Período"
+                  />
+                  <LineChart
+                    loading={loading}
+                    showTable={showTable}
+                    categories={APPROVAL_BY_PERIOD.categories}
+                    series={empty ? NO_DATA : APPROVAL_BY_PERIOD.line}
+                    partialFrom={APPROVAL_BY_PERIOD.partialFrom}
+                    partialLabel="En curso"
+                    partialLegend={false}
+                    showCategoryAxis={false}
+                    showEndValues
+                    includeZero={false}
+                    height={140}
+                    label="% de aprobación por período"
+                    categoryHeader="Período"
+                    onPointClick={onBarClick}
+                  />
+                  <LineChart
+                    loading={loading}
+                    showTable={showTable}
+                    categories={COHORT_GRADES.categories}
+                    series={empty ? NO_DATA : COHORT_GRADES.series}
+                    referenceLines={COHORT_GRADES.reference}
+                    showEndValues
+                    endLabel="name"
+                    includeZero={false}
+                    height={240}
+                    label="Promedio por cohorte y período"
+                    categoryHeader="Período"
+                    onPointClick={onBarClick}
+                  />
+                </section>
               </div>
             </>
           )}
@@ -1465,6 +1635,38 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   />
                 </div>
               </section>
+              <section className="card">
+                <h2>Embudo y medidor imprimibles (R5)</h2>
+                <p className="hint">
+                  Con <code>printable</code> el número, el rótulo del semáforo, la nota y la meta
+                  del medidor van como <code>&lt;text&gt;</code> dentro del <code>&lt;svg&gt;</code>{' '}
+                  con halo, y las etiquetas del embudo también: un PDF que solo rasteriza el SVG las
+                  conserva. Las copias HTML quedan ocultas sin mover el diseño.
+                </p>
+                <div className="gauge-pair">
+                  <GaugeChart
+                    value={empty ? null : 68}
+                    bands={GAUGE_BANDS}
+                    target={{ value: 80, label: 'Meta' }}
+                    caption="de asistencia"
+                    label="Asistencia del período"
+                    printable
+                    loading={loading}
+                    showTable={showTable}
+                    onGaugeClick={onGaugeClick}
+                  />
+                  <FunnelChart
+                    steps={empty ? [] : TERM_FUNNEL}
+                    printable
+                    barHeight={24}
+                    loading={loading}
+                    showTable={showTable}
+                    label="Estudiantes por etapa del período"
+                    valueName="Estudiantes"
+                    onStepClick={onFunnelClick}
+                  />
+                </div>
+              </section>
             </div>
           )}
 
@@ -1557,6 +1759,37 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   onPointClick={onScatterClick}
                 />
               </section>
+              <section className="card">
+                <h2>Dispersión ajustada al rango (R9)</h2>
+                <p className="hint">
+                  Índice de riesgo entre 10 y 20 contra asistencia del 60 al 100 %: con{' '}
+                  <code>includeZero={'{false}'}</code> los ejes se ajustan a los datos con un paso
+                  de margen (8–22); con <code>includeZero</code> el cero entra en los dos ejes, como
+                  en <code>LineChart</code>.
+                </p>
+                <ScatterChart
+                  series={empty ? [] : RISK_SCATTER}
+                  includeZero={false}
+                  showTable={showTable}
+                  loading={loading}
+                  xHeader="Asistencia (%)"
+                  valueHeader="Índice"
+                  height={240}
+                  label="Riesgo por asistencia (ajustado)"
+                  onPointClick={onScatterClick}
+                />
+                <ScatterChart
+                  series={empty ? [] : RISK_SCATTER}
+                  includeZero
+                  showTable={showTable}
+                  loading={loading}
+                  xHeader="Asistencia (%)"
+                  valueHeader="Índice"
+                  height={200}
+                  label="Riesgo por asistencia (desde cero)"
+                  onPointClick={onScatterClick}
+                />
+              </section>
             </div>
           )}
 
@@ -1635,6 +1868,27 @@ export function Showcase({ page, loading, empty, showTable }: ShowcaseProps) {
                   loading={loading}
                   label="Actas devueltas por oficina y semana"
                   rowHeader="Oficina"
+                  onCellClick={onHeatmapClick}
+                />
+              </section>
+              <section className="card">
+                <h2>Horario por bloques con grupos de hora (R8)</h2>
+                <p className="hint">
+                  Bloques de 45 minutos agrupados por hora (<code>columnGroups</code>): una franja
+                  superior con la hora, fija junto a las etiquetas de columna, y un separador en el
+                  primer bloque de cada hora. El bloque de 12:15 queda fuera de los grupos.
+                </p>
+                <Heatmap
+                  rows={empty ? [] : TIMETABLE.rows}
+                  columns={empty ? [] : TIMETABLE.columns}
+                  data={empty ? [] : TIMETABLE.data}
+                  columnGroups={TIMETABLE.columnGroups}
+                  cellLabel
+                  rowTotals
+                  showTable={showTable}
+                  loading={loading}
+                  label="Secciones por bloque horario"
+                  rowHeader="Día"
                   onCellClick={onHeatmapClick}
                 />
               </section>

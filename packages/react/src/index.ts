@@ -2,7 +2,7 @@
 // only need to import from 'kai-charts-react'.
 export * from 'kai-charts-core';
 export { KaiChartsProvider, useKaiChartsConfig, type KaiChartsConfig } from './config';
-export type { KaiChartsProviderProps } from './config';
+export type { KaiChartsProviderConfig, KaiChartsProviderProps } from './config';
 export { useContainerWidth } from './use-container-width';
 export { Legend, type LegendProps } from './legend';
 export { Tooltip, type TooltipProps } from './tooltip';

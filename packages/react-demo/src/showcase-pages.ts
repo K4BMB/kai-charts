@@ -8,7 +8,13 @@ const PAGES = [
     id: 'indicadores',
     title: 'Indicadores',
     components: ['KpiCard'],
-    cards: ['Indicadores', 'Indicador con tendencia y meta', 'Indicador compacto'],
+    cards: [
+      'Indicadores',
+      'Indicador con tendencia y meta',
+      'Indicadores apilados y centrados (C19)',
+      'Indicador compacto',
+      'KPI plano, vacío y con enlace (R4·R10·R11)',
+    ],
   },
   {
     id: 'mapas',
@@ -38,6 +44,8 @@ const PAGES = [
       'Columnas de 28 px con degradado',
       'Leyenda arriba, con círculos',
       'Muchos días: desplazable (C20)',
+      'Etiquetas largas en barras horizontales (R1)',
+      'Etiquetas cortas sin girar (R2)',
     ],
   },
   {
@@ -56,6 +64,7 @@ const PAGES = [
       'Letra de 13 px sin encimarse',
       'Dos lunes en la misma línea',
       'Muchos días en línea: desplazable (C20)',
+      'Corte sin eje y meta a la izquierda (R6·R7)',
     ],
   },
   {
@@ -82,6 +91,7 @@ const PAGES = [
       'Anillo: pista, extremos y medio anillo',
       'Precisión de la carga',
       'Dos en una fila del teléfono',
+      'Embudo y medidor imprimibles (R5)',
     ],
   },
   {
@@ -93,13 +103,19 @@ const PAGES = [
       'Cuadre: de lo registrado a lo que cuenta',
       'Cómo se suma el tiempo',
       'Tiempos de respuesta',
+      'Dispersión ajustada al rango (R9)',
     ],
   },
   {
     id: 'matriz',
     title: 'Matriz',
     components: ['Heatmap'],
-    cards: ['Cuadre diario', 'Trámites por hora', 'Actas devueltas por oficina'],
+    cards: [
+      'Cuadre diario',
+      'Trámites por hora',
+      'Actas devueltas por oficina',
+      'Horario por bloques con grupos de hora (R8)',
+    ],
   },
   {
     id: 'fechas',

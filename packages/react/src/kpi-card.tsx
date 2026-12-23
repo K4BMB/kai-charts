@@ -45,6 +45,18 @@ export interface KpiCardProps {
    * one row with a 46 px circle, a 14 px label, a 24 px value and the note in one line.
    */
   variant?: 'plain' | 'card' | 'compact';
+  /**
+   * Empty state (R10): the text printed where the value goes (`.kc-kpi__empty`); icon, label,
+   * `reserveSlots` layout and `aria-label` stay, spark, target and trend are not drawn.
+   * `loading` wins.
+   */
+  emptyText?: string;
+  /**
+   * Content under the spark/target row (R11), e.g. a `<Link>` to the module that explains the
+   * figure; the card never navigates by itself. With `reserveSlots` the line is kept even
+   * without a footer (`--kc-kpi-footer-height`) so tiles align.
+   */
+  footer?: ReactNode;
   /** Side of the icon circle, px (`--kc-kpi-icon-circle-size`; 48, compact 46). */
   iconCircleSize?: number;
   /** Size of the icon drawing, px (`--kc-kpi-icon-size`; 22). */
@@ -110,7 +122,7 @@ export function KpiCard({
   sparkPartialLast = false,
   target,
   targetLabel,
-  variant = 'plain',
+  variant: variantProp,
   iconCircleSize,
   iconSize,
   accentSurface,
@@ -127,10 +139,15 @@ export function KpiCard({
   targetValue,
   metaSeparator,
   reserveSlots = false,
+  emptyText,
+  footer,
   className,
   style: styleProp,
 }: KpiCardProps) {
+  const variant = variantProp ?? 'plain';
   const stacked = layout === 'stacked';
+  const isEmpty = !loading && emptyText !== undefined;
+  const hasFooter = footer !== undefined && footer !== null;
   const resolvedAlign = align ?? (stacked ? 'center' : 'start');
   const style = useThemedStyle(styleProp);
   const config = useKaiChartsConfig();
@@ -176,6 +193,8 @@ export function KpiCard({
   const classes = ['kc-chart', 'kc-kpi'];
   if (loading) classes.push('kc-kpi--loading');
   if (variant === 'card') classes.push('kc-kpi--card');
+  // Explicit `plain` (R4) clears any frame the host gives `.kc-kpi`; the default keeps the DOM.
+  if (variantProp === 'plain') classes.push('kc-kpi--plain');
   if (variant === 'compact') classes.push('kc-kpi--compact');
   if (truncated) classes.push('kc-kpi--truncate');
   if (stacked) classes.push('kc-kpi--stacked');
@@ -186,18 +205,18 @@ export function KpiCard({
   // Unique id of the spark area gradient, one per card (C19.1).
   const gradientId = `kc-grad-${useId().replace(/:/g, '')}`;
   const sparkline = useMemo(() => {
-    if (!spark || spark.length === 0) return null;
+    if (isEmpty || !spark || spark.length === 0) return null;
     const result = computeSparkline(spark, {
       width: sparkWidth ?? (stacked ? 200 : 100),
       height: sparkHeight ?? (stacked ? 32 : 28),
       padding: stacked ? 4 : 3,
     });
     return result.empty ? null : result;
-  }, [spark, sparkWidth, sparkHeight, stacked]);
+  }, [isEmpty, spark, sparkWidth, sparkHeight, stacked]);
   const texts = config.texts;
   const targetNumber = targetValue ?? value;
   const targetView =
-    target !== undefined && typeof targetNumber === 'number'
+    !isEmpty && target !== undefined && typeof targetNumber === 'number'
       ? describeTarget(
           targetNumber,
           target,
@@ -249,9 +268,15 @@ export function KpiCard({
           {label}
         </div>
       )}
-      <div data-kc-part="value" className="kc-kpi__value">
-        {valueText}
-      </div>
+      {isEmpty ? (
+        <div data-kc-part="empty" className="kc-kpi__empty">
+          {emptyText}
+        </div>
+      ) : (
+        <div data-kc-part="value" className="kc-kpi__value">
+          {valueText}
+        </div>
+      )}
       {sparkline && (
         <svg
           data-kc-part="spark"
@@ -304,7 +329,7 @@ export function KpiCard({
       {!targetView && reserveSlots && (
         <div data-kc-part="slot" className="kc-kpi__slot kc-kpi__slot--target" aria-hidden="true" />
       )}
-      {stacked && hasStackedMeta && (
+      {stacked && !isEmpty && hasStackedMeta && (
         <div data-kc-part="meta" className="kc-kpi__meta">
           {trendView && <Trend trend={trendView} />}
           {metaLine !== '' && (
@@ -314,7 +339,7 @@ export function KpiCard({
           )}
         </div>
       )}
-      {!stacked && hasMeta && (
+      {!stacked && !isEmpty && hasMeta && (
         <div data-kc-part="meta" className="kc-kpi__meta">
           {trendView && <Trend trend={trendView} />}
           {subtext !== '' && (
@@ -326,6 +351,15 @@ export function KpiCard({
               {subtext}
             </span>
           )}
+        </div>
+      )}
+      {(hasFooter || reserveSlots) && (
+        <div
+          data-kc-part="footer"
+          className={reserveSlots ? 'kc-kpi__footer kc-kpi__footer--reserved' : 'kc-kpi__footer'}
+          aria-hidden={hasFooter ? undefined : 'true'}
+        >
+          {footer}
         </div>
       )}
     </>

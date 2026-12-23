@@ -44,6 +44,13 @@ export interface GaugeChartProps {
   label?: string;
   /** Shows a mirror table with the value, its band and the goal. */
   showTable?: boolean;
+  /**
+   * Print-safe (R5): the value, its band label, the caption and the goal are also drawn as
+   * `<text>` inside the `<svg>` (`.kc-gauge__value--svg`, `.kc-gauge__caption--svg`,
+   * `.kc-gauge__target--svg`, with a halo) so a serialized or rasterised SVG is self-describing;
+   * the HTML copies stay in the layout but hidden (`aria-hidden`, `.kc-print-hidden`).
+   */
+  printable?: boolean;
   loading?: boolean;
   /** Locale for `Intl` formatting (defaults to the provider config, `es-VE`). */
   locale?: string;
@@ -80,6 +87,7 @@ export function GaugeChart({
   trackColor,
   label = '',
   showTable = false,
+  printable = false,
   loading = false,
   locale,
   onGaugeClick,
@@ -164,6 +172,40 @@ export function GaugeChart({
     );
   } else {
     const t = layout.target;
+    // `printable` (R5): the texts of the center and under the figure, drawn inside the SVG (same
+    // geometry as the Angular renderer). The number sits on the baseline of the HTML one; band
+    // label, caption and goal follow in small lines, and the viewBox grows when they run past
+    // the drawing so nothing is clipped.
+    const textBase = layout.height * (1 - layout.centerBottom / 100);
+    const small = Math.max(10, Math.round(layout.size * 0.045));
+    const svgValueSize = layout.hasValue ? layout.valueFontSize : small + 2;
+    const svgLines: { key: string; className: string; text: string; y: number }[] = [];
+    if (printable) {
+      let y = textBase + small * 0.9;
+      if (layout.bandLabel) {
+        svgLines.push({
+          key: 'band',
+          className: 'kc-gauge__caption--svg',
+          text: layout.bandLabel,
+          y,
+        });
+        y += small * 1.3;
+      }
+      if (caption) {
+        svgLines.push({ key: 'caption', className: 'kc-gauge__caption--svg', text: caption, y });
+        y += small * 1.3;
+      }
+      if (t) svgLines.push({ key: 'target', className: 'kc-gauge__target--svg', text: t.text, y });
+    }
+    const lastLine = svgLines[svgLines.length - 1];
+    const svgHeight =
+      printable && lastLine
+        ? Math.max(layout.height, Math.ceil(lastLine.y + small))
+        : layout.height;
+    const viewBox = printable ? `0 0 ${layout.size} ${svgHeight}` : layout.viewBox;
+    const hiddenCopy = printable
+      ? { 'aria-hidden': true as const, hiddenClass: ' kc-print-hidden' }
+      : { 'aria-hidden': undefined, hiddenClass: '' };
     content = (
       <>
         <div
@@ -180,7 +222,7 @@ export function GaugeChart({
           onClick={() => activate()}
           onKeyDown={onKeyDown}
         >
-          <svg className="kc-svg kc-gauge__svg" viewBox={layout.viewBox} aria-hidden="true">
+          <svg className="kc-svg kc-gauge__svg" viewBox={viewBox} aria-hidden="true">
             <path
               data-kc-part="track"
               className="kc-gauge__track"
@@ -215,8 +257,33 @@ export function GaugeChart({
                 y2={t.y2}
               />
             )}
+            {printable && (
+              <text
+                className="kc-gauge__value--svg"
+                x={layout.cx}
+                y={textBase - svgValueSize * 0.5}
+                fontSize={svgValueSize}
+              >
+                {layout.valueText}
+              </text>
+            )}
+            {svgLines.map((line) => (
+              <text
+                key={line.key}
+                className={line.className}
+                x={layout.cx}
+                y={line.y}
+                fontSize={small}
+              >
+                {line.text}
+              </text>
+            ))}
           </svg>
-          <div className="kc-gauge__center" style={{ bottom: `${layout.centerBottom}%` }}>
+          <div
+            className={`kc-gauge__center${hiddenCopy.hiddenClass}`}
+            style={{ bottom: `${layout.centerBottom}%` }}
+            aria-hidden={hiddenCopy['aria-hidden']}
+          >
             {renderCenter ? (
               renderCenter(layout.valueText, layout.bandLabel ?? '', value ?? null)
             ) : (
@@ -242,12 +309,20 @@ export function GaugeChart({
           </div>
         </div>
         {caption && (
-          <div data-kc-part="caption" className="kc-gauge__caption">
+          <div
+            data-kc-part="caption"
+            className={`kc-gauge__caption${hiddenCopy.hiddenClass}`}
+            aria-hidden={hiddenCopy['aria-hidden']}
+          >
             {caption}
           </div>
         )}
         {t && (
-          <div data-kc-part="target-label" className="kc-gauge__target-label">
+          <div
+            data-kc-part="target-label"
+            className={`kc-gauge__target-label${hiddenCopy.hiddenClass}`}
+            aria-hidden={hiddenCopy['aria-hidden']}
+          >
             <i className="kc-gauge__target-key" aria-hidden="true" />
             <span>{t.text}</span>
           </div>

@@ -81,6 +81,7 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
   'funnel-chart': ['bar', 'empty', 'loading', 'mirror-table', 'missing', 'plot', 'step-label'],
   heatmap: [
     'cell',
+    'column-group',
     'column-header',
     'column-total',
     'empty',
@@ -141,7 +142,7 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'track',
     'trend',
   ],
-  'kpi-card': ['caption', 'label', 'meta', 'trend', 'value'],
+  'kpi-card': ['caption', 'empty', 'label', 'meta', 'trend', 'value'],
   'progress-list': [
     'bar',
     'empty',
@@ -274,6 +275,7 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
         { value: 1, label: 'Mal' },
       ]}
       rowGroups={[{ label: 'G', rows: 2 }]}
+      columnGroups={[{ label: 'H', columns: 2 }]}
       rowTotals
       columnTotals
       showTable
@@ -342,6 +344,7 @@ const CASES: Record<Exclude<KcComponentName, 'state-map'>, ReactElement[]> = {
   'kpi-card': [
     <KpiCard label="Actas" value={1200} subtext="del mes" trend={0.08} />,
     <KpiCard label="Actas" value={1200} loading />,
+    <KpiCard label="Actas" value={0} emptyText="Sin actas" />,
   ],
   'progress-list': [
     <ProgressList

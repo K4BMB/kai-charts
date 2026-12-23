@@ -18,7 +18,14 @@ import {
   SelectField,
   TextField,
 } from '../fields';
-import { LEGEND_ALIGNS, LEGEND_MARKERS, LEGEND_POSITIONS } from '../legend-options';
+import {
+  LABEL_ROTATIONS,
+  LEGEND_ALIGNS,
+  LEGEND_MARKERS,
+  LEGEND_POSITIONS,
+  labelRotationOf,
+  type LabelRotationOption,
+} from '../legend-options';
 import { MatrixEditor, useMatrixData } from '../matrix-editor';
 import { SandboxLayout, type LastEvent } from '../sandbox-layout';
 import {
@@ -42,6 +49,13 @@ const LEGEND_MODES = [
   { value: 'true', label: 'Siempre' },
   { value: 'false', label: 'Nunca' },
 ] as const;
+/** `categoryLabelLines` (R1) of the horizontal bars. */
+const LABEL_LINES = [
+  { value: 'auto', label: 'Automático (regla de 0.26)' },
+  { value: '1', label: 'Una línea, nunca partir' },
+  { value: '2', label: 'Dos líneas cuando la banda lo permite' },
+] as const;
+type LabelLinesOption = (typeof LABEL_LINES)[number]['value'];
 
 /** Bar chart sandbox: the original playground, now one of nine. */
 /** Compact value axis (`1,2 mil`) while bars and tooltips keep the full format. */
@@ -82,6 +96,9 @@ export function BarSandbox() {
   const [partialLast, setPartialLast] = useState(false);
   const [partialLabel, setPartialLabel] = useState('Parcial · corte 14:00');
   const [showCategoryAxis, setShowCategoryAxis] = useState(true);
+  const [rotation, setRotation] = useState<LabelRotationOption>('auto');
+  const [labelLines, setLabelLines] = useState<LabelLinesOption>('auto');
+  const [labelWidth, setLabelWidth] = useState<number | null>(null);
   const [label, setLabel] = useState('Trámites por día de jornada');
   const [locale, setLocale] = useState('es-VE');
   const [format, setFormat] = useState<FormatKey>('number');
@@ -100,6 +117,9 @@ export function BarSandbox() {
     return [{ name: 'p90', data: first.data.map((v) => (v == null ? null : Math.round(v * 1.6))) }];
   }, [p90, chartSeries]);
 
+  const labelRotation = labelRotationOf(rotation);
+  const categoryLabelLines = labelLines === 'auto' ? undefined : (Number(labelLines) as 1 | 2);
+  const horizontal = orientation === 'horizontal';
   const code = useMemo(() => {
     const props = ['categories={categories}', 'series={series}'];
     if (orientation === 'horizontal') props.push('orientation="horizontal"');
@@ -130,6 +150,10 @@ export function BarSandbox() {
       if (partialLabel !== 'Parcial') props.push(`partialLabel="${partialLabel}"`);
     }
     if (!showCategoryAxis) props.push('showCategoryAxis={false}');
+    if (labelRotation !== undefined) props.push(`labelRotation={${labelRotation}}`);
+    if (horizontal && categoryLabelLines !== undefined)
+      props.push(`categoryLabelLines={${categoryLabelLines}}`);
+    if (horizontal && labelWidth !== null) props.push(`categoryLabelWidth={${labelWidth}}`);
     if (label) props.push(`label="${label}"`);
     props.push(...formatProps(locale, format));
     if (loading) props.push('loading');
@@ -167,6 +191,10 @@ export function BarSandbox() {
     partialFrom,
     partialLabel,
     showCategoryAxis,
+    labelRotation,
+    horizontal,
+    categoryLabelLines,
+    labelWidth,
     label,
     locale,
     format,
@@ -202,6 +230,30 @@ export function BarSandbox() {
             <button type="button" className="chip" onClick={() => matrix.load(NINETY_DAYS)}>
               Cargar 90 días
             </button>
+          )}
+          <SelectField
+            label="Giro de las etiquetas (labelRotation)"
+            value={rotation}
+            options={LABEL_ROTATIONS}
+            onChange={setRotation}
+            wide
+          />
+          {horizontal && (
+            <>
+              <SelectField
+                label="Líneas de la etiqueta (categoryLabelLines)"
+                value={labelLines}
+                options={LABEL_LINES}
+                onChange={setLabelLines}
+                wide
+              />
+              <NumberField
+                label="Ancho de la columna (categoryLabelWidth)"
+                value={labelWidth}
+                onChange={setLabelWidth}
+                placeholder="auto"
+              />
+            </>
           )}
           <Check label="Grilla" checked={showGrid} onChange={setShowGrid} />
           <Check label="Eje de valores" checked={showValueAxis} onChange={setShowValueAxis} />
@@ -351,6 +403,9 @@ export function BarSandbox() {
           partialLabel={partialLabel}
           axisFormat={compactAxis ? COMPACT : undefined}
           showCategoryAxis={showCategoryAxis}
+          labelRotation={labelRotation}
+          categoryLabelLines={horizontal ? categoryLabelLines : undefined}
+          categoryLabelWidth={horizontal && labelWidth !== null ? labelWidth : undefined}
           loading={loading}
           label={label}
           locale={locale}

@@ -31,6 +31,7 @@ import {
   type BarShape,
   type ChartPointEvent,
   type ChartSeries,
+  type LabelRotation,
   type Orientation,
   type ReferenceLine,
   type TooltipState,
@@ -151,6 +152,18 @@ export interface BarChartProps {
   scrollable?: boolean;
   /** Minimum band per category, px (default 40: `DD/MM` upright). */
   minBandPx?: number;
+  /**
+   * Category labels that do not fit (R2): `'auto'` (default) rotates them; `0` never rotates
+   * (two straight lines when possible, otherwise thinned out); `35` / `45` that angle.
+   */
+  labelRotation?: LabelRotation;
+  /**
+   * Horizontal bars (R1): width of the label column, px (`'auto'` = the 0.26 rule, at most 35 %
+   * of the width).
+   */
+  categoryLabelWidth?: number | 'auto';
+  /** Horizontal bars (R1): `2` splits long labels at a word when the band allows it, `1` never. */
+  categoryLabelLines?: 1 | 2;
   /** Where the scroller starts (default `end`). Re-applied when the data changes. */
   scrollStart?: 'start' | 'end';
   /** Shows ‹ › buttons over the edges that move one viewport. */
@@ -244,6 +257,9 @@ export function BarChart({
   onBarClick,
   scrollable = false,
   minBandPx = 40,
+  labelRotation,
+  categoryLabelWidth,
+  categoryLabelLines,
   scrollStart = 'end',
   scrollButtons = false,
   onVisibleRangeChange,
@@ -359,6 +375,9 @@ export function BarChart({
         fontSize: tickFont,
         valueFontSize: valueFont,
         minBandPx: scrollable && !horizontal && !printing ? minBandPx : undefined,
+        labelRotation,
+        categoryLabelWidth,
+        categoryLabelLines,
       }),
     [
       width,
@@ -392,6 +411,9 @@ export function BarChart({
       scrollable,
       minBandPx,
       printing,
+      labelRotation,
+      categoryLabelWidth,
+      categoryLabelLines,
     ],
   );
   const scroll = layout.scroll;

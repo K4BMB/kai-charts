@@ -59,6 +59,12 @@ export interface ScatterChartProps {
   yTicks?: readonly number[];
   xDomain?: readonly [number, number];
   yDomain?: readonly [number, number];
+  /**
+   * Linear domains (R9): `true` forces zero into both axes; `false` fits the data range with
+   * nice ticks (one tick step of padding at each end); omitted = the nice range of the data.
+   * `xDomain` / `yDomain` still win; log axes ignore it.
+   */
+  includeZero?: boolean;
   xFormat?: ValueFormat;
   yFormat?: ValueFormat;
   /** Format of `size` in the tooltip (default: `yFormat`). */
@@ -114,6 +120,7 @@ export function ScatterChart({
   yTicks,
   xDomain,
   yDomain,
+  includeZero,
   xFormat,
   yFormat,
   sizeFormat,
@@ -189,6 +196,7 @@ export function ScatterChart({
         yTicks,
         xDomain,
         yDomain,
+        includeZero,
         xFormat: xFormatter,
         yFormat: yFormatter,
         sizeFormat: sizeFormatter,
@@ -211,6 +219,7 @@ export function ScatterChart({
       yTicks,
       xDomain,
       yDomain,
+      includeZero,
       xFormatter,
       yFormatter,
       sizeFormatter,

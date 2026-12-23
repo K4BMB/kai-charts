@@ -49,6 +49,11 @@ export interface FunnelChartProps {
   missingText?: string;
   /** Render the steps as an accessible table below the chart. */
   showTable?: boolean;
+  /**
+   * Print-safe labels (R5): the step texts carry `.kc-funnel__label--svg` (text color with a
+   * halo of the surface, `paint-order: stroke`) so a serialized `<svg>` keeps them legible.
+   */
+  printable?: boolean;
   /** Replace the chart by a skeleton with `aria-busy`. */
   loading?: boolean;
   /** Accessible name of the chart; also used as the table caption. */
@@ -99,6 +104,7 @@ export function FunnelChart({
   stepHeader: stepHeaderProp,
   missingText: missingTextProp,
   showTable = false,
+  printable = false,
   loading = false,
   label = '',
   emptyText,
@@ -276,7 +282,9 @@ export function FunnelChart({
                   <text
                     data-kc-part="step-label"
                     className={
-                      view.inside ? 'kc-funnel__text kc-funnel__text--inside' : 'kc-funnel__text'
+                      (view.inside
+                        ? 'kc-funnel__text kc-funnel__text--inside'
+                        : 'kc-funnel__text') + (printable ? ' kc-funnel__label--svg' : '')
                     }
                     x={view.textX}
                     y={view.textY}

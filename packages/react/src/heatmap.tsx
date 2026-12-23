@@ -7,6 +7,7 @@ import {
   type ChartValue,
   type HeatmapCategory,
   type HeatmapCellView,
+  type HeatmapColumnGroup,
   type HeatmapRowGroup,
   type HeatmapRowSort,
   type HeatmapRowView,
@@ -49,6 +50,12 @@ export interface HeatmapProps {
   rowTotals?: boolean;
   columnTotals?: boolean;
   rowGroups?: readonly HeatmapRowGroup[];
+  /**
+   * Column groups (R8), e.g. half-hour blocks under their hour: a header band over the column
+   * labels (`.kc-heatmap__col-group`) and a divider at the first column of every group but the
+   * first (`.kc-heatmap__col-divider`). Columns past the last group stay ungrouped.
+   */
+  columnGroups?: readonly HeatmapColumnGroup[];
   /** Tooltip text per cell. */
   details?: readonly (readonly (string | null)[])[];
   today?: number | null;
@@ -101,6 +108,7 @@ export function Heatmap({
   rowTotals = false,
   columnTotals = false,
   rowGroups,
+  columnGroups,
   details,
   today,
   partialFrom,
@@ -152,6 +160,8 @@ export function Heatmap({
         rowTotals,
         columnTotals,
         rowGroups,
+        columnGroups,
+        cellSize,
         details,
         today,
         partialFrom,
@@ -180,6 +190,8 @@ export function Heatmap({
       rowTotals,
       columnTotals,
       rowGroups,
+      columnGroups,
+      cellSize,
       details,
       today,
       partialFrom,
@@ -294,6 +306,7 @@ export function Heatmap({
         if (cell.today) cls.push('kc-heatmap__cell--today');
         if (light(cell)) cls.push('kc-heatmap__cell--light');
         if (isActive) cls.push('kc-heatmap__cell--active');
+        if (layout.columns[c]?.groupStart) cls.push('kc-heatmap__col-divider');
         return (
           <td key={cell.key}>
             <button
@@ -343,12 +356,34 @@ export function Heatmap({
     );
   else {
     const l = layout;
+    const lastGroup = l.columnGroups?.[l.columnGroups.length - 1];
+    /** Columns after the last group: one blank header over them. */
+    const ungrouped = lastGroup ? columns.length - lastGroup.to - 1 : 0;
     content = (
       <>
         <div data-kc-part="plot" className="kc-plot" style={plotStyle}>
           <div data-kc-part="scroll" className="kc-heatmap__scroll">
             <table className="kc-heatmap__table" role="grid" aria-label={label || undefined}>
               <thead>
+                {l.columnGroups && (
+                  <tr>
+                    <th className="kc-heatmap__row-label" scope="col"></th>
+                    {l.columnGroups.map((group) => (
+                      <th
+                        key={group.key}
+                        data-kc-part="column-group"
+                        className="kc-heatmap__col-group"
+                        scope="colgroup"
+                        colSpan={group.columns}
+                        title={group.label}
+                      >
+                        {group.label}
+                      </th>
+                    ))}
+                    {ungrouped > 0 && <th scope="col" colSpan={ungrouped}></th>}
+                    {rowTotals && <th scope="col"></th>}
+                  </tr>
+                )}
                 <tr>
                   <th className="kc-heatmap__row-label" scope="col"></th>
                   {l.columns.map((col) => (

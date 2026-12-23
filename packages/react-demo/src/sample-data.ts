@@ -1377,3 +1377,93 @@ export const NINETY_DAYS_LINE = {
   ],
   target: 4,
 };
+
+// ── Academic extensions (v0.27, SCA R1–R11) ─────────────────────────────────────────────────
+
+/** R1: enrolled students per career, long names that the fixed label column used to cut. */
+export const CAREERS_ENROLLED: BarSample = {
+  categories: [
+    'Ingeniería de Sistemas (Diurno)',
+    'Ingeniería de Sistemas (Nocturno)',
+    'Ingeniería Civil',
+    'Contaduría Pública',
+    'Licenciatura en Administración',
+  ],
+  series: [{ name: 'Inscritos', data: [320, 210, 150, 98, 76] }],
+};
+
+/** R2: average grade per cohort — 17 short labels that rotate at 'auto'. */
+export const COHORT_AVERAGE: BarSample = {
+  categories: Array.from({ length: 17 }, (_, i) => `${2010 + i}-1`),
+  series: [
+    {
+      name: 'Promedio',
+      data: [
+        12.1, 12.4, 12.8, 13, 13.2, 12.9, 13.4, 13.6, 13.1, 13.8, 14, 13.7, 14.2, 14.1, 14.4, 14.6,
+        14.3,
+      ],
+    },
+  ],
+};
+
+/** R5: students per step of a term (printable funnel). */
+export const TERM_FUNNEL: FunnelStep[] = [
+  { label: 'Inscritos', value: 1200 },
+  { label: 'Cursando', value: 980 },
+  { label: 'Evaluados', value: 910 },
+  { label: 'Aprobados', value: 640 },
+];
+
+/** R6/R7: approval share per period, the last one still open, and the cohorts' grade average. */
+export const APPROVAL_BY_PERIOD = {
+  categories: ['1-2024', '2-2024', '1-2025', '2-2025', '1-2026'],
+  bars: [
+    { name: 'Aprobados', data: [820, 860, 790, 910, 410] },
+    { name: 'Reprobados', data: [240, 210, 260, 190, 140] },
+  ] as ChartSeries[],
+  line: [{ name: '% aprobación', data: [77.4, 80.4, 75.2, 82.7, 74.5] }] as ChartSeries[],
+  partialFrom: 4,
+};
+export const COHORT_GRADES = {
+  categories: ['1-2024', '2-2024', '1-2025', '2-2025', '1-2026', '2-2026'],
+  series: [
+    { name: 'Cohorte 2018', data: [14, 13.5, 13, 12.5, 12, 15] },
+    { name: 'Cohorte 2019', data: [13.8, 13.2, 12.6, 12.1, 11.4, 10.4] },
+    { name: 'Cohorte 2020', data: [13.1, 12.6, 12.2, 11.5, 10.9, 9.8] },
+    { name: 'Cohorte 2021', data: [12.9, 12.5, 12, 11.6, 10.8, 10.1] },
+  ] as ChartSeries[],
+  reference: [{ value: 10, label: 'Mínimo aprobatorio' }] as ReferenceLine[],
+};
+
+/** R8: classroom occupancy per weekday and 45-minute block, blocks grouped by hour. */
+const TIMETABLE_BLOCKS = ['07:00', '07:45', '08:30', '09:15', '10:00', '10:45', '11:30', '12:15'];
+export const TIMETABLE: MatrixSample & { columnGroups: { label: string; columns: number }[] } = {
+  rows: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'],
+  columns: TIMETABLE_BLOCKS,
+  data: [
+    [3, 4, 4, 2, 5, 5, 3, 1],
+    [2, 3, 5, 5, 4, 2, 2, 0],
+    [4, 4, 3, 3, 5, 4, 1, 1],
+    [1, 2, 4, 4, 4, 3, 2, 0],
+    [3, 3, 2, 2, 1, 1, 0, 0],
+  ],
+  columnGroups: [
+    { label: '07 h', columns: 2 },
+    { label: '08 h', columns: 1 },
+    { label: '09 h', columns: 1 },
+    { label: '10 h', columns: 2 },
+    { label: '11 h', columns: 1 },
+  ],
+};
+
+/** R9: risk index (10–20) per student against attendance — zero is far from the data. */
+export const RISK_SCATTER: ScatterSeries[] = [
+  {
+    name: 'Índice de riesgo',
+    points: Array.from({ length: 40 }, (_, i) => ({
+      x: 60 + ((i * 37) % 40),
+      y: 10 + ((i * 7) % 11),
+      label: `Estudiante ${i + 1}`,
+    })),
+  },
+];

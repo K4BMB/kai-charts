@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -31,6 +32,7 @@ import {
   type ChartPointEvent,
   type ChartSeries,
   type CurveType,
+  type LabelRotation,
   type EndLabelMode,
   type LinePoint,
   type ReferenceBand,
@@ -110,6 +112,19 @@ export interface LineChartProps {
   partialFrom?: number | null;
   /** Text of the partial categories (legend, tooltip, table). Default `Parcial`. */
   partialLabel?: string;
+  /** `false` hides the «En curso» legend entry of `partialFrom` (paired charts, R6). */
+  partialLegend?: boolean;
+  /**
+   * Category labels that do not fit (R2): `'auto'` (default) rotates them; `0` never rotates
+   * (two straight lines when possible, otherwise thinned out); `35` / `45` that angle.
+   */
+  labelRotation?: LabelRotation;
+  /**
+   * Side of the reference labels (R7): `end` (default, right edge) or `start`. A line's own
+   * `labelAnchor` wins; with `showEndValues` a label at `end` that overlaps an end label moves
+   * to `start` by itself.
+   */
+  referenceLabelAnchor?: 'start' | 'end';
   /** Radius of the points in px; points stay focusable even when tiny. */
   pointRadius?: number;
   /** Render the data as an accessible, printable table below the chart. */
@@ -240,6 +255,9 @@ export function LineChart({
   scrollStart = 'end',
   scrollButtons = false,
   onVisibleRangeChange,
+  partialLegend = true,
+  labelRotation,
+  referenceLabelAnchor,
   tooltipTheme: tooltipThemeProp,
   tooltipShared = false,
   tooltipRows,
@@ -269,6 +287,8 @@ export function LineChart({
   const fonts = useFontSizes(rootRef);
   const tickFont = tickFontSize ?? fonts.tick;
   const valueFont = Math.max(valueFontSize ?? fonts.value, tickFont);
+  /** Unique id of the hatch of the partial band (R6; `useId` has colons: drop them for `url()`). */
+  const patternId = `kc-partial-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const [hiddenSeries, setHiddenSeries] = useState<ReadonlySet<string>>(() => new Set());
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
@@ -287,12 +307,20 @@ export function LineChart({
   const legendItems = useMemo(
     () => [
       ...toLegendItems(series, hiddenSeries),
-      ...(hasPartial ? [partialLegendItem(partialLabel, 'dashed-hollow')] : []),
+      ...(hasPartial && partialLegend ? [partialLegendItem(partialLabel, 'dashed-hollow')] : []),
       ...(hasForecast(series, categories.length)
         ? [forecastLegendItem(config.texts.projectionLabel)]
         : []),
     ],
-    [series, hiddenSeries, hasPartial, partialLabel, categories.length, config.texts],
+    [
+      series,
+      hiddenSeries,
+      hasPartial,
+      partialLegend,
+      partialLabel,
+      categories.length,
+      config.texts,
+    ],
   );
   /** Mirror table categories: partial ones carry their label. */
   const tableCategories = useMemo(
@@ -328,6 +356,8 @@ export function LineChart({
         fontSize: tickFont,
         valueFontSize: valueFont,
         valueLineHeight: fonts.valueLine,
+        labelRotation,
+        referenceLabelAnchor,
       }),
     [
       width,
@@ -356,6 +386,8 @@ export function LineChart({
       scrollable,
       minBandPx,
       printing,
+      labelRotation,
+      referenceLabelAnchor,
     ],
   );
   const scroll = layout.scroll;
@@ -573,6 +605,35 @@ export function LineChart({
               onMouseMove={onPlotMove}
               onMouseLeave={hideTooltip}
             >
+              {layout.partialPattern && layout.partialBand && (
+                <defs>
+                  <pattern
+                    id={patternId}
+                    patternUnits="userSpaceOnUse"
+                    width={layout.partialPattern.size}
+                    height={layout.partialPattern.size}
+                    patternTransform={`rotate(${layout.partialPattern.angle})`}
+                  >
+                    <rect
+                      className="kc-partial-band__stripe"
+                      fill="currentColor"
+                      fillOpacity={0.08}
+                      width={layout.partialPattern.stripe}
+                      height={layout.partialPattern.size}
+                    />
+                  </pattern>
+                </defs>
+              )}
+              {layout.partialBand && (
+                <rect
+                  className="kc-partial-band"
+                  x={layout.partialBand.x}
+                  y={layout.partialBand.y}
+                  width={layout.partialBand.w}
+                  height={layout.partialBand.h}
+                  fill={`url(#${patternId})`}
+                />
+              )}
               {showGrid &&
                 layout.gridLines.map((g) => (
                   <line
