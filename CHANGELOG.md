@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.29 (for apps that skip several minors)
+## Migration 0.12 → 0.30 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,41 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.29.0          # React
-pnpm add kai-charts@^0.29.0 kai-charts-core@^0.29.0   # Angular
+pnpm add kai-charts-react@^0.30.0          # React
+pnpm add kai-charts@^0.30.0 kai-charts-core@^0.30.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.30.0] - 2026-12-23
+
+Academic pack, part 4 (`docs/roadmap-academic.md` §3).
+
+### Added
+
+- **`kc-pensum-grid` / `PensumGrid`** — curriculum status map: `semesters` as columns, `subjects` as
+  tiles (`code, name, semester, credits, status, grade, attempts, prerequisites`), status =
+  `approved | in-progress | failed | pending | blocked | exempt` with labels and tokens from
+  `statusStyles` (blocked and exempt hatched). Hover or click a tile and everything outside its
+  prerequisite chain dims (`--dim`); the chain shows upstream (dashed outline) and downstream (solid)
+  members; click toggles `highlightPath` (`highlightPathChange` / `onHighlightPathChange`).
+  `showCredits` («4 UC» + column footer «aprobadas / del semestre»), `currentSemester` (scrolled into
+  view, `--current`), `showLegend` (counts per status), `emptyText`, `loading`, `csv`; `subjectClick` /
+  `onSubjectClick` `{ datum, index }`. HTML grid (texts wrap and print natively; print wraps columns).
+  Parts `scroll, column, column-header, tile, code, name, credits, grade, column-footer, legend, empty,
+loading, csv`; tokens `--kc-pensum-tile-width` (140px), `--kc-pensum-tile-height` (72px),
+  `--kc-pensum-gap` (8px), `--kc-pensum-chain`; texts `pensumEmpty`, `pensumCredits`, `pensumAttempts`,
+  `pensumRequires`, `pensumUnlocks`, `pensumFooter`, `pensumCsv`. Core: `computePensum`, `pensumChain`,
+  `pensumCsv`, `pensumStatusColor`, `DEFAULT_PENSUM_STATUS_STYLES`.
+- Styles `kai-charts-core/styles/pensum-grid.css` (in `all.css` and the React bundle).
+- Demo: new page **«Académico»** (`#/vitrina/academico`) with «Alertas de hoy (SCA)», «Horario semanal
+  con choques (SCA)» (moved there) and «Pensum con prelaciones (SCA)» (Angular and React).
+
+### Breaking
+
+- None.
 
 ## [0.29.0] - 2026-12-23
 
