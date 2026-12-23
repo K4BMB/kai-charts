@@ -7,4 +7,4 @@ Resolved entries move to `CHANGELOG.md`.
 
 R1–R11 (seen on 0.26.0, 2026-12-22) are resolved in **0.27.0** — see `CHANGELOG.md` and
 `docs/contract.md` («Academic extensions»). Next: the components of `docs/roadmap-academic.md`
-(AlertList 0.28, Timetable 0.29, PensumGrid, CohortMatrix).
+(AlertList shipped in 0.28; Timetable 0.29, PensumGrid, CohortMatrix next).

@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.27 (for apps that skip several minors)
+## Migration 0.12 → 0.28 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,40 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.27.0          # React
-pnpm add kai-charts@^0.27.0 kai-charts-core@^0.27.0   # Angular
+pnpm add kai-charts-react@^0.28.0          # React
+pnpm add kai-charts@^0.28.0 kai-charts-core@^0.28.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.28.0] - 2026-12-22
+
+Academic pack, part 2 (`docs/roadmap-academic.md` §1).
+
+### Added
+
+- **`kc-alert-list` / `AlertList`** — prioritised alert feed built until now by hand in JEMA Central and
+  SCA. `items: AlertItem[]` (`id, severity, title, why?, who?, count?, href?, meta?`), `sort`
+  (`'none' | 'severity'`, stable), `limit` + «Ver todas (M)» / «Ver menos» (`showAll`,
+  `showAllChange` / `onShowAllChange`), `severities` (labels and tokens override), `emptyText`,
+  `loading` (3 skeleton rows), `csv` («Descargar CSV»: `title, severity, count, who`), `label`.
+  Rows: 4 px left border and dot in the severity colour (`--kc-critical` / `--kc-attention` /
+  `--kc-notice`, with the tone fallbacks so no `tokens.css` import is needed), title, _why_ (muted),
+  _who acts_ (small caps), count badge (hidden when `count` is `null`). A row with `href` is a link
+  (Angular `linkTemplate`, React `renderLink` for router links); without it, click / Enter / Space emit
+  `select` / `onSelect` `{ datum, index }`. Icon slot: Angular `iconTemplate` (`kcAlertIcon` directive),
+  React `renderIcon`. Parts `list, item, icon, title, why, who, count, more, csv, empty, loading`;
+  tokens `--kc-alert-border-width`, `--kc-alert-gap`, `--kc-alert-radius`, `--kc-alert-count-bg`;
+  texts `alertsEmpty`, `alertsShowAll`, `alertsShowLess`, `alertsCsv`, `alertsCount`. Print hides the
+  buttons. Core: `computeAlertList`, `alertListCsv`, `DEFAULT_ALERT_SEVERITIES`, `resolveAlertSeverities`.
+- Styles `kai-charts-core/styles/alert-list.css` (in `all.css` and the React bundle).
+- Demo card «Alertas de hoy (SCA)» (page Listas, Angular and React).
+
+### Breaking
+
+- None.
 
 ## [0.27.0] - 2026-12-22
 
