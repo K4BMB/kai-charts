@@ -157,6 +157,19 @@ export interface KcTexts {
   timetableCsv: string;
   /** Duration of a block: `1 h 30 min`, `2 h`, `45 min`. */
   timetableDuration: (hours: number, minutes: number) => string;
+  // Pensum grid
+  pensumEmpty: string;
+  /** Credits of a tile: `4 UC`. */
+  pensumCredits: (count: number) => string;
+  /** `2 intentos` (1 → `1 intento`). */
+  pensumAttempts: (count: number) => string;
+  /** Tooltip line with the prerequisite codes: `Requiere: MAT-21215, FIS-21114`. */
+  pensumRequires: (codes: string) => string;
+  /** Tooltip line with the dependent codes: `Habilita: MAT-21235`. */
+  pensumUnlocks: (codes: string) => string;
+  /** Column footer: `12 / 16 UC` (approved / of the semester). */
+  pensumFooter: (approved: number, total: number) => string;
+  pensumCsv: string;
 }
 
 /** The es-VE texts (what every component wrote before 0.16). */
@@ -258,6 +271,13 @@ export const KC_TEXTS: KcTexts = {
   timetableCsv: 'Descargar CSV',
   timetableDuration: (hours, minutes) =>
     hours > 0 ? (minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`) : `${minutes} min`,
+  pensumEmpty: 'Sin materias',
+  pensumCredits: (count) => `${count} UC`,
+  pensumAttempts: (count) => (count === 1 ? '1 intento' : `${count} intentos`),
+  pensumRequires: (codes) => `Requiere: ${codes}`,
+  pensumUnlocks: (codes) => `Habilita: ${codes}`,
+  pensumFooter: (approved, total) => `${approved} / ${total} UC`,
+  pensumCsv: 'Descargar CSV',
 };
 
 /** `base` with the keys of `overrides` that are set (a partial dictionary changes only those). */

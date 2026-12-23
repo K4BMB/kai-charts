@@ -215,6 +215,26 @@ export {
   type TimetableRowView,
 } from './timetable.js';
 export {
+  DEFAULT_PENSUM_STATUS_STYLES,
+  PENSUM_STATUSES,
+  computePensum,
+  pensumChain,
+  pensumCsv,
+  pensumStatusColor,
+  resolvePensumStatusStyles,
+  type PensumColumnView,
+  type PensumCsvOptions,
+  type PensumLayout,
+  type PensumLegendItem,
+  type PensumOptions,
+  type PensumStatus,
+  type PensumStatusStyle,
+  type PensumStatusStyles,
+  type PensumSubject,
+  type PensumTexts,
+  type PensumTileView,
+} from './pensum.js';
+export {
   VENEZUELA_MAP,
   VENEZUELA_STATES,
   VENEZUELA_VIEWBOX,

@@ -1,0 +1,302 @@
+/* kai-charts · pensum grid (curriculum status map: semesters as columns, subjects as tiles). The
+   renderer sets `--kc-pensum-color: <tile colour>` inline on each tile (`PensumTileView.color`)
+   and `--kc-pensum-color` on each legend swatch; the status colours below are the fallbacks
+   that resolve without tokens.css. */
+.kc-pensum {
+  display: block;
+  font-family: var(--kc-font-family, inherit);
+  font-size: var(--kc-font-size, 12px);
+  color: var(--kc-text, inherit);
+}
+
+/* Status fallbacks (same chains as `pensumStatusColor`). */
+.kc-pensum__tile[data-status='approved'],
+.kc-pensum__legend-item[data-status='approved'] {
+  --kc-pensum-color: var(--kc-success, #16a34a);
+}
+.kc-pensum__tile[data-status='in-progress'],
+.kc-pensum__legend-item[data-status='in-progress'] {
+  --kc-pensum-color: var(--kc-color-1, #2563eb);
+}
+.kc-pensum__tile[data-status='failed'],
+.kc-pensum__legend-item[data-status='failed'] {
+  --kc-pensum-color: var(--kc-danger, #dc2626);
+}
+.kc-pensum__tile[data-status='pending'],
+.kc-pensum__tile[data-status='blocked'],
+.kc-pensum__legend-item[data-status='pending'],
+.kc-pensum__legend-item[data-status='blocked'] {
+  --kc-pensum-color: var(--kc-muted, #94a3b8);
+}
+.kc-pensum__tile[data-status='exempt'],
+.kc-pensum__legend-item[data-status='exempt'] {
+  --kc-pensum-color: var(--kc-success, #16a34a);
+}
+
+/* Horizontal scroll, one snap point per column (small screens). */
+.kc-pensum__scroll {
+  display: flex;
+  gap: var(--kc-pensum-gap, 8px);
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--kc-pensum-gap, 8px);
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kc-pensum__column {
+  flex: 0 0 var(--kc-pensum-tile-width, 140px);
+  width: var(--kc-pensum-tile-width, 140px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-pensum-gap, 8px);
+  scroll-snap-align: start;
+  border-radius: var(--kc-radius, 6px);
+}
+
+.kc-pensum__column--current {
+  background: var(
+    --kc-pensum-current-bg,
+    color-mix(in srgb, var(--kc-color-1, #2563eb) 8%, transparent)
+  );
+  outline: 1px solid var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  outline-offset: 2px;
+}
+
+.kc-pensum__column-header,
+.kc-pensum__column-footer {
+  padding: 2px 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-pensum__column-header {
+  font-weight: var(--kc-list-label-weight, 600);
+}
+
+.kc-pensum__column-footer {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-list-sublabel-size, 0.9em);
+}
+
+/* Tile: a button with code, name, credits and grade; coloured by `--kc-pensum-color`. */
+.kc-pensum__tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'code grade'
+    'name name'
+    'credits credits';
+  gap: 2px 6px;
+  align-content: start;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--kc-pensum-tile-height, 72px);
+  padding: 6px 8px;
+  border: 1px solid var(--kc-pensum-color, currentColor);
+  border-left-width: var(--kc-pensum-border-width, 4px);
+  border-radius: var(--kc-radius, 6px);
+  background: var(
+    --kc-pensum-tile-bg,
+    color-mix(in srgb, var(--kc-pensum-color, currentColor) 12%, transparent)
+  );
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    outline-color 0.15s ease;
+}
+
+.kc-pensum__tile:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* `--hatched`: a repeating-linear-gradient over the tile colour (blocked, exempt). */
+.kc-pensum__tile--hatched {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kc-pensum-color, currentColor) 28%, transparent) 0 4px,
+    transparent 4px 10px
+  );
+}
+
+/* Chain highlight: dim what is not in the chain, outline the chain members. */
+.kc-pensum__tile--dim {
+  opacity: var(--kc-dim-opacity, 0.35);
+}
+
+.kc-pensum__tile--active {
+  outline: 2px solid var(--kc-pensum-color, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-pensum__tile--upstream {
+  outline: 2px dashed var(--kc-pensum-chain, var(--kc-text, currentColor));
+  outline-offset: 2px;
+}
+
+.kc-pensum__tile--downstream {
+  outline: 2px solid var(--kc-pensum-chain, var(--kc-text, currentColor));
+  outline-offset: 2px;
+}
+
+.kc-pensum__code {
+  grid-area: code;
+  font-weight: var(--kc-list-label-weight, 600);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.kc-pensum__grade {
+  grid-area: grade;
+  font-weight: var(--kc-list-value-weight, 700);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-pensum__name {
+  grid-area: name;
+  font-size: var(--kc-list-sublabel-size, 0.9em);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.kc-pensum__credits {
+  grid-area: credits;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: var(--kc-list-sublabel-size, 0.9em);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Legend: one swatch + label + count per status present. */
+.kc-pensum__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kc-pensum__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kc-pensum__legend-marker {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--kc-pensum-color, currentColor);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--kc-pensum-color, currentColor) 35%, transparent);
+}
+
+.kc-pensum__legend-marker--hatched {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--kc-pensum-color, currentColor) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.kc-pensum__legend-count {
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-pensum__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kc-pensum__csv {
+  padding: 4px 10px;
+  border: 1px solid var(--kc-border, color-mix(in srgb, currentColor 20%, transparent));
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-surface, transparent);
+  color: var(--kc-text, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-pensum__csv:focus-visible {
+  outline: 2px solid var(--kc-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.kc-pensum__empty {
+  padding: 12px 10px;
+  color: var(--kc-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+
+/* Loading: a few skeleton columns of tile-shaped blocks. */
+.kc-pensum__loading {
+  display: flex;
+  gap: var(--kc-pensum-gap, 8px);
+  overflow: hidden;
+}
+
+.kc-pensum__skeleton-column {
+  flex: 0 0 var(--kc-pensum-tile-width, 140px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-pensum-gap, 8px);
+}
+
+.kc-pensum__skeleton {
+  height: var(--kc-pensum-tile-height, 72px);
+  border-radius: var(--kc-radius, 6px);
+  background: var(--kc-skeleton, color-mix(in srgb, currentColor 8%, transparent));
+  animation: kc-pensum-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes kc-pensum-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-pensum__skeleton {
+    animation: none;
+  }
+
+  .kc-pensum__tile {
+    transition: none;
+  }
+}
+
+/* Print: no scroll (columns wrap), buttons hidden, hatch and colours kept. */
+@media print {
+  .kc-pensum__scroll {
+    flex-wrap: wrap;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  .kc-pensum__column {
+    break-inside: avoid;
+  }
+
+  .kc-pensum__tile {
+    cursor: default;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .kc-pensum__tile--dim {
+    opacity: 1;
+  }
+
+  .kc-pensum__actions,
+  .kc-pensum__csv {
+    display: none;
+  }
+}
