@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.28 (for apps that skip several minors)
+## Migration 0.12 → 0.29 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,45 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.28.0          # React
-pnpm add kai-charts@^0.28.0 kai-charts-core@^0.28.0   # Angular
+pnpm add kai-charts-react@^0.29.0          # React
+pnpm add kai-charts@^0.29.0 kai-charts-core@^0.29.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.29.0] - 2026-12-23
+
+Academic pack, part 3 (`docs/roadmap-academic.md` §2 and §5).
+
+### Added
+
+- **`kc-timetable` / `Timetable`** — weekly schedule grid: columns = `days`, rows = `range`
+  (`07:00`–`21:00` / 30 min by default, `hourHeight` 48 px), each event a block spanning its real
+  `start`–`end`. Overlapping events in a day share the column in lanes (2 → 50 %, 3 → 33 %) and are
+  flagged `conflict` (2 px outline in `--kc-timetable-conflict` → `--kc-critical`); the `<title>` and
+  the tooltip say «Choque con …», start–end and duration («1 h 30 min»). `colorBy` (`'group'` palette
+  by group, `'conflict'`, `'none'`), `nowLine` (+ `now` override), `density` (`'auto'`: under 640 px one
+  day per screen with a day switcher, `day` / `dayChange` / `onDayChange`, ← →), `emptyText`,
+  `loading`, `showTable` (día, inicio, fin, título, subtítulo, grupo), `csv`, `printable` (halo); print
+  shows the whole week. Click / Enter / Space emit `eventClick` / `onEventClick` `{ datum, index }`.
+  Texts always drawn as SVG `<text>` (PDF safe). Parts `plot, day-switch, day-button, day-header,
+time-label, grid-line, event, now-line, empty, loading, mirror-table, csv`; tokens
+  `--kc-timetable-block-radius`, `--kc-timetable-block-opacity`, `--kc-timetable-grid`,
+  `--kc-timetable-now`, `--kc-timetable-conflict`; texts `timetableEmpty`, `timetableConflict`,
+  `timetableNow`, `timetableCsv`. Core: `computeTimetable`, `timetableCsv`, `parseHHmm`,
+  `formatDuration`, `defaultTimetableDay`.
+- **`ScatterChart shapeBy`** (`Record<string, ScatterShape>` + `ScatterPoint.shapeKey`): colour by
+  series (cohort) and shape by status; second legend row `[data-kc-part="shape-legend"]`.
+- **`ProgressList` per-row `targetLabel`** («Esperado al corte» on one row, «Meta» on the rest).
+- Styles `kai-charts-core/styles/timetable.css` (in `all.css` and the React bundle).
+- Demo cards «Horario semanal con choques (SCA)» (page Fechas, with the compact phone view) and
+  «Dispersión: color por cohorte, forma por estado (§5)» (Angular and React).
+
+### Breaking
+
+- None.
 
 ## [0.28.0] - 2026-12-22
 
