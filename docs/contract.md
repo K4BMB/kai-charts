@@ -3097,13 +3097,13 @@ Weekly schedule grid: columns = days, rows = time; each event is a block spannin
 start–end. Angular selector `kc-timetable`, React `Timetable`.
 
 - Types (core `timetable.ts`): `TimetableEvent { id: string | number; day: number; start: string;
-  end: string; title: string; subtitle?: string; group?: string; conflict?: boolean; color?: string;
-  meta?: unknown }` (`HH:mm`, 24 h); `TimetableRange { start: string; end: string; stepMinutes: number }`
+end: string; title: string; subtitle?: string; group?: string; conflict?: boolean; color?: string;
+meta?: unknown }` (`HH:mm`, 24 h); `TimetableRange { start: string; end: string; stepMinutes: number }`
   (default `07:00`–`21:00` / 30); `computeTimetable(options) → TimetableLayout` with `width`, `height`,
   `header: { height }`, `gutter: { width }` (time axis), `days: { index, label, x, width }[]`,
   `rows: { minutes, label, y, major }[]` (one per step; `major` on the hour), `events:
-  TimetableEventView[]` (`x, y, width, height, lane, lanes, color, conflict, conflictsWith: id[],
-  startText, endText, durationText («1 h 30 min»), label (title), fits (height ≥ 2 lines))`,
+TimetableEventView[]` (`x, y, width, height, lane, lanes, color, conflict, conflictsWith: id[],
+startText, endText, durationText («1 h 30 min»), label (title), fits (height ≥ 2 lines))`,
   `nowY: number | null` (from `now` `HH:mm` when inside the range), `empty: boolean`.
   Overlap: events of the same day whose intervals intersect form a cluster; lanes are assigned
   greedily; `width = dayWidth / lanes`; every member of a cluster with ≥ 2 lanes gets
@@ -3118,7 +3118,7 @@ start–end. Angular selector `kc-timetable`, React `Timetable`.
   (`false`; `now?: string` override for tests, default local time), `hourHeight` (`48` px per hour),
   `emptyText` (`texts.timetableEmpty` «Sin clases»), `label`, `loading`, `showTable` (mirror table:
   día, inicio, fin, título, subtítulo, grupo), `csv` («Descargar CSV»: `day, start, end, title,
-  subtitle, group, conflict`), `printable` (default `false`: texts drawn as SVG `<text>`; when
+subtitle, group, conflict`), `printable` (default `false`: texts drawn as SVG `<text>`; when
   `false` the labels are HTML `<foreignObject>`-free overlays — pick ONE implementation: the texts
   are ALWAYS SVG `<text>` with `<title>`; `printable` only adds the halo class, so the SVG is
   self-describing by default. Keep the prop for parity).
@@ -3162,4 +3162,3 @@ start–end. Angular selector `kc-timetable`, React `Timetable`.
 
 - `ProgressRow.targetLabel?: string` overrides the list-level `targetLabel` for that row (`Meta`
   → «Esperado al corte»); `ProgressRowView.targetText` uses it. No DOM change without it.
-
