@@ -12,6 +12,17 @@
 }
 
 /* The renderer sets `--kc-alert-color: var(--kc-critical)` (the severity token) inline on each row. */
+/* Severity colours resolve without tokens.css (same fallbacks as tokens.css). */
+.kc-alerts__item[data-severity='critical'] {
+  --kc-alert-color: var(--kc-critical, var(--kc-danger, #dc2626));
+}
+.kc-alerts__item[data-severity='attention'] {
+  --kc-alert-color: var(--kc-attention, var(--kc-warning, #f59e0b));
+}
+.kc-alerts__item[data-severity='notice'] {
+  --kc-alert-color: var(--kc-notice, var(--kc-info, #0ea5e9));
+}
+
 .kc-alerts__item {
   display: grid;
   grid-template-columns: auto 1fr auto;

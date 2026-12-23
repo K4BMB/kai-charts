@@ -50,8 +50,8 @@ describe('KcAlertList', () => {
       'attention',
       'notice',
     ]);
-    expect(rows[1].style.getPropertyValue('--kc-alert-color')).toBe('var(--kc-critical)');
-    expect(rows[0].style.getPropertyValue('--kc-alert-color')).toBe('var(--kc-notice)');
+    expect(rows[1].style.getPropertyValue('--kc-alert-color')).toContain('var(--kc-critical,');
+    expect(rows[0].style.getPropertyValue('--kc-alert-color')).toContain('var(--kc-notice,');
     // `count: null` hides the badge; the others carry the aria text.
     const counts = rows.map((li) => li.querySelector('[data-kc-part="count"]'));
     expect(counts[3]).toBeNull();
@@ -213,7 +213,7 @@ describe('KcAlertList', () => {
     fixture.componentRef.setInput('severities', { critical: { label: 'Urgente', token: '--x' } });
     fixture.detectChanges();
     const critical = items()[1];
-    expect(critical.style.getPropertyValue('--kc-alert-color')).toBe('var(--x)');
+    expect(critical.style.getPropertyValue('--kc-alert-color')).toContain('var(--x,');
     expect(critical.getAttribute('aria-label')).toBe('Urgente: Crítica, con "comillas"');
     expect(items()[0].getAttribute('aria-label')).toBe('Aviso: Aviso uno');
   });

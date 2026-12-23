@@ -62,8 +62,8 @@ describe('AlertList', () => {
   it('sets --kc-alert-color from the severity token, overrides included', () => {
     mount({ severities: { notice: { token: '--my-notice', label: 'Nota' } } });
     const [notice, critical] = rows();
-    expect(critical.style.getPropertyValue('--kc-alert-color')).toBe('var(--kc-critical)');
-    expect(notice.style.getPropertyValue('--kc-alert-color')).toBe('var(--my-notice)');
+    expect(critical.style.getPropertyValue('--kc-alert-color')).toContain('var(--kc-critical,');
+    expect(notice.style.getPropertyValue('--kc-alert-color')).toContain('var(--my-notice,');
   });
 
   it('emits select with datum and index on click, Enter and Space, only without href', () => {

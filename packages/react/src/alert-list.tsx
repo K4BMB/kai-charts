@@ -1,5 +1,7 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  severityColor,
+  severityToken,
   type AlertItem,
   type AlertItemView,
   type AlertListOptions,
@@ -182,7 +184,16 @@ export function AlertList({
                 data-kc-part="item"
                 data-severity={row.severity}
                 className={classes.join(' ')}
-                style={{ '--kc-alert-color': `var(${row.token})` } as CSSProperties}
+                style={
+                  {
+                    '--kc-alert-color': severityColor(
+                      row.severity,
+                      row.token === severityToken(row.severity)
+                        ? undefined
+                        : `var(${row.token}, ${severityColor(row.severity)})`,
+                    ),
+                  } as CSSProperties
+                }
                 role={clickable ? 'button' : undefined}
                 tabIndex={clickable ? 0 : undefined}
                 onClick={clickable ? () => select(row) : undefined}

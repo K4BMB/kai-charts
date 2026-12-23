@@ -14,6 +14,8 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  severityColor,
+  severityToken,
   AlertItem,
   AlertItemView,
   AlertSeverity,
@@ -182,9 +184,14 @@ export class KcAlertList {
     this.expanded() ? this.texts.alertsShowLess : this.texts.alertsShowAll(this.hidden()),
   );
 
-  /** Inline severity colour of a row: `var(--kc-critical)`. */
+  /** Inline severity colour of a row: the token with the same fallback as `tokens.css`. */
   protected colorOf(row: AlertItemView): string {
-    return `var(${row.token})`;
+    return severityColor(
+      row.severity,
+      row.token === severityToken(row.severity)
+        ? undefined
+        : `var(${row.token}, ${severityColor(row.severity)})`,
+    );
   }
 
   protected toggleShowAll(): void {

@@ -45,8 +45,8 @@
       @if (row.href) {
         <li
           data-kc-part="item"
-          [attr.data-severity]="row.severity"
           [style.--kc-alert-color]="colorOf(row)"
+          [attr.data-severity]="row.severity"
         >
           @if (linkTemplate(); as link) {
             <ng-container
@@ -69,8 +69,8 @@
         <li
           class="kc-alerts__item kc-alerts__item--clickable"
           data-kc-part="item"
-          [attr.data-severity]="row.severity"
           [style.--kc-alert-color]="colorOf(row)"
+          [attr.data-severity]="row.severity"
           role="button"
           tabindex="0"
           [attr.aria-label]="row.label + ': ' + row.title"
