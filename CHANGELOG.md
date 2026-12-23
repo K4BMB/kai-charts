@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The three packages (`kai-charts-core`, `kai-charts`,
 `kai-charts-react`) are versioned together.
 
-## Migration 0.12 → 0.30 (for apps that skip several minors)
+## Migration 0.12 → 0.31 (for apps that skip several minors)
 
 Checked against the real diff between `0.12.0` and `0.21.1` for the parts a consumer app uses
 (`DataTable`, `PeriodPicker`, `BarChart`, `LineChart`, `WaterfallChart`, `KpiCard`, tokens and
@@ -56,13 +56,34 @@ the single global sheet if you import it.
 **How to update (0.x needs the version, `update` does not jump minors):**
 
 ```bash
-pnpm add kai-charts-react@^0.30.0          # React
-pnpm add kai-charts@^0.30.0 kai-charts-core@^0.30.0   # Angular
+pnpm add kai-charts-react@^0.31.0          # React
+pnpm add kai-charts@^0.31.0 kai-charts-core@^0.31.0   # Angular
 ```
 
 Then delete `node_modules/.vite` (React) or `.angular/cache` (Angular) and restart the dev server.
 
 ## [Unreleased]
+
+## [0.31.0] - 2026-12-23
+
+Academic pack, part 5 — closes `docs/roadmap-academic.md` (§4).
+
+### Added
+
+- **`Heatmap preset="cohort"`** and the thin wrappers **`kc-cohort-matrix` / `CohortMatrix`** —
+  retention triangle: rows = entry cohorts, columns = periods since entry, cell = % of the cohort
+  still enrolled. `cohorts: CohortRow[]` (`label, size, values`) is converted through core
+  `cohortToHeatmap` (`mode: 'percent' | 'count'`, `columnLabels`, default «P0»…); cells past the
+  cohort's last period are **structural** (`.kc-heatmap__cell--structural`: no fill, no tooltip, «—»
+  in the mirror table), distinct from missing values. The preset applies a sequential scale anchored
+  at 0–100 %, percent labels and no totals. New generic heatmap inputs: `preset`, `rowSubtitles`
+  (`[data-kc-part="row-subtitle"]`, e.g. «n = 128»), `structural`. Texts `cohortSize`, `cohortPeriod`.
+  Core: `cohortToHeatmap`, `cohortCsv`.
+- Demo card «Retención por cohorte (SCA)» (page Académico, Angular and React).
+
+### Breaking
+
+- None.
 
 ## [0.30.0] - 2026-12-23
 

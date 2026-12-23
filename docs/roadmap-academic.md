@@ -1,5 +1,8 @@
 # Academic pack — requirements from SCA (0.27 →)
 
+> **Status (2026-12-23):** shipped. §5 extensions in 0.27, AlertList 0.28, Timetable 0.29, PensumGrid 0.30,
+> CohortMatrix 0.31. See `CHANGELOG.md` and `docs/contract.md`.
+
 What an academic control system (SCA: students, sections, grades, attendance, schedules, sanctions)
 needs beyond the components shipped in 0.26. Same rules as `roadmap-reporting.md`: every component
 exists in both renderers with the same inputs, DOM, `.kc-*` classes and tokens; layouts, scales and
