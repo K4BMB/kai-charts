@@ -3162,3 +3162,66 @@ subtitle, group, conflict`), `printable` (default `false`: texts drawn as SVG `<
 
 - `ProgressRow.targetLabel?: string` overrides the list-level `targetLabel` for that row (`Meta`
   → «Esperado al corte»); `ProgressRowView.targetText` uses it. No DOM change without it.
+
+## `kc-pensum-grid` / `PensumGrid` (v0.30, SCA roadmap §3)
+
+Curriculum status map: semesters as columns, subjects as tiles with a status; the prerequisite chain
+of a tile lights up on hover / click. Angular `kc-pensum-grid`, React `PensumGrid`. HTML grid (not SVG):
+tiles are buttons/divs in a CSS grid, so text wraps and prints natively.
+
+- Types (core `pensum.ts`): `PensumStatus = 'approved' | 'in-progress' | 'failed' | 'pending' |
+'blocked' | 'exempt'`; `PensumSubject { code: string; name: string; semester: number; credits?:
+number | null; status: PensumStatus; grade?: number | null; attempts?: number | null;
+prerequisites?: readonly string[]; meta?: unknown }`; `PensumStatusStyle { label: string; token:
+string; hatched?: boolean }`; `PensumStatusStyles = Record<PensumStatus, PensumStatusStyle>`
+  (defaults: approved «Aprobada» `--kc-success`, in-progress «En curso» `--kc-color-1`, failed
+  «Reprobada» `--kc-danger`, pending «Pendiente» `--kc-muted`, blocked «Bloqueada» `--kc-muted` +
+  `hatched: true`, exempt «Exonerada» `--kc-success` + `hatched: true`); `computePensum(options) →
+PensumLayout { columns: PensumColumnView[]; tiles: PensumTileView[]; legend: { status, label, token,
+hatched, count }[]; totals: { credits: number; approved: number } ; empty: boolean; unknownCodes:
+string[] }`. `PensumColumnView { index, label, credits, approvedCredits, footerText («12 / 16 UC»),
+tiles: PensumTileView[] }`; `PensumTileView { code, name, status, label, token, hatched, creditsText
+(«4 UC» | ''), gradeText («15» | ''), attemptsText («2 intentos» | ''), prerequisites: string[],
+dependents: string[] (codes that require this one), title (tooltip text: name · status · grade ·
+attempts · «Requiere: …»), index }`. `pensumChain(layout, code) → Set<string>` = the code, all its
+  prerequisites transitively (upstream) and all its dependents transitively (downstream);
+  `pensumCsv(subjects)` columns `code, name, semester, credits, status, grade, attempts, prerequisites`.
+  Colour helpers resolve without `tokens.css` (`var(--kc-success, #16a34a)` etc. — reuse `toneColor` /
+  fallbacks from `tone.ts`).
+- Inputs: `semesters` (`string[]`), `subjects` (`[]`), `statusStyles` (partial override), `showCredits`
+  (`true`: «4 UC» on the tile and the column footer «aprobadas / del semestre»), `highlightPath`
+  (`string | null`, controlled; the component also highlights on hover and sets it on click when the
+  consumer binds `highlightPathChange` / `onHighlightPathChange`), `showLegend` (`true`), `emptyText`
+  (`texts.pensumEmpty` «Sin materias»), `label`, `loading`, `csv`, `currentSemester` (`number | null`:
+  column scrolled into view on first render and marked `--current`).
+- Outputs: `subjectClick` / `onSubjectClick` `{ datum: PensumSubject, index }` (click / Enter / Space on a
+  tile); `highlightPathChange` / `onHighlightPathChange` (code | null) on click (toggle) — hover does
+  not emit.
+- DOM (`KC_PARTS['pensum-grid']`): root `.kc-pensum` › `[data-kc-part="scroll"].kc-pensum__scroll`
+  (horizontal scroll, snap per column on small screens) › `[data-kc-part="column"].kc-pensum__column`
+  (`--current`) › `[data-kc-part="column-header"]`, tiles `button[data-kc-part="tile"].kc-pensum__tile
+[data-code][data-status]` (`--hatched` modifier applies a repeating-linear-gradient; `--dim` when a
+  chain is highlighted and the tile is not in it; `--active` for the highlighted code; `--upstream` /
+  `--downstream` for chain members; `aria-pressed` on the active tile; `<span data-kc-part="code">`,
+  `<span data-kc-part="name">`, `<span data-kc-part="credits">`, `<span data-kc-part="grade">`;
+  `title` attribute = tile `title`), `[data-kc-part="column-footer"]`; after the grid
+  `[data-kc-part="legend"]` (`.kc-pensum__legend-item[data-status]` with swatch + label + count),
+  `[data-kc-part="empty"]`, `[data-kc-part="loading"]` (skeleton tiles), `[data-kc-part="csv"]`. Tile
+  size: `--kc-pensum-tile-width` (140px), `--kc-pensum-tile-height` (72px), `--kc-pensum-gap` (8px).
+- Chain highlight: tiles not in `pensumChain(highlightPath)` get `--dim` (`opacity: var(--kc-dim-opacity,
+.35)`); the active one gets a 2 px outline in its token; upstream get a dashed outline, downstream a
+  solid one (`--kc-pensum-chain` token, default `--kc-text`).
+- Texts: `pensumEmpty` «Sin materias», `pensumCredits` «{count} UC», `pensumAttempts` «{count}
+  intentos» (1 → «1 intento»), `pensumRequires` «Requiere: {codes}», `pensumUnlocks` «Habilita: {codes}»,
+  `pensumFooter` «{approved} / {total} UC», `pensumCsv` «Descargar CSV».
+- Styles `kai-charts-core/styles/pensum-grid.css` (in `all.css` and the React bundle). Print: no scroll
+  (columns wrap), buttons hidden, hatch kept.
+- Demo: page «Listas» (or a new page «Académico» with id `academico` if Listas is crowded — then move
+  «Alertas de hoy (SCA)» and the Timetable card there too; keep the Timetable also in Fechas is NOT
+  needed: move it) card «Pensum con prelaciones (SCA)»: 6 semesters, ~20 subjects, every status used,
+  `currentSemester=3`, `csv`; clicking «MAT-21225» highlights Matemática I upstream and Física II
+  downstream. Angular and React.
+- Tests: core `pensum.spec` (columns/footers, legend counts, chain upstream+downstream, unknown codes,
+  csv, hatched defaults); Angular `pensum-grid.spec`, React `pensum-grid.spec` (tiles count, status
+  attribute, click payload, highlight toggle + dim classes, hover highlight without emit, empty,
+  loading, legend, csv).
