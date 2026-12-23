@@ -390,7 +390,7 @@ describe('Showcase', () => {
       'Inasistencia sostenida',
       'Secciones sin docente asignado',
     ]);
-    expect(list.querySelectorAll('a.kc-alerts__item--link')).toHaveLength(2);
+    expect(list.querySelectorAll('a.kc-alerts__link')).toHaveLength(2);
     expect(list.querySelector('[data-kc-part="csv"]')).not.toBeNull();
     const more = list.querySelector<HTMLButtonElement>('[data-kc-part="more"]')!;
     expect(more.textContent?.trim()).toBe('Ver todas (2)');

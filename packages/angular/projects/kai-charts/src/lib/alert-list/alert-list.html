@@ -44,6 +44,7 @@
       </ng-template>
       @if (row.href) {
         <li
+          class="kc-alerts__item kc-alerts__item--link"
           data-kc-part="item"
           [style.--kc-alert-color]="colorOf(row)"
           [attr.data-severity]="row.severity"
@@ -57,7 +58,7 @@
             />
           } @else {
             <a
-              class="kc-alerts__item kc-alerts__item--link"
+              class="kc-alerts__link"
               [href]="row.href"
               [attr.aria-label]="row.label + ': ' + row.title"
             >

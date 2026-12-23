@@ -44,6 +44,12 @@
   color: inherit;
 }
 
+.kc-alerts__link {
+  display: contents;
+  color: inherit;
+  text-decoration: none;
+}
+
 .kc-alerts__item--clickable,
 .kc-alerts__item--link {
   cursor: pointer;

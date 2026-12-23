@@ -84,7 +84,7 @@ describe('KcAlertList', () => {
 
     const link = rows[2];
     expect(link.getAttribute('role')).toBeNull();
-    const anchor = link.querySelector<HTMLAnchorElement>('a.kc-alerts__item--link')!;
+    const anchor = link.querySelector<HTMLAnchorElement>('a.kc-alerts__link')!;
     expect(anchor.getAttribute('href')).toBe('#/a1');
     expect(anchor.querySelector('[data-kc-part="title"]')?.textContent?.trim()).toBe(
       'Atención uno',
@@ -228,7 +228,7 @@ describe('KcAlertList', () => {
       </ng-template>
     </kc-alert-list>
     <ng-template #link let-item let-href="href" let-content="content">
-      <a class="kc-alerts__item kc-alerts__item--link app-link" [attr.data-to]="href">
+      <a class="kc-alerts__link app-link" [attr.data-to]="href">
         <ng-container *ngTemplateOutlet="content" />
       </a>
     </ng-template>
