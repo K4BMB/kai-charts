@@ -1,0 +1,215 @@
+@if (loading()) {
+  <kc-chart-state kind="loading" [height]="240" [text]="loadingText" />
+} @else if (isEmpty()) {
+  <kc-chart-state
+    kind="empty"
+    [height]="240"
+    [text]="emptyLabel()"
+    [emptyTemplate]="emptyTpl()?.template"
+  />
+} @else {
+  @let l = layout();
+  @if (compact()) {
+    <div
+      data-kc-part="day-switch"
+      class="kc-timetable__day-switch"
+      role="group"
+      [attr.aria-label]="label() || null"
+      (keydown)="onSwitchKeydown($event)"
+    >
+      @for (d of dayLabels(); track $index) {
+        <button
+          type="button"
+          data-kc-part="day-button"
+          class="kc-timetable__day-button"
+          [attr.aria-pressed]="$index === selectedDay()"
+          (click)="selectDay($index)"
+        >
+          {{ d }}
+        </button>
+      }
+    </div>
+  }
+  <div class="kc-plot">
+    <svg
+      class="kc-svg kc-timetable__svg"
+      data-kc-part="plot"
+      [attr.viewBox]="viewBox()"
+      role="group"
+      [attr.aria-label]="label() || null"
+      (mouseleave)="hide()"
+    >
+      <defs>
+        @for (v of l.events; track v.id) {
+          <clipPath [attr.id]="uid + '-' + v.index">
+            <rect [attr.x]="v.x" [attr.y]="v.y" [attr.width]="v.width" [attr.height]="v.height" />
+          </clipPath>
+        }
+      </defs>
+      <g aria-hidden="true">
+        @for (r of l.rows; track r.minutes) {
+          <line
+            data-kc-part="grid-line"
+            class="kc-timetable__grid-line"
+            [class.kc-timetable__grid-line--minor]="!r.major"
+            [attr.x1]="l.gutter.width"
+            [attr.y1]="r.y"
+            [attr.x2]="l.width"
+            [attr.y2]="r.y"
+          />
+          @if (r.major) {
+            <text
+              data-kc-part="time-label"
+              class="kc-timetable__time-label"
+              [attr.x]="l.gutter.width - 6"
+              [attr.y]="r.y + 4"
+            >
+              {{ r.label }}
+            </text>
+          }
+        }
+        @for (d of l.days; track d.index) {
+          <line
+            class="kc-timetable__day-line"
+            [attr.x1]="d.x"
+            [attr.y1]="l.header.height"
+            [attr.x2]="d.x"
+            [attr.y2]="l.height"
+          />
+          <text
+            data-kc-part="day-header"
+            class="kc-timetable__day-header"
+            [attr.x]="d.x + d.width / 2"
+            [attr.y]="l.header.height - 8"
+          >
+            {{ d.label }}
+          </text>
+        }
+      </g>
+      @for (v of l.events; track v.id) {
+        <g
+          data-kc-part="event"
+          class="kc-timetable__event"
+          role="button"
+          tabindex="0"
+          [attr.data-id]="v.id"
+          [attr.data-day]="v.day"
+          [attr.data-conflict]="v.conflict"
+          [attr.aria-label]="titleOf(v)"
+          [style.--kc-timetable-color]="v.color"
+          (click)="activate(v)"
+          (keydown)="onEventKeydown($event, v)"
+          (mouseenter)="show(v, $event.target)"
+          (focus)="show(v, $event.target)"
+          (blur)="hide()"
+        >
+          <title>{{ titleOf(v) }}</title>
+          <rect
+            data-kc-part="block"
+            class="kc-timetable__block"
+            [attr.x]="v.x"
+            [attr.y]="v.y"
+            [attr.width]="v.width"
+            [attr.height]="v.height"
+          />
+          <g [attr.clip-path]="'url(#' + uid + '-' + v.index + ')'" aria-hidden="true">
+            <text
+              data-kc-part="title"
+              class="kc-timetable__title"
+              [attr.x]="v.x + 6"
+              [attr.y]="v.y + titleBaseline()"
+            >
+              {{ v.label }}
+            </text>
+            @if (v.fits && v.subtitle) {
+              <text
+                data-kc-part="subtitle"
+                class="kc-timetable__subtitle"
+                [attr.x]="v.x + 6"
+                [attr.y]="v.y + subtitleBaseline()"
+              >
+                {{ v.subtitle }}
+              </text>
+            }
+          </g>
+        </g>
+      }
+      @if (l.nowY !== null) {
+        <line
+          data-kc-part="now-line"
+          class="kc-timetable__now-line"
+          [attr.x1]="l.gutter.width"
+          [attr.y1]="l.nowY"
+          [attr.x2]="l.width"
+          [attr.y2]="l.nowY"
+        />
+        <text
+          class="kc-timetable__now-label"
+          aria-hidden="true"
+          [attr.x]="l.gutter.width - 6"
+          [attr.y]="l.nowY + 4"
+        >
+          {{ texts.timetableNow }}
+        </text>
+      }
+    </svg>
+    <kc-tooltip
+      [state]="tooltip()"
+      [theme]="tooltipTheme()"
+      [rows]="tooltipRows()"
+      [template]="tooltipTpl()?.template"
+    />
+  </div>
+  @if (l.groups.length > 1) {
+    <ul data-kc-part="legend" class="kc-timetable__legend" aria-hidden="true">
+      @for (g of l.groups; track g.key) {
+        <li
+          data-kc-part="legend-item"
+          class="kc-timetable__legend-item"
+          [style.--kc-timetable-color]="g.color"
+        >
+          <i class="kc-timetable__legend-swatch"></i><span>{{ g.key || '—' }}</span>
+        </li>
+      }
+    </ul>
+  }
+  @if (csv()) {
+    <div class="kc-timetable__actions">
+      <button type="button" class="kc-timetable__csv" data-kc-part="csv" (click)="downloadCsv()">
+        {{ texts.timetableCsv }}
+      </button>
+    </div>
+  }
+  @if (showTable()) {
+    <div class="kc-table-wrap" data-kc-part="mirror-table">
+      <table class="kc-table">
+        @if (label()) {
+          <caption>
+            {{
+              label()
+            }}
+          </caption>
+        }
+        <thead>
+          <tr>
+            @for (h of tableHeaders(); track $index) {
+              <th scope="col">{{ h }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of tableRows(); track $index) {
+            <tr>
+              <th scope="row">{{ row.day }}</th>
+              <td>{{ row.start }}</td>
+              <td>{{ row.end }}</td>
+              <td>{{ row.title }}</td>
+              <td>{{ row.subtitle }}</td>
+              <td>{{ row.group }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

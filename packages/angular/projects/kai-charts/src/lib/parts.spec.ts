@@ -2,6 +2,7 @@ import { Component, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KC_PARTS, kcParts, type KcComponentName } from 'kai-charts-core';
 import { KcAlertList } from './alert-list/alert-list';
+import { KcTimetable } from './timetable/timetable';
 import { KcBarChart } from './bar-chart/bar-chart';
 import { KcDataTable } from './data-table/data-table';
 import { KcFunnelChart } from './funnel-chart/funnel-chart';
@@ -219,6 +220,25 @@ const PARTS_EXPECTED: Record<string, readonly string[]> = {
     'title',
     'who',
     'why',
+  ],
+  timetable: [
+    'block',
+    'csv',
+    'day-button',
+    'day-header',
+    'day-switch',
+    'empty',
+    'event',
+    'grid-line',
+    'legend',
+    'legend-item',
+    'loading',
+    'mirror-table',
+    'now-line',
+    'plot',
+    'subtitle',
+    'time-label',
+    'title',
   ],
 };
 
@@ -515,6 +535,31 @@ class AlertHost extends Data {
   ];
 }
 
+@Component({
+  imports: [KcTimetable],
+  template: `
+    <kc-timetable [events]="classes" density="comfortable" nowLine now="09:15" csv showTable />
+    <kc-timetable [events]="classes" density="compact" [day]="0" />
+    <kc-timetable [events]="[]" />
+    <kc-timetable [events]="classes" loading />
+  `,
+})
+class TimetableHost extends Data {
+  classes = [
+    {
+      id: 1,
+      day: 0,
+      start: '08:00',
+      end: '09:30',
+      title: 'Matemática',
+      subtitle: 'Aula 1',
+      group: 'A',
+    },
+    { id: 2, day: 0, start: '09:00', end: '10:00', title: 'Física', group: 'B' },
+    { id: 3, day: 2, start: '14:00', end: '15:00', title: 'Inglés', group: 'A' },
+  ];
+}
+
 const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'bar-chart': BarHost,
   'line-chart': LineHost,
@@ -533,6 +578,7 @@ const HOSTS: Record<Exclude<KcComponentName, 'state-map'>, Type<unknown>> = {
   'venezuela-map': MapHost,
   'data-table': DataTableHost,
   'alert-list': AlertHost,
+  timetable: TimetableHost,
 };
 
 describe('stable data-kc-part names (R13.2)', () => {

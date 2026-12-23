@@ -1342,6 +1342,27 @@
                 (pointClick)="onScatterClick($event)"
               />
             </section>
+            <section class="card">
+              <h2>Dispersión: color por cohorte, forma por estado (§5)</h2>
+              <p class="hint">
+                Tres cohortes (una serie por color) y tres estados por punto: con
+                <code>shapeBy</code> el <code>shapeKey</code> de cada punto decide la forma (círculo
+                activo, rombo egresado, triángulo retirado) y la leyenda suma una fila de formas,
+                sin perder el color de la serie.
+              </p>
+              <kc-scatter-chart
+                [series]="empty() ? [] : cohortStatus"
+                [shapeBy]="statusShapes"
+                [includeZero]="false"
+                [height]="260"
+                [showTable]="showTable()"
+                [loading]="loading()"
+                xHeader="Semana"
+                valueHeader="Índice"
+                label="Índice por cohorte y estado"
+                (pointClick)="onScatterClick($event)"
+              />
+            </section>
           </div>
         }
         @case ('matriz') {
@@ -1529,6 +1550,28 @@
               />
             </section>
           </div>
+          <section class="card">
+            <h2>Horario semanal con choques (SCA)</h2>
+            <p class="hint">
+              Seis días y nueve clases como bloques a su hora real; el color sigue a la sección
+              (<code>colorBy="group"</code>). El lunes dos clases se montan y el miércoles tres: se
+              reparten la columna y llevan borde rojo con «Choque con…» en el tooltip. La línea
+              «Ahora» va fija a las 10:15 (<code>now</code>); bajo 640 px queda un solo día con
+              botones (← →), y al imprimir sale la semana completa. CSV y tabla espejo.
+            </p>
+            <kc-timetable
+              [events]="empty() ? [] : weekClasses"
+              colorBy="group"
+              nowLine
+              now="10:15"
+              csv
+              csvFileName="horario-semanal"
+              [showTable]="showTable()"
+              [loading]="loading()"
+              label="Horario semanal"
+              (eventClick)="onTimetableClick($event)"
+            />
+          </section>
         }
         @case ('tablas') {
           <section class="card">

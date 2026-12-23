@@ -17,6 +17,7 @@ import {
   ScatterPoint,
   ScatterSeries,
   TableColumn,
+  TimetableEvent,
   TableRow,
   VENEZUELA_STATES,
   isoWeek,
@@ -1498,3 +1499,108 @@ export const INDEX_BY_STUDENT: ScatterSeries[] = [
     })),
   },
 ];
+
+/** Weekly timetable (SCA §2): 6 days, 9 classes, an overlapping pair (Mon) and a triple (Wed). */
+export const WEEK_CLASSES: TimetableEvent[] = [
+  {
+    id: 'mat2',
+    day: 0,
+    start: '07:00',
+    end: '08:30',
+    title: 'Matemática II',
+    subtitle: 'Aula B-12',
+    group: 'Sección 01',
+  },
+  {
+    id: 'fis1',
+    day: 0,
+    start: '08:00',
+    end: '09:30',
+    title: 'Física I',
+    subtitle: 'Lab. 3',
+    group: 'Sección 02',
+  },
+  {
+    id: 'prog',
+    day: 1,
+    start: '10:00',
+    end: '12:00',
+    title: 'Programación',
+    subtitle: 'Sala de cómputo',
+    group: 'Sección 01',
+  },
+  {
+    id: 'ing',
+    day: 2,
+    start: '09:00',
+    end: '10:30',
+    title: 'Inglés técnico',
+    subtitle: 'Aula A-3',
+    group: 'Sección 03',
+  },
+  {
+    id: 'est',
+    day: 2,
+    start: '09:30',
+    end: '11:00',
+    title: 'Estadística',
+    subtitle: 'Aula B-7',
+    group: 'Sección 02',
+  },
+  {
+    id: 'quim',
+    day: 2,
+    start: '10:00',
+    end: '11:30',
+    title: 'Química',
+    subtitle: 'Lab. 1',
+    group: 'Sección 01',
+  },
+  {
+    id: 'hist',
+    day: 3,
+    start: '14:00',
+    end: '16:00',
+    title: 'Historia de Venezuela',
+    subtitle: 'Aula C-2',
+    group: 'Sección 03',
+  },
+  {
+    id: 'dep',
+    day: 4,
+    start: '16:00',
+    end: '18:00',
+    title: 'Deporte',
+    subtitle: 'Cancha',
+    group: 'Sección 02',
+  },
+  {
+    id: 'sem',
+    day: 5,
+    start: '08:00',
+    end: '10:00',
+    title: 'Seminario',
+    subtitle: 'Auditorio',
+    group: 'Sección 01',
+  },
+];
+
+/** Scatter with colour by cohort and shape by status (§5 `shapeBy`): 3 cohorts × 3 statuses. */
+export const COHORT_STATUS: ScatterSeries[] = ['2022', '2023', '2024'].map((cohort, c) => ({
+  name: `Cohorte ${cohort}`,
+  points: Array.from({ length: 14 }, (_, i) => {
+    const status = ['Activo', 'Activo', 'Egresado', 'Retirado'][(i + c) % 4];
+    return {
+      x: 1 + ((i * 7 + c * 3) % 20),
+      y: Math.round((10 + ((i * 0.37 + c * 0.11) % 1) * 9.5) * 100) / 100,
+      id: `${cohort}-${i + 1}`,
+      shapeKey: status,
+    };
+  }),
+}));
+
+export const STATUS_SHAPES: Record<string, 'circle' | 'square' | 'triangle' | 'diamond'> = {
+  Activo: 'circle',
+  Egresado: 'diamond',
+  Retirado: 'triangle',
+};

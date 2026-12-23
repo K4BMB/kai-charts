@@ -434,6 +434,7 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-waterfall-chart .kc-state--empty')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table .kc-data-table__empty')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-heatmap .kc-state--empty')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-timetable [data-kc-part="empty"]')).toHaveLength(1);
     // The calendar has no empty state: without events it still draws the 42 days, without dots.
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__day')).toHaveLength(84);
     expect(compiled.querySelectorAll('kc-month-calendar .kc-calendar__dot')).toHaveLength(0);
@@ -458,6 +459,58 @@ describe('Showcase', () => {
     expect(compiled.querySelectorAll('kc-waterfall-chart [aria-busy="true"]')).toHaveLength(4);
     expect(compiled.querySelectorAll('kc-data-table [aria-busy="true"]')).toHaveLength(9);
     expect(compiled.querySelectorAll('kc-heatmap [aria-busy="true"]')).toHaveLength(4);
+    expect(compiled.querySelectorAll('kc-timetable [aria-busy="true"]')).toHaveLength(1);
+  });
+
+  it('shows the «Horario semanal con choques» card: compact in jsdom, day switcher, conflicts, now line, CSV, table and eventClick', async () => {
+    const { harness, compiled } = await openShowcase('/vitrina/fechas');
+    const timetable = compiled.querySelector('kc-timetable')!;
+    const blocks = () => Array.from(timetable.querySelectorAll('g[data-kc-part="event"]'));
+    // jsdom measures 0 px: `density="auto"` turns compact (one day + the switcher).
+    expect(timetable.classList).toContain('kc-timetable--compact');
+    const buttons = Array.from(
+      timetable.querySelectorAll<HTMLButtonElement>('[data-kc-part="day-button"]'),
+    );
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Lun',
+      'Mar',
+      'Mié',
+      'Jue',
+      'Vie',
+      'Sáb',
+    ]);
+    buttons[0].click();
+    await harness.fixture.whenStable();
+    expect(blocks().map((b) => b.getAttribute('data-conflict'))).toEqual(['true', 'true']);
+    buttons[2].click();
+    await harness.fixture.whenStable();
+    expect(blocks().map((b) => b.getAttribute('data-conflict'))).toEqual(['true', 'true', 'true']);
+    expect(timetable.querySelectorAll('[data-kc-part="day-header"]')).toHaveLength(1);
+    expect(timetable.querySelector('[data-kc-part="now-line"]')).not.toBeNull();
+    expect(timetable.querySelector('[data-kc-part="csv"]')).not.toBeNull();
+    expect(timetable.querySelectorAll('[data-kc-part="legend-item"]')).toHaveLength(3);
+    expect(timetable.querySelector('[data-kc-part="mirror-table"]')).toBeNull();
+    const showTable = Array.from(compiled.querySelectorAll<HTMLInputElement>('.controls input'))[2];
+    showTable.click();
+    await harness.fixture.whenStable();
+    expect(timetable.querySelectorAll('[data-kc-part="mirror-table"] tbody tr')).toHaveLength(9);
+    blocks()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await harness.fixture.whenStable();
+    expect(compiled.querySelector('footer.status')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Inglés técnico',
+    );
+  });
+
+  it('shows the «color por cohorte, forma por estado» scatter with its shape legend', async () => {
+    const { compiled } = await openShowcase('/vitrina/procesos');
+    const scatter = Array.from(compiled.querySelectorAll('kc-scatter-chart')).at(-1)!;
+    expect(scatter.querySelectorAll('[data-kc-part="point"]')).toHaveLength(42);
+    expect(scatter.querySelectorAll('path[data-kc-part="point"]').length).toBeGreaterThan(0);
+    expect(
+      Array.from(scatter.querySelectorAll('[data-kc-part="shape-legend"] .kc-scatter__shape')).map(
+        (s) => s.textContent?.trim(),
+      ),
+    ).toEqual(['Activo', 'Egresado', 'Retirado']);
   });
 
   it('reports cellClick of the balance matrix in the footer', async () => {
@@ -522,7 +575,7 @@ describe('Vitrina pages', () => {
     }
   });
 
-  it('spreads the seventy-two cards over the pages without dropping or repeating one', async () => {
+  it('spreads the seventy-four cards over the pages without dropping or repeating one', async () => {
     const { compiled, go } = await openShowcase();
     const seen: string[] = [];
     const titles: string[] = [];
@@ -532,8 +585,8 @@ describe('Vitrina pages', () => {
       seen.push(...cards.map((title) => `${page.id} · ${title}`));
       titles.push(...cards);
     }
-    expect(seen).toHaveLength(72);
-    expect(new Set(seen).size).toBe(72);
+    expect(seen).toHaveLength(74);
+    expect(new Set(seen).size).toBe(74);
     expect(titles).toEqual(SHOWCASE_PAGES.flatMap((p) => p.cards));
     // Only «Ciudadanos atendidos por estado» names two cards (the map and the progress list).
     const repeated = titles.filter((t, i) => titles.indexOf(t) !== i);

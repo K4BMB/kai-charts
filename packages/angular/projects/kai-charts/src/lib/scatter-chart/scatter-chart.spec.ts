@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KcScatterChart, type ScatterPointEvent } from './scatter-chart';
 
@@ -94,5 +94,71 @@ describe('KcScatterChart (R11)', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('circle.kc-scatter__point')).toHaveLength(0);
     expect(el.querySelectorAll('path.kc-scatter__point')).toHaveLength(10);
+  });
+});
+
+describe('KcScatterChart shapeBy (§5)', () => {
+  @Component({
+    imports: [KcScatterChart],
+    template: `
+      <kc-scatter-chart
+        [series]="series"
+        [shapeBy]="shapeBy()"
+        [showLegend]="false"
+        label="Cohortes"
+      />
+    `,
+  })
+  class ShapeHost {
+    series = [
+      {
+        name: '2024',
+        points: [
+          { x: 1, y: 10, shapeKey: 'Activo' },
+          { x: 2, y: 12, shapeKey: 'Retirado' },
+          { x: 3, y: 14 },
+        ],
+      },
+      { name: '2025', shape: 'square' as const, points: [{ x: 4, y: 16, shapeKey: 'Egresado' }] },
+    ];
+    shapeBy = signal<Record<string, 'circle' | 'square' | 'triangle' | 'diamond'> | null>({
+      Activo: 'circle',
+      Retirado: 'triangle',
+      Egresado: 'diamond',
+    });
+  }
+
+  it('draws the mapped shape per point and a shape legend row with the keys', async () => {
+    await TestBed.configureTestingModule({ imports: [ShapeHost] }).compileComponents();
+    const fixture = TestBed.createComponent(ShapeHost);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const points = Array.from(el.querySelectorAll('[data-kc-part="point"]'));
+    // «Activo» → circle, «Retirado» → triangle path, no key → the series circle, «Egresado» →
+    // diamond path (instead of the series square).
+    expect(points.map((p) => p.tagName.toLowerCase())).toEqual([
+      'circle',
+      'path',
+      'circle',
+      'path',
+    ]);
+    const legend = el.querySelector('[data-kc-part="shape-legend"]')!;
+    expect(legend).not.toBeNull();
+    const items = Array.from(legend.querySelectorAll('.kc-scatter__shape'));
+    expect(items.map((i) => i.textContent?.trim())).toEqual(['Activo', 'Retirado', 'Egresado']);
+    expect(items.map((i) => i.getAttribute('data-shape'))).toEqual([
+      'circle',
+      'triangle',
+      'diamond',
+    ]);
+    expect(items[0].querySelector('circle')).not.toBeNull();
+    expect(items[1].querySelector('path')).not.toBeNull();
+
+    fixture.componentInstance.shapeBy.set(null);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-kc-part="shape-legend"]')).toBeNull();
+    expect(
+      Array.from(el.querySelectorAll('[data-kc-part="point"]')).map((p) => p.tagName.toLowerCase()),
+    ).toEqual(['circle', 'circle', 'circle', 'path']);
   });
 });

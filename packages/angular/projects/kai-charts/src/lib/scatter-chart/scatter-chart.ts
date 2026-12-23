@@ -17,6 +17,7 @@ import {
   ScatterLayout,
   ScatterPoint,
   ScatterPointShape,
+  ScatterShape,
   ScatterScale,
   ScatterSeries,
   ScatterXType,
@@ -25,6 +26,7 @@ import {
   computeScatterLayout,
   createValueFormatter,
   isLegendVisible,
+  markerPath,
   nearestScatterPoint,
   scatterTooltip,
   seriesColor,
@@ -72,6 +74,17 @@ export interface ScatterPointEvent {
     kc-scatter-chart {
       display: block;
     }
+    /* Shape legend (§5): same row look as the size legend; markers in the text colour. */
+    .kc-scatter__shape {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .kc-scatter__shapes path {
+      fill: color-mix(in srgb, currentColor 35%, transparent);
+      stroke: currentColor;
+      stroke-width: 1;
+    }
   `,
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,6 +129,11 @@ export class KcScatterChart {
   /** A dashed horizontal line with `Mediana <serie> = <valor>` per series. */
   readonly showMedian = input(false, { transform: booleanAttribute });
   readonly referenceLines = input<readonly ReferenceLine[] | undefined>(undefined);
+  /**
+   * Shape per `ScatterPoint.shapeKey` (§5): colour = series (cohort), shape = key (status). Adds a
+   * second legend row `[data-kc-part="shape-legend"]` with the keys.
+   */
+  readonly shapeBy = input<Record<string, ScatterShape> | null | undefined>(undefined);
   readonly showLegend = input<boolean | 'auto'>(true);
   readonly legendPosition = input<LegendPosition>('bottom');
   /** Smallest and largest marker with their values, under the chart. */
@@ -188,12 +206,21 @@ export class KcScatterChart {
       sizeRangePx: this.sizeRangePx(),
       showMedian: this.showMedian(),
       referenceLines: this.referenceLines(),
+      shapeBy: this.shapeBy(),
       fontSize: this.fonts().tick,
       medianLabel: this.config.texts.medianLabel,
       excludedNote: this.config.texts.excludedLogNote,
     }),
   );
   protected readonly viewBox = computed(() => `0 0 ${this.width()} ${this.height()}`);
+  /** Shape legend markers (12 × 12 px) for the `shapeBy` keys. */
+  protected readonly shapeLegend = computed(() =>
+    (this.layout().shapeLegend ?? []).map((s) => ({
+      key: s.key,
+      shape: s.shape,
+      d: markerPath(s.shape, 6, 6, 4),
+    })),
+  );
 
   protected readonly legendItems = computed<LegendItem[]>(() =>
     this.series().map((s, i) => ({

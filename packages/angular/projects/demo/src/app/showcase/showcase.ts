@@ -35,6 +35,8 @@ import {
   KcRingChart,
   KcScatterChart,
   KcStateMap,
+  KcTimetable,
+  type TimetableEventClick,
   KcVenezuelaMap,
   KcWaterfallChart,
   MapDatum,
@@ -151,6 +153,9 @@ import {
   COHORT_AVERAGES,
   COHORT_TREND,
   INDEX_BY_STUDENT,
+  WEEK_CLASSES,
+  COHORT_STATUS,
+  STATUS_SHAPES,
   MINIMUM_GRADE,
   TIMETABLE_BLOCKS,
   TODAY_ALERTS,
@@ -199,6 +204,7 @@ const PERCENT_POINTS = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1
     KcRankingTable,
     KcRingChart,
     KcStateMap,
+    KcTimetable,
     KcVenezuelaMap,
     KcWaterfallChart,
     KcFunnelChart,
@@ -382,6 +388,10 @@ export class Showcase {
   protected readonly minimumGrade = MINIMUM_GRADE;
   protected readonly timetable = TIMETABLE_BLOCKS;
   protected readonly indexByStudent = INDEX_BY_STUDENT;
+  /** «Horario semanal con choques»: 9 classes over 6 days; `now` is fixed so screenshots agree. */
+  protected readonly weekClasses = WEEK_CLASSES;
+  protected readonly cohortStatus = COHORT_STATUS;
+  protected readonly statusShapes = STATUS_SHAPES;
   protected readonly twoDecimals: Intl.NumberFormatOptions = {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -601,6 +611,14 @@ export class Showcase {
 
   protected onRingClick({ item }: ItemClickEvent<RingItem>): void {
     this.lastClick.set({ category: item.name, series: 'Atención nacional', value: item.value });
+  }
+
+  protected onTimetableClick({ datum }: TimetableEventClick): void {
+    this.lastClick.set({
+      category: datum.title,
+      series: datum.group ?? 'Horario',
+      value: `${datum.start}–${datum.end}`,
+    });
   }
 
   protected onScatterClick({ series, point, index }: ScatterPointEvent): void {

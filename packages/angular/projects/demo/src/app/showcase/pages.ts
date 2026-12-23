@@ -105,6 +105,7 @@ export const SHOWCASE_PAGES = [
       'Cómo se suma el tiempo',
       'Tiempos de respuesta',
       'Dispersión ajustada al rango (R9)',
+      'Dispersión: color por cohorte, forma por estado (§5)',
     ],
   },
   {
@@ -121,8 +122,13 @@ export const SHOWCASE_PAGES = [
   {
     id: 'fechas',
     title: 'Calendario y período',
-    components: ['kc-period-picker', 'kc-month-calendar'],
-    cards: ['Hoy, ayer y un atajo propio', 'Calendario de jornadas', 'Calendario a tu medida'],
+    components: ['kc-period-picker', 'kc-month-calendar', 'kc-timetable'],
+    cards: [
+      'Hoy, ayer y un atajo propio',
+      'Calendario de jornadas',
+      'Calendario a tu medida',
+      'Horario semanal con choques (SCA)',
+    ],
   },
   {
     id: 'tablas',

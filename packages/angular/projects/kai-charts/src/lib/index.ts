@@ -46,6 +46,13 @@ export { KcFunnelChart } from './funnel-chart/funnel-chart';
 export { KcScatterChart, type ScatterPointEvent } from './scatter-chart/scatter-chart';
 export { KcHeatmap, type HeatmapCellEvent } from './heatmap/heatmap';
 export {
+  KcTimetable,
+  TIMETABLE_COMPACT_WIDTH,
+  TIMETABLE_TABLE_HEADERS,
+  type TimetableDensityInput,
+  type TimetableEventClick,
+} from './timetable/timetable';
+export {
   KcCellTpl,
   KcCenterTpl,
   KcEmptyTpl,
