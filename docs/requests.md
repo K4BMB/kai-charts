@@ -40,3 +40,16 @@ R1–R11 (seen on 0.26.0, 2026-12-22) are resolved in **0.27.0** — see `CHANGE
   «Sin asistencia» sale azul. Rodeo actual en el SCA: `colorBy="none"` y la explicación de colores en la línea gris.
 - API mínima: cuando todos los eventos de un grupo comparten `color`, usar ese color en el swatch de la leyenda
   (o aceptar `groupColors: Record<string, string>` como ya hace `ScatterChart shapeBy`).
+
+### R16 · `LineChart scrollable` sin `showEndValues`: el último rótulo del eje y la etiqueta de la línea de referencia salen cortados (visto en 0.31.0, 2026-12-25)
+- Caso: «Promedio por período» de Mi avance del SCA (`scrollable`, `minBandPx={56}`, `showValues`/`showEndValues` false,
+  `referenceLines` con rótulo «Mínimo aprobatorio: 10»), a 390 px. El último punto cae en el borde derecho de `contentWidth`
+  (los puntos de la línea van de borde a borde, no al centro de cada banda) y `.kc-scroll` recorta: «1-26» se ve a medias y
+  el rótulo de la referencia, anclado al final, queda bajo el fade. Con `showEndValues` (Inscritos por período) sí hay margen
+  derecho y no pasa; en barras verticales tampoco (las bandas centran el rótulo). Sin scroll el `<svg>` desborda visible y
+  el rótulo se ve. Sin rodeo en el SCA: se deja como está.
+- API mínima: en modo scroll reservar a la derecha media banda (o el ancho del último rótulo / del rótulo de la referencia)
+  igual que hace `showEndValues`, para que el último rótulo y `referenceLines` queden dentro del viewport al llegar al final.
+- Relacionado: en el par «Aprobación por período» (línea del % con `showEndValues` y `referenceLines` «Meta»), la regla R7 mueve
+  el rótulo de la referencia a `start` porque choca con el valor final; con `scrollable` y `scrollStart` 'end' ese `start`
+  queda fuera del viewport y la meta no se ve hasta desplazar. En modo scroll convendría anclarla al borde visible.
