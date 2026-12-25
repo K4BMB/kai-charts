@@ -32,3 +32,11 @@ R1–R11 (seen on 0.26.0, 2026-12-22) are resolved in **0.27.0** — see `CHANGE
   texto oscuro con halo blanco sobre el azul, en pantalla y en el SVG serializado.
 - API mínima: que `--svg` no pise el `fill` de `--inside` (halo en el color de la barra o sin halo dentro de
   la barra), de modo que `printable` solo cambie los rótulos de fuera.
+
+### R15 · `Timetable` con `event.color`: la leyenda de grupos ignora el color explícito (visto en 0.31.0, 2026-12-25)
+- Caso: Inicio del docente del SCA, cada bloque lleva `color` según el estado de su asistencia (verde cerrada,
+  azul abierta, gris sin asistencia) y `group` con el mismo texto. `colorOf` honra `event.color`, pero `groups`
+  (la leyenda) se construye con la paleta automática por orden de aparición: el bloque sale gris y la leyenda
+  «Sin asistencia» sale azul. Rodeo actual en el SCA: `colorBy="none"` y la explicación de colores en la línea gris.
+- API mínima: cuando todos los eventos de un grupo comparten `color`, usar ese color en el swatch de la leyenda
+  (o aceptar `groupColors: Record<string, string>` como ya hace `ScatterChart shapeBy`).
